@@ -93,9 +93,9 @@ const PN = { cushion: '쿠션', sheet: '시트', pattern: '무늬', border: '테
 const FURN = {
   /* ===== 침실 ===== */
   bed: { name: '침대', cat: 'bed', cost: 60, hi: true, dirs: [0, 1, 2, 3], dims: d => d % 2 ? { w: 3, d: 2, h: 75 } : { w: 3, d: 3, h: 110 },
-    parts: { a: ['cloth', '#8c6c76'], b: ['wood', '#7a6466'], c: ['sheet', '#ece7df'] }, drawHi(p, t, C, dir) { if (dir % 2) BEDHI.side(p, t, C); else BEDHI.front(p, t, C, dir === 2, 192); } },
-  canopy: { name: '천개 침대', cat: 'bed', cost: 220, hi: true, dims: () => ({ w: 3, d: 3, h: 150 }), parts: { a: ['curtain', '#6a2a5a'], b: ['wood', '#5a3a24'], c: ['sheet', '#f1e6cc'] }, drawHi(p, t, C) { CANOPYHI(p, t, C); } },
-  sbed: { name: '작은 침대', cat: 'bed', cost: 40, hi: true, dims: () => ({ w: 1, d: 3, h: 104 }), parts: { a: ['cloth', '#3a5a8a'], b: ['wood', '#c4864e'], c: ['sheet', '#f1e6cc'] }, drawHi(p, t, C) { SBEDHI(p, t, C); } },
+    parts: { a: ['cloth', '#f6c6d2'], b: ['wood', '#3e2b29'], c: ['sheet', '#e6dcdc'] }, drawHi(p, t, C, dir) { if (dir % 2) BEDHI.side(p, t, C); else BEDHI.front(p, t, C, dir === 2, 192); } },
+  canopy: { name: '천개 침대', cat: 'bed', cost: 220, hi: true, dims: () => ({ w: 3, d: 3, h: 150 }), parts: { a: ['curtain', '#f6c6d2'], b: ['wood', '#3e2b29'], c: ['sheet', '#e6dcdc'] }, drawHi(p, t, C) { CANOPYHI(p, t, C); } },
+  sbed: { name: '작은 침대', cat: 'bed', cost: 40, hi: true, dims: () => ({ w: 1, d: 3, h: 104 }), parts: { a: ['cloth', '#f6c6d2'], b: ['wood', '#3e2b29'], c: ['sheet', '#e6dcdc'] }, drawHi(p, t, C) { SBEDHI(p, t, C); } },
   nstand: { name: '협탁', cat: 'bed', cost: 20, hi: true, dims: () => ({ w: 1, d: 1, h: 44 }), parts: { b: ['wood', '#7a6466'], a: ['light', '#e2dcd2'] }, drawHi(p, t, C) { NSTANDHI(p, t, C); } },
   dresser: { name: '화장대', cat: 'bed', cost: 80, hi: true, dirs: [0, 1, 2, 3], dims: d => d % 2 ? { w: 1, d: 2, h: 106 } : { w: 2, d: 1, h: 74 }, parts: { b: ['wood', '#c4864e'], c: ['metal', '#e0b050'], a: ['glass', '#9ab8c4'] },
     drawHi(p, t, C, dir) { if (dir % 2) DRESSERHI.side(p, t, C); else if (dir === 2) DRESSERHI.back(p, t, C); else DRESSERHI.front(p, t, C); } },
@@ -1901,7 +1901,7 @@ function drawOrder(room) {
 }
 /* ---------- 새 그림체 (차분한 색 · 부드러운 갈색 외곽선 · 디더 음영 · 은은한 빛) ----------
    가구를 고운 해상도(1칸 64px)로 따로 그린 뒤 픽셀 단위로 다듬어서 붙임. 결과는 캐시. */
-const ST2 = { all: false, keys: new Set(['bed', 'desk', 'chair', 'shelf', 'lamp', 'nstand']), bg: true, cache: new Map() };
+const ST2 = { all: false, keys: new Set(['bed', 'canopy', 'sbed', 'desk', 'chair', 'shelf', 'lamp', 'nstand']), bg: true, cache: new Map() };
 const st2On = k => { try { if (localStorage.getItem('peccata_st2off') === '1') return false; } catch (e) {} return ST2.all || ST2.keys.has(k); };
 const st2BgOn = () => { try { if (localStorage.getItem('peccata_st2off') === '1') return false; } catch (e) {} return ST2.bg; };
 function st2Rgb2Hsl(r, g, b) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;

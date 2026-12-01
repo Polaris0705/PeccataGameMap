@@ -188,5 +188,136 @@ function BEDQ(p, t, C) { const { c, el } = p, A = qr(C.a.t), B = qr(C.b.t), S = 
 }
 (function () {
   const set = (k, fn, dirs) => { if (FURN[k]) FURN[k].drawQ = (p, t, C, dir) => (dirs.includes(dir || 0) ? fn(p, t, C, dir) : false); };
-  set('nstand', NSTANDQ, [0, 1, 2, 3]); set('lamp', LAMPQ, [0, 1, 2, 3]); set('chair', CHAIRQ, [0]); set('desk', DESKQ, [0]); set('shelf', SHELFQ, [0]); set('bed', BEDQ, [0]);
+  set('nstand', NSTANDQ, [0, 1, 2, 3]); set('lamp', LAMPQ, [0, 1, 2, 3]); set('chair', CHAIRQ, [0]); set('desk', DESKQ, [0]); set('shelf', SHELFQ, [0]);
+})();
+
+/* ================= 침대 (가는 검은 선 · 천 주름 · 디더 음영) ================= */
+function qFab(hex) { hex = (hex || '#f6c6d2').toLowerCase(); const key = 'f' + hex; if (QR_CACHE[key]) return QR_CACHE[key];
+  const n = parseInt(hex.slice(1), 16), [h, s0, l] = st2Rgb2Hsl(n >> 16 & 255, n >> 8 & 255, n & 255), cl = v => Math.max(0, Math.min(1, v));
+  const f = (dl, ds, dh) => { const [r, g, b] = st2Hsl2Rgb((h + (dh || 0) + 1) % 1, cl(s0 + ds), cl(l + dl)); return '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join(''); };
+  return QR_CACHE[key] = { hl: f(.06, -.05), l: f(.03, -.02), m: f(0, 0), s: f(-.085, .08, -.01), d: f(-.17, .1, -.02), ol: QK }; }
+const QK = '#2b1d20', QB4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+/* 밝기 v(0~1) → 5단 색을 4×4 디더로 섞기 */
+function qTone(R, v, x, y) { const T = [R.d, R.s, R.m, R.l, R.hl], f = Math.max(0, Math.min(.999, v)) * 4, i = Math.floor(f), th = (QB4[y & 3][x & 3] + .5) / 16; return T[Math.min(4, i + (f - i > th ? 1 : 0))]; }
+/* 모양 채우기: inside(x,y) 안쪽을 col(x,y)로, 바깥과 닿는 1px은 선 */
+function qFill(p, x0, y0, w, h, inside, col, line) { const M = new Uint8Array(w * h); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (inside(x0 + x, y0 + y)) M[y * w + x] = 1;
+  const at = (x, y) => x >= 0 && y >= 0 && x < w && y < h && M[y * w + x];
+  for (let y = 0; y < h; y++) { let run = -1, rc = null; const flush = xe => { if (run >= 0) p.c(x0 + run, y0 + y, xe - run, 1, rc); run = -1; };
+    for (let x = 0; x <= w; x++) { let c = null; if (x < w && M[y * w + x]) c = (line !== null && (!at(x - 1, y) || !at(x + 1, y) || !at(x, y - 1) || !at(x, y + 1))) ? (line || QK) : col(x0 + x, y0 + y); if (c !== rc) { flush(x); if (c) { run = x; rc = c; } } }
+    flush(w); } }
+const qLine = (p, pts, col) => { for (let i = 1; i < pts.length; i++) p.ln(Math.round(pts[i - 1][0]), Math.round(pts[i - 1][1]), Math.round(pts[i][0]), Math.round(pts[i][1]), col || QK); };
+/* 주름: 시작점에서 휘어 내려가는 가는 선(군데군데 끊김) + 한쪽 그늘 디더 */
+function qFold(p, x, y, len, bend, R, seed, inside) { let px = x, gap = hsh(seed, 3) % 3;
+  for (let i = 0; i < len; i++) { const t = i / len, xx = Math.round(x + Math.sin(t * 2.6 + seed) * bend * t), yy = y + i; if (inside && !inside(xx, yy)) break;
+    if ((i + gap * 7) % 41 < 34 || t < .5) p.c(xx, yy, 1, 1, t > .82 ? R.s : QK);
+    for (let k = 1; k <= 3; k++) if (((xx + k + yy) & 1) === 0 || k === 1) { if (!inside || inside(xx + k, yy)) p.c(xx + k, yy, 1, 1, k === 1 ? R.s : R.m === R.s ? R.d : R.s); }
+    if (!inside || inside(xx - 1, yy)) p.c(xx - 1, yy, 1, 1, R.l); px = xx; } }
+/* 어두운 나무 판 (위 빛줄 + 결 대시) */
+function qPlank(p, x, y, w, h, B, seed) { p.c(x, y, w, h, QK); p.c(x + 1, y + 1, w - 2, h - 2, B.m); p.c(x + 1, y + 1, w - 2, 1, B.hl); p.c(x + 1, y + 2, w - 2, 1, B.l);
+  if (h > 8) { p.c(x + 1, y + h - 3, w - 2, 2, B.s); qD(p, x + 1, y + h - 4, w - 2, 1, B.s); }
+  for (let i = 0; i < Math.round(w * h / 260); i++) { const gw = 8 + hsh(i, seed) % 22, gx = x + 3 + hsh(seed, i * 7) % Math.max(1, w - gw - 6), gy = y + 5 + hsh(i * 3, seed + 1) % Math.max(1, h - 10); p.c(gx, gy, gw, 1, i % 3 ? B.d : B.l); } }
+function qPost(p, x, y, w, h, B) { p.c(x, y, w, h, QK); p.c(x + 1, y + 1, w - 2, h - 2, B.m); p.c(x + 2, y + 1, 1, h - 2, B.hl); p.c(x + 3, y + 1, 1, h - 2, B.l); p.c(x + w - 3, y + 1, 2, h - 2, B.s); }
+function qFinial(p, cx, cy, r, B) { p.el(cx, cy, r + 1, r + 1, QK); p.el(cx, cy, r, r, B.m); p.el(cx - 1, cy - 1, Math.max(1, r - 2), Math.max(1, r - 2), B.l); p.c(cx - (r >> 1), cy - (r >> 1), 2, 1, B.hl); }
+/* 베개 */
+function qPillow(p, x, y, w, h, S, seed) {
+  qFill(p, x, y, w, h, (X, Y) => { const u = (X - x) / w * 2 - 1, v = (Y - y) / h * 2 - 1, e = Math.pow(Math.abs(u), 5) + Math.pow(Math.abs(v), 5); return e < 1 - .06 * Math.sin(u * 9 + seed); },
+    (X, Y) => { const u = (X - x) / w, v = (Y - y) / h; return qTone(S, .82 - v * .55 - Math.abs(u - .45) * .5 + (v < .12 ? .25 : 0), X, Y); });
+  qLine(p, [[x + w * .3, y + h * .55], [x + w * .38, y + h * .45], [x + w * .45, y + h * .48]]); qLine(p, [[x + w * .62, y + h * .3], [x + w * .66, y + h * .42]], S.s);
+}
+/* 이불: 윗단 흰 접힘 + 분홍 몸판 + 주름 + 물결 밑단 */
+function qBlanket(p, x, y, w, h, A, S, seed, o) { o = o || {}; const hem = X => y + h - 4 + Math.round(Math.sin((X - x) / 11 + seed) * 2 + Math.sin((X - x) / 29) * 2);
+  const ins = (X, Y) => X >= x && X < x + w && Y >= y && Y < hem(X);
+  qFill(p, x, y, w, h + 4, ins, (X, Y) => { const u = (X - x) / w, v = (Y - y) / h; let L = .62 - v * .32 - Math.max(0, u - .82) * 1.6 + Math.max(0, .1 - u) * 1.2 + Math.sin(u * 14 + seed) * .06; if (Y > hem(X) - 10) L -= .18; return qTone(A, L, X, Y); });
+  if (!o.nofold) { const fh = o.fold || 22; qFill(p, x, y, w, fh, (X, Y) => X >= x && X < x + w && Y >= y && Y < y + fh, (X, Y) => qTone(S, Y - y < 3 ? .95 : Y - y > fh - 6 ? .4 : .7, X, Y)); }
+  const n = Math.max(2, Math.round(w / 70)); for (let i = 0; i < n; i++) { const fx = x + Math.round(w * (i + .5) / n + (hsh(i, seed) % 20) - 10), fy = y + (o.fold || 22) + 2 + hsh(seed, i) % 20; qFold(p, fx, fy, Math.round((h - (o.fold || 22)) * (.45 + (hsh(i, seed + 1) % 40) / 100)), 6, A, seed + i, ins); }
+}
+
+const NBED = {
+  /* 앞 (W 폭: 3칸 384 · 2칸 256), 높이 440 */
+  front(p, C, back, W) { const A = qFab(C.a.t), B = qr(C.b.t), S = qFab(C.c.t); W = W || 384; const m = W / 2;
+    if (!back) {   // 머리판: 둥근 아치 + 양쪽 기둥
+      const top = X => 10 + Math.round(26 * Math.pow((X - m) / (m - 22), 2));
+      qFill(p, 20, 8, W - 40, 112, (X, Y) => X >= 20 && X < W - 20 && Y >= top(X) && Y < 118, (X, Y) => { const d = Y - top(X); return d < 2 ? B.hl : d < 4 ? B.l : (QB4[Y & 3][X & 3] < 2 && d < 8) ? B.l : B.m; });
+      const it = X => top(X) + 16; qFill(p, 40, 24, W - 80, 86, (X, Y) => X >= 40 && X < W - 40 && Y >= it(X) && Y < 104, (X, Y) => (Y - it(X) < 3 ? B.s : qTone(B, .42 + Math.sin(X / 37) * .04, X, Y)), QK);
+      for (let i = 0; i < 9; i++) { const gx = 50 + hsh(i, 4) % (W - 120), gy = 50 + hsh(4, i) % 46; p.c(gx, gy, 10 + hsh(i, 5) % 18, 1, i % 2 ? B.d : B.l); }
+      [[2, 0], [W - 26, 1]].forEach(([x]) => { qPost(p, x, 14, 24, 112, B); qFinial(p, x + 12, 12, 10, B); });
+    }
+    // 프레임 옆 · 매트리스
+    p.c(8, 100, W - 16, 300, QK); p.c(9, 100, W - 18, 299, B.s); qD(p, 9, 100, 4, 299, B.m);
+    p.c(20, back ? 140 : 104, W - 40, back ? 224 : 270, QK); p.c(21, back ? 141 : 105, W - 42, back ? 222 : 268, S.m); p.c(21, back ? 141 : 105, W - 42, 2, S.hl);
+    if (!back) { const pw = (W - 52) / 2; qPillow(p, 24, 108, pw, 78, S, 1); qPillow(p, 28 + pw, 108, pw, 78, S, 2); }
+    // 이불
+    const ty = back ? 152 : 186; qBlanket(p, 2, ty, W - 4, 398 - ty + 14, A, S, 3, { nofold: back, fold: 22 });
+    if (back) { qPlank(p, 0, 96, W, 52, B, 9); [[0], [W - 24]].forEach(([x]) => { qPost(p, x, 92, 24, 60, B); qFinial(p, x + 12, 92, 9, B); }); }
+    // 발판
+    if (!back) { qPlank(p, 0, 396, W, 32, B, 5); [[6], [W - 28]].forEach(([x]) => { p.c(x, 428, 22, 12, QK); p.c(x + 1, 428, 20, 11, B.s); }); }
+    if (back) {   // 뒤에서 본 높은 머리판 (세로 살)
+      qFill(p, 10, 300, W - 20, 136, (X, Y) => X >= 10 && X < W - 10 && Y >= 300 && Y < 436, (X, Y) => qTone(B, .4, X, Y));
+      for (let x = 24; x < W - 30; x += 26) { p.c(x, 312, 22, 112, QK); p.c(x + 1, 313, 20, 110, B.m); p.c(x + 2, 313, 2, 110, B.l); p.c(x + 18, 313, 2, 110, B.s); }
+      p.c(11, 301, W - 22, 2, B.hl); [[0], [W - 24]].forEach(([x]) => { qPost(p, x, 304, 24, 136, B); qFinial(p, x + 12, 304, 10, B); });
+    }
+    return true; },
+  /* 옆 (머리 왼쪽) 384 × 300 */
+  side(p, C) { const A = qFab(C.a.t), B = qr(C.b.t), S = qFab(C.c.t);
+    p.c(20, 80, 344, 164, QK); p.c(21, 81, 342, 162, B.s);
+    p.c(28, 68, 328, 164, QK); p.c(29, 69, 326, 162, S.m); p.c(29, 69, 326, 2, S.hl);
+    qPillow(p, 36, 74, 80, 150, S, 4);
+    const hem = X => 262 + Math.round(Math.sin(X / 12) * 3 + Math.sin(X / 31) * 2), L = 124, R = 372, topY = X => 60 + (X - L < 14 ? Math.round(14 - Math.sqrt(196 - (14 - (X - L)) ** 2)) : 0) + (R - X < 14 ? Math.round(14 - Math.sqrt(196 - (14 - (R - X)) ** 2)) : 0);
+    const ins = (X, Y) => X >= L && X < R && Y >= topY(X) && Y < hem(X);
+    qFill(p, L, 56, R - L, 214, ins, (X, Y) => { const top = Y < 224; let v = top ? .72 - (Y - 60) / 164 * .2 : .46 - (Y - 224) / 40 * .3; if (Y < 66) v = .95; if (Math.abs(Y - 224) < 2) v = .25; return qTone(A, v + Math.sin(X / 19) * .04, X, Y); });
+    qLine(p, [[L + 2, 224], [R - 2, 224]]);
+    for (let i = 0; i < 7; i++) { const fx = L + 18 + i * 34 + hsh(i, 7) % 10; qFold(p, fx, 228, 30, 3, A, 20 + i, ins); }
+    for (let i = 0; i < 5; i++) { const fx = L + 30 + i * 46; qLine(p, [[fx, 96 + i * 9], [fx + 22, 110 + i * 9], [fx + 30, 126 + i * 9]], A.s); }
+    // 흰 접힘 (머리 쪽)
+    qFill(p, L - 6, 58, 34, 196, (X, Y) => X >= L - 4 + Math.round(Math.sin(Y / 16) * 2) && X < L + 26 + Math.round(Math.sin(Y / 13 + 2) * 2) && Y >= 58 + Math.min(10, Math.abs(X - L - 10)) * 0 && Y < 252, (X, Y) => qTone(S, .75 - (X - L) / 60, X, Y));
+    qPlank(p, 20, 240, 344, 40, B, 31); [[28], [340]].forEach(([x]) => { p.c(x, 280, 16, 20, QK); p.c(x + 1, 280, 14, 19, B.s); });
+    qPost(p, 0, 0, 36, 292, B); qFinial(p, 18, 2, 14, B); p.c(4, 80, 28, 1, B.d); p.c(4, 160, 28, 1, B.d);
+    qPost(p, 352, 104, 32, 188, B); qFinial(p, 368, 104, 12, B);
+    return true; },
+};
+/* 작은 침대 (128 × 416, 양옆으로 12씩 넘침) */
+function SBEDQ(p, t, C) { const A = qFab(C.a.t), B = qr(C.b.t), S = qFab(C.c.t);
+  const top = X => 2 + Math.round(30 * Math.pow((X - 64) / 76, 2));
+  qFill(p, -12, 0, 152, 82, (X, Y) => X >= -12 && X < 140 && Y >= top(X) && Y < 80, (X, Y) => { const d = Y - top(X); return d < 2 ? B.hl : d < 4 ? B.l : B.m; });
+  qFill(p, 8, 20, 112, 50, (X, Y) => X >= 8 && X < 120 && Y >= top(X) + 18 && Y < 68, (X, Y) => qTone(B, .4, X, Y));
+  qFinial(p, 64, 40, 7, B);
+  p.c(-8, 64, 144, 316, QK); p.c(-7, 64, 142, 315, B.s);
+  p.c(0, 68, 128, 300, QK); p.c(1, 69, 126, 298, S.m); p.c(1, 69, 126, 2, S.hl);
+  qPillow(p, 8, 74, 112, 52, S, 5);
+  qBlanket(p, -12, 140, 152, 246, A, S, 6, { fold: 20 });
+  qPlank(p, -12, 368, 152, 40, B, 8); [[-8], [124]].forEach(([x]) => { p.c(x, 404, 16, 12, QK); p.c(x + 1, 404, 14, 11, B.s); });
+  return true; }
+/* 천개 침대 (384 × 600): 지붕 천 · 앞 가로대 · 걷어 묶은 앞 커튼 · 가운데 늘어진 장식 천 */
+function CANOPYQ(p, t, C) { const A = qFab(C.a.t), B = qr(C.b.t), K = qr('#e6c690');
+  NBED.front(p.sub(64, 152), C, false, 256);
+  qFill(p, 20, 384, 344, 70, (X, Y) => X >= 20 && X < 364 && Y >= 384 && Y < 454, (X, Y) => ((X + Y) & 1) || Y > 420 ? null : 'rgba(30,10,20,.25)', null);
+  // 지붕 천 (가장자리로 갈수록 디더로 어둡게 · 가운데 단추로 모이는 잔주름)
+  qFill(p, 8, 20, 368, 364, (X, Y) => X >= 8 && X < 376 && Y >= 20 && Y < 384, (X, Y) => { const ex = Math.min(X - 8, 375 - X), ey = Math.min(Y - 20, 383 - Y), e = Math.min(ex, ey), a = Math.atan2(Y - 200, X - 192), r = Math.hypot(X - 192, (Y - 200) * 1.1);
+    return qTone(A, .56 - Math.max(0, 40 - e) / 40 * .4 + Math.sin(a * 8) * .08 * Math.min(1, r / 90) - (r < 12 ? .15 : 0), X, Y); });
+  p.el(192, 200, 7, 6, QK); p.el(192, 200, 6, 5, K.m); p.c(189, 197, 3, 2, K.hl);
+  // 옆면 커튼 띠
+  [[16, 1], [352, -1]].forEach(([x0, d]) => qFill(p, x0 - 4, 20, 24, 580, (X, Y) => { const w = 12 + Math.round((Math.sin(Y / 18) + 1) * 3); return Y >= 20 && Y < 596 && (d > 0 ? X >= x0 && X < x0 + w : X > x0 + 16 - w && X <= x0 + 16); },
+    (X, Y) => qTone(A, .55 + Math.sin(Y / 18 + X / 4) * .18, X, Y)));
+  // 기둥 · 가로대
+  [8, 364].forEach(x => { qPost(p, x, 10, 12, 590, B); qFinial(p, x + 6, 8, 7, B); });
+  qPlank(p, 0, 8, 384, 14, B, 2); qPlank(p, 0, 372, 384, 16, B, 3);
+  // 앞 커튼: 가로대에서 묶은 곳까지 대각선으로 걷히고, 묶은 아래로는 바닥까지
+  const closed = !!window.HI_CLOSED;
+  [[0, 1], [1, -1]].forEach(([side]) => { const mir = X => side ? 383 - X : X;
+    const edge = Y => closed ? 192 : Y < 500 ? (() => { const t = (Y - 388) / 112; return 20 + (1 - t) * (1 - t) * 168 + 2 * (1 - t) * t * 96 + t * t * 34; })() : 34 + (Y - 500) * .38 + Math.sin(Y / 9) * 1.5;
+    const ins = (X, Y) => { const x = mir(X); return Y >= 388 && Y < 598 && x >= 20 && x < edge(Y) && !(Y > 494 && Y < 506 && x < 22); };
+    qFill(p, side ? 192 : 20, 388, 172, 210, ins, (X, Y) => { const x = mir(X), e = edge(Y), u = (x - 20) / Math.max(1, e - 20); return qTone(A, .66 - u * .38 - (Y > 500 ? .08 : 0) + Math.sin(u * 11 + Y / 30) * .1, X, Y); });
+    for (let i = 0; i < 6; i++) { const fx = 34 + i * (closed ? 28 : 26), tx = closed ? fx : 26 + i * 2; qLine(p, [[mir(fx), 392], [mir((fx + tx) / 2 + 8), 450], [mir(tx), 494]], i % 3 === 1 ? A.s : QK); }
+    if (!closed) { for (let i = 0; i < 4; i++) qLine(p, [[mir(26 + i * 4), 508], [mir(30 + i * 9), 596]], i % 2 ? A.s : QK);
+      p.c(side ? 383 - 48 : 18, 494, 30, 10, QK); p.c(side ? 383 - 47 : 19, 495, 28, 8, K.m); p.c(side ? 383 - 47 : 19, 495, 28, 2, K.hl); p.c(side ? 383 - 47 : 19, 501, 28, 1, K.s); }
+  });
+  // 가운데 늘어진 장식 천 (가로대 아래)
+  qFill(p, 20, 386, 344, 44, (X, Y) => Y >= 386 && X >= 20 && X < 364 && Y < 388 + 10 + Math.round(26 * (1 - Math.pow((X - 192) / 172, 2))) - Math.round(Math.abs(Math.sin((X - 20) / 172 * Math.PI)) * 0), (X, Y) => qTone(A, .8 - (Y - 386) / 40 * .35, X, Y));
+  for (let i = 1; i < 6; i++) { const fx = 20 + i * 57; qLine(p, [[fx, 390], [fx + (192 - fx) * .1, 398 + Math.round(18 * (1 - Math.pow((fx - 192) / 172, 2)))]], A.s); }
+  return true; }
+(function () {
+  const set = (k, fn) => { if (FURN[k]) FURN[k].drawQ = fn; };
+  set('bed', (p, t, C, dir) => dir === 1 || dir === 3 ? NBED.side(p, C) : NBED.front(p, C, dir === 2, 384));
+  set('sbed', (p, t, C) => SBEDQ(p, t, C));
+  set('canopy', (p, t, C) => CANOPYQ(p, t, C));
 })();
