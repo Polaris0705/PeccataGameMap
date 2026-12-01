@@ -272,6 +272,8 @@ function deSheetBody() {
     <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center"><button onclick="deOutline(false)">✒ 바깥 테두리</button><button onclick="deOutline(true)">✒ 대각선까지</button>${deN() > 1 ? `<label class="muted"><input type="checkbox" ${DE.scopeF ? 'checked' : ''} onchange="DE.scopeF=this.checked">모든 장면</label>` : ''}</div>
     <p class="muted" style="margin:10px 0 2px;font-size:.82rem"><b>그림자</b> — 맨 아래에 반투명 그림자 레이어를 새로 만듦 (투명도는 레이어에서 조절).</p>
     <div class="row" style="gap:4px;flex-wrap:wrap"><button onclick="deShadow('floor')">🌑 바닥 타원 그림자</button><button onclick="deShadow('drop')">🌘 오른쪽 아래 그림자</button></div>
+    <p class="muted" style="margin:10px 0 2px;font-size:.82rem"><b>명암 다듬기</b> — 이불 · 커튼 주름처럼 면 안쪽에 그은 짧은 검은 선을 지우고 그 자리를 그늘색으로 채움. 바깥 윤곽과 긴 선(베개 테두리 등)은 그대로. 명암 경계는 디더로 부드럽게.${DE.sel ? ' <b>선택 영역 안만</b>.' : ' 올가미 · 같은 색으로 이불만 골라 두면 그 안만.'}</p>
+    <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center"><span class="muted">선 길이</span><select id="deInL"><option value="40">짧은 선만 (40점↓)</option><option value="90" selected>보통 (90점↓)</option><option value="200">긴 선도 (200점↓)</option><option value="99999">면 안 선 전부</option></select><button onclick="deInnerLines(+$('#deInL').value)">✂ 안쪽 선 지우기</button><button onclick="deShadeSoft()">▦ 명암 부드럽게</button>${deN() > 1 ? `<label class="muted"><input type="checkbox" ${DE.scopeF ? 'checked' : ''} onchange="DE.scopeF=this.checked">모든 장면</label>` : ''}</div>
     <p class="muted" style="margin:10px 0 2px;font-size:.82rem"><b>반투명 점 지우기</b> — 지금 레이어에서 덜 진한 점만 지움 (흐리게 깔았다가 같이 저장된 밑그림 정리용).</p>
     <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center"><select id="deSemiT"><option value="255">100% 아닌 점 전부</option><option value="200">80% 미만</option><option value="128">50% 미만</option></select><button onclick="deClearSemi()">🧹 지우기</button>${close}</div>`;
   if (k === 'bg') { const cur = deBg(); sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🖼 배경색</b>${close}</div>
@@ -393,6 +395,47 @@ function deLiquify(cx, cy, dx, dy) {
     const k = (y * W + x) * 4; if (sx < 0 || sy < 0 || sx >= W || sy >= H) { DE.px[k] = DE.px[k + 1] = DE.px[k + 2] = DE.px[k + 3] = 0; continue; }
     const a = (sy * W + sx) * 4; DE.px[k] = src[a]; DE.px[k + 1] = src[a + 1]; DE.px[k + 2] = src[a + 2]; DE.px[k + 3] = src[a + 3]; }
 }
+/* ---------- 명암 다듬기 ---------- */
+const deLum = (p, k) => (p[k] * .3 + p[k + 1] * .59 + p[k + 2] * .11) / 255;
+function deHS(p, k) { const r = p[k] / 255, g = p[k + 1] / 255, b = p[k + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; if (mx === mn) return [0, 0]; const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+  let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h / 6, s]; }
+const deSelM = () => { const s = DE.sel; if (!s) return null; const m = new Uint8Array(DE.W * DE.H); for (let y = s.y; y < s.y + s.h; y++) for (let x = s.x; x < s.x + s.w; x++) if (!s.m || s.m[(y - s.y) * s.w + x - s.x]) m[y * DE.W + x] = 1; return m; };
+/* 면 안쪽의 짧은 어두운 선: 양옆이 비슷한 색의 면이고, 이어진 선 덩어리가 짧고, 바깥 윤곽(빈칸)에 닿지 않는 것 → 둘레 면 중 어두운 쪽 색으로 */
+function deInnerLinesPx(px, maxN, sm) {
+  const { W, H } = DE, N = W * H, L = new Float32Array(N), op = new Uint8Array(N); for (let i = 0; i < N; i++) { if (px[i * 4 + 3] > 100) { op[i] = 1; L[i] = deLum(px, i * 4); } }
+  const nb = (i, dx, dy) => { const x = i % W + dx, y = ((i / W) | 0) + dy; return x < 0 || y < 0 || x >= W || y >= H ? -1 : y * W + x; };
+  const dark = new Uint8Array(N);
+  for (let i = 0; i < N; i++) { if (!op[i] || (sm && !sm[i])) continue; let best = 0;
+    for (const [dx, dy] of [[1, 0], [0, 1], [1, 1], [1, -1]]) for (let r = 1; r <= 2; r++) { const a = nb(i, -dx * r, -dy * r), b = nb(i, dx * r, dy * r); if (a < 0 || b < 0 || !op[a] || !op[b]) continue;
+      const la = L[a], lb = L[b]; if (Math.min(la, lb) - L[i] < .16) continue; if (Math.abs(la - lb) > .28) continue;
+      const [ha, sa] = deHS(px, a * 4), [hb, sb] = deHS(px, b * 4); let dh = Math.abs(ha - hb); if (dh > .5) dh = 1 - dh; if (sa > .15 && sb > .15 && dh > .1) continue; best = 1; break; }
+    if (best) dark[i] = 1; }
+  // 덩어리: 짧고 빈칸에 닿지 않는 것만
+  const seen = new Uint8Array(N), kill = []; for (let i = 0; i < N; i++) { if (!dark[i] || seen[i]) continue; const comp = [], st = [i]; seen[i] = 1; let edge = false;
+    while (st.length) { const c = st.pop(); comp.push(c); for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const n = nb(c, dx, dy); if (n < 0) { edge = true; continue; } if (!op[n]) edge = true; if (dark[n] && !seen[n]) { seen[n] = 1; st.push(n); } } }
+    if (!edge && comp.length <= maxN) kill.push(...comp); }
+  if (!kill.length) return 0; const K = new Uint8Array(N); kill.forEach(i => K[i] = 1); const src = px.slice();
+  for (let pass = 0; pass < 4; pass++) { let left = 0; for (const i of kill) { if (!K[i]) continue; let bc = -1, bl = 9; for (let r = 1; r <= 3 && bc < 0; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const n = nb(i, dx, dy); if (n < 0 || K[n] || !op[n]) continue; const l = deLum(src, n * 4); if (l < bl) { bl = l; bc = n; } }
+      if (bc < 0) { left++; continue; } const k = i * 4, b = bc * 4; px[k] = src[b]; px[k + 1] = src[b + 1]; px[k + 2] = src[b + 2]; px[k + 3] = 255; src[k] = src[b]; src[k + 1] = src[b + 1]; src[k + 2] = src[b + 2]; K[i] = 0; } if (!left) break; }
+  return kill.length;
+}
+function deInnerLines(maxN) { const tg = deTargets(false, DE.scopeF); if (!tg.length) return toast('🔒 잠긴 레이어'); dePush(tg); const sm = deSelM(); let n = 0;
+  tg.forEach(({ li, fi }) => { n += deInnerLinesPx(DE.layers[li].frames[fi], maxN, sm); }); deDraw(); deCols(); toast(n ? `안쪽 선 ${n}점 지움` : '지울 안쪽 선 없음'); }
+/* 명암 부드럽게: 비슷한 색끼리 맞닿은 경계를 2줄 디더로 섞음 (어두운 선 · 빈칸 · 다른 색 계열은 그대로) */
+function deShadeSoftPx(px, sm) {
+  const { W, H } = DE, N = W * H, src = px.slice(), col = new Int32Array(N).fill(-1), L = new Float32Array(N), Hh = new Float32Array(N), S = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const k = i * 4; if (src[k + 3] < 200) continue; col[i] = (src[k] << 16) | (src[k + 1] << 8) | src[k + 2]; L[i] = deLum(src, k); const [h, s] = deHS(src, k); Hh[i] = h; S[i] = s; }
+  const ok = (i, j) => { if (col[j] < 0 || col[j] === col[i]) return false; const dl = Math.abs(L[i] - L[j]); if (dl < .015 || dl > .3 || L[i] < .22 || L[j] < .22) return false; if (S[i] > .12 && S[j] > .12) { let dh = Math.abs(Hh[i] - Hh[j]); if (dh > .5) dh = 1 - dh; if (dh > .08) return false; } return true; };
+  const run = (i, st, n, c) => { for (let k = 1; k <= n; k++) { const j = i + st * k; if (j < 0 || j >= N || col[j] !== c) return false; } return true; };
+  const set = (i, c) => { if (sm && !sm[i]) return; const k = i * 4; px[k] = c >> 16 & 255; px[k + 1] = c >> 8 & 255; px[k + 2] = c & 255; }; let n = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (col[i] < 0) continue;
+    for (const [st, ox, oy] of [[-W, 0, -1], [W, 0, 1], [-1, -1, 0], [1, 1, 0]]) { const j = i + st; if ((ox && (x + ox < 0 || x + ox >= W)) || (oy && (y + oy < 0 || y + oy >= H))) continue;
+      if (!ok(i, j) || L[j] < L[i] || !run(i, -st, 2, col[i]) || !run(j, st, 2, col[j])) continue;   // 어두운 쪽(i)에 밝은 쪽(j) 색을 성기게
+      if (((x + y) & 1) === 0) { set(i, col[j]); n++; } const i2 = i - st; if (((x + 2 * y) & 3) === 0 && i2 >= 0 && i2 < N) set(i2, col[j]); } }
+  return n;
+}
+function deShadeSoft() { const tg = deTargets(false, DE.scopeF); if (!tg.length) return toast('🔒 잠긴 레이어'); dePush(tg); const sm = deSelM(); let n = 0;
+  tg.forEach(({ li, fi }) => { n += deShadeSoftPx(DE.layers[li].frames[fi], sm); }); deDraw(); deCols(); toast(n ? '명암 부드럽게 완료' : '섞을 경계 없음'); }
 function deFlood(x, y, rgb) { const m = deRegion(x, y), ss = DE.size; DE.size = 1; for (let i = 0; i < m.length; i++) if (m[i]) deSet(DE.px, i % DE.W, Math.floor(i / DE.W), rgb, false); DE.size = ss; }
 function deGradient(a, b) {
   const { W } = DE; let m;

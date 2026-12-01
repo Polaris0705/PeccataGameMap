@@ -331,7 +331,8 @@ function CANOPYQ(p, t, C) { const A = qFab(C.a.t), B = qr(C.b.t), K = qr('#e6c69
   return true; }
 (function () {
   const set = (k, fn) => { if (FURN[k]) FURN[k].drawQ = fn; };
-  set('bed', (p, t, C, dir) => dir === 1 || dir === 3 ? NBED.side(p, C) : NBED.front(p, C, dir === 2, 384));
-  set('sbed', (p, t, C) => SBEDQ(p, t, C));
-  set('canopy', (p, t, C) => CANOPYQ(p, t, C));
+  // 침대 3종 새 그림은 쉬는 중 (HB가 직접 그린 그림을 씀). 다시 켜려면 아래 주석을 풀기
+  // set('bed', (p, t, C, dir) => dir === 1 || dir === 3 ? NBED.side(p, C) : NBED.front(p, C, dir === 2, 384));
+  // set('sbed', (p, t, C) => SBEDQ(p, t, C));
+  // set('canopy', (p, t, C) => CANOPYQ(p, t, C));
 })();

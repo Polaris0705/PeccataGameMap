@@ -64,6 +64,9 @@ let ORIG_DS = null;
    furnOv/{가구} : { pics:{0:앞,1:옆(왼쪽),2:뒤}, at }   안 그린 방향은 원래 그림
    PL이 바꾼 색은 유지: 원래 기본색의 명암 6단계와 똑같은 도트를 고른 색의 명암으로 바꿈 */
 let FOV = {};
+/* 기본색을 바꾼 가구의 예전 기본색: KP가 덮어 그린 그림은 예전 색으로 그려졌으니, PL이 고른 색으로 바꿀 때 이 색을 기준으로 찾음 */
+const FURN_DEF0 = { bed: { a: '#a8344a', b: '#8a5530', c: '#f1e6cc' }, canopy: { a: '#6a2a5a', b: '#5a3a24', c: '#f1e6cc' }, sbed: { a: '#3a5a8a', b: '#c4864e', c: '#f1e6cc' },
+  desk: { b: '#93592f', c: '#e0b050', a: '#3a5a8a' }, chair: { b: '#8a5530', a: '#a8344a' }, shelf: { b: '#93592f' }, lamp: { a: '#f1e6cc', c: '#4a4a54' }, nstand: { b: '#8a5530', a: '#f1e6cc' } };
 const FZ = 2;   // 가구 도트 2배로 쪼갬 (방 1 = 그림 4점). 방에 그릴 때는 그림 크기와 상관없이 가구 칸에 맞춰 그림
 /* 예전 크기(가로 W/2) 그림을 2배로 늘린 주소 · n장 세로 띠도 */
 async function fToFull(url, n, W) { if (!url) return url; n = Math.max(1, n || 1); const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; }); if (!im) return url;
@@ -71,8 +74,8 @@ async function fToFull(url, n, W) { if (!url) return url; n = Math.max(1, n || 1
 function ovPic(k, dir) { const o = FOV[k]; if (!o || !o.pics) return null; dir = dir || 0; const pk = dir === 2 ? 2 : dir % 2 ? 1 : 0; return o.pics[pk] ? pk + 1 : null; }   // 1~3 (0이면 없음)
 const OVC = {};
 function ovRecolored(k, url, col) {
-  const im = cfImg(url); if (!im) return null; const defs = defCol(k), cur = Object.assign({}, defs, col || {}), map = {};
-  Object.keys(defs).forEach(s => { if (!cur[s] || cur[s].toLowerCase() === defs[s].toLowerCase()) return; const A = ramp(defs[s]), Bm = ramp(cur[s]); ['L', 'l', 't', 'f', 'd', 'o'].forEach(q => { const a = A[q].toLowerCase(); if (!(a in map)) map[a] = Bm[q]; }); });
+  const im = cfImg(url); if (!im) return null; const defNow = defCol(k), defs = Object.assign({}, defNow, FURN_DEF0[k] || {}), cur = Object.assign({}, defNow, col || {}), map = {};
+  Object.keys(defs).forEach(s => { if (!cur[s] || cur[s].toLowerCase() === defs[s].toLowerCase() || cur[s].toLowerCase() === (defNow[s] || '').toLowerCase()) return; const Bm = ramp(cur[s]); [defs[s], defNow[s]].filter(Boolean).forEach(dh => { const A = ramp(dh); ['L', 'l', 't', 'f', 'd', 'o'].forEach(q => { const a = A[q].toLowerCase(); if (!(a in map)) map[a] = Bm[q]; }); }); });
   if (!Object.keys(map).length) return im;
   const key = url.length + ':' + url.slice(-40) + JSON.stringify(map); if (OVC[key]) return OVC[key];
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
