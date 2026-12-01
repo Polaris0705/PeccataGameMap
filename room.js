@@ -93,7 +93,7 @@ const PN = { cushion: '쿠션', sheet: '시트', pattern: '무늬', border: '테
 const FURN = {
   /* ===== 침실 ===== */
   bed: { name: '침대', cat: 'bed', cost: 60, hi: true, dirs: [0, 1, 2, 3], dims: d => d % 2 ? { w: 3, d: 2, h: 75 } : { w: 3, d: 3, h: 110 },
-    parts: { a: ['cloth', '#f6c6d2'], b: ['wood', '#3e2b29'], c: ['sheet', '#e6dcdc'] }, drawHi(p, t, C, dir) { if (dir % 2) BEDHI.side(p, t, C); else BEDHI.front(p, t, C, dir === 2, 192); } },
+    parts: { a: ['cloth', '#e8e2e0'], b: ['wood', '#7a6466'], c: ['sheet', '#ece8e6'] }, drawHi(p, t, C, dir) { if (dir % 2) BEDHI.side(p, t, C); else BEDHI.front(p, t, C, dir === 2, 192); } },
   canopy: { name: '천개 침대', cat: 'bed', cost: 220, hi: true, dims: () => ({ w: 3, d: 3, h: 150 }), parts: { a: ['curtain', '#f6c6d2'], b: ['wood', '#3e2b29'], c: ['sheet', '#e6dcdc'] }, drawHi(p, t, C) { CANOPYHI(p, t, C); } },
   sbed: { name: '작은 침대', cat: 'bed', cost: 40, hi: true, dims: () => ({ w: 1, d: 3, h: 104 }), parts: { a: ['cloth', '#f6c6d2'], b: ['wood', '#3e2b29'], c: ['sheet', '#e6dcdc'] }, drawHi(p, t, C) { SBEDHI(p, t, C); } },
   nstand: { name: '협탁', cat: 'bed', cost: 20, hi: true, dims: () => ({ w: 1, d: 1, h: 44 }), parts: { b: ['wood', '#7a6466'], a: ['light', '#e2dcd2'] }, drawHi(p, t, C) { NSTANDHI(p, t, C); } },
