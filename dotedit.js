@@ -24,6 +24,7 @@ function dotEdit(o) {
     tool: 'pen', col: '#24160e', col2: null, size: 1, fillShape: false, mirror: false, grid: true, dith: 0, scopeF: false, scopeL: false,
     z: 4, ox: 0, oy: 0, undo: [], redo: [], ref: null, sel: null, float: null, drag: null, ptr: new Map(), recent: [], sheet: '', dirty: false, pal: -1, origPx: null };
   DE.layers = [deNewLayer('레이어 1', 1)]; DE.px = DE.layers[0].frames[0];
+  try { DE.size = Math.max(1, Math.min(32, +localStorage.getItem('peccata_de_size') || 1)); DE.stab = Math.max(0, Math.min(10, +localStorage.getItem('peccata_de_stab') || 0)); } catch (e) {}
   deRefLoadSaved();   // 이 층·방향에 올려 둔 밑그림 다시 깔기
   if (o.guide) { const gi = new Image(); gi.onload = () => { if (!DE || DE.o !== o) return; const c = document.createElement('canvas'); c.width = gi.width; c.height = gi.height; const g = c.getContext('2d'); g.drawImage(gi, 0, 0);
     const d = g.getImageData(0, 0, c.width, c.height), q = d.data, orig = new Uint8ClampedArray(q); for (let i = 0; i < q.length; i += 4) { if (!q[i + 3]) continue; const v = (q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11) / 255; q[i] = 40 + v * 90; q[i + 1] = 150 + v * 90; q[i + 2] = 230; } g.putImageData(d, 0, 0);
@@ -35,7 +36,7 @@ function dotEdit(o) {
     #dotEd .dtop,#dotEd .dbar,#dotEd #deOpts,#dotEd #deCols{flex-shrink:0}
     #dotEd input,#dotEd select{font-size:16px}
     #dotEd .dtop{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;border-bottom:1px solid var(--line)}
-    #dotEd .dtop b{flex:1;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    #dotEd .dtop b{flex:1;font-size:.95rem;color:#f2ebe4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     #dotEd .dwrap{flex:1;position:relative;min-height:0}
     #dotEd canvas#deCv{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;cursor:crosshair}
     #dotEd .dbar{display:flex;gap:4px;overflow-x:auto;padding:4px 6px;border-top:1px solid var(--line);align-items:center;-webkit-overflow-scrolling:touch}
@@ -53,11 +54,24 @@ function dotEdit(o) {
     #dotEd .lrow{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:6px;margin:3px 0}
     #dotEd .lrow.on{border-color:var(--gold2);background:#ffffff0d}
     #dotEd .lrow canvas{width:40px;height:40px;background:#2a2420;image-rendering:pixelated;flex:0 0 40px;object-fit:contain}
+    #dotEd #deTools{gap:2px;padding:3px 6px;border-top:0;border-bottom:1px solid var(--line)}
+    #dotEd #deTools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:46px;padding:4px 4px 3px;font-size:1.05rem;line-height:1.1;background:transparent;border:1px solid transparent;color:#f2ebe4}
+    #dotEd #deTools button small{font-size:.58rem;opacity:.8;white-space:nowrap}
+    #dotEd #deTools button.on{background:var(--gold);color:var(--ontext);border-color:var(--gold2)}
+    #dotEd #deTools .dcol{width:30px;height:30px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #000a;flex:0 0 30px;margin:0 2px 0 6px;cursor:pointer}
+    #dotEd .drail{position:absolute;left:6px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:1;padding:8px 4px;background:#000a;border-radius:12px}
+    #dotEd .drail .vs{position:relative;width:26px;height:120px;border-radius:13px;background:#ffffff1c;touch-action:none;cursor:ns-resize}
+    #dotEd .drail .vs i{position:absolute;left:0;right:0;bottom:0;border-radius:13px;background:#ffffff40;pointer-events:none}
+    #dotEd .drail .vs b{position:absolute;left:1px;width:24px;height:24px;margin-bottom:-12px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #000c;pointer-events:none}
+    #dotEd .drail span{font-size:.62rem;color:#ddd;line-height:1.1;text-align:center}
+    #dotEd .drail button{padding:4px 6px;font-size:.9rem;min-width:32px}
+    #dotEd .drail .off{opacity:.35}
   </style>
   <div class="dtop"><button class="sm" onclick="deClose(false)">✕ 취소</button><b>🎨 ${esc(o.title || '도트 그리기')} <span class="muted" style="font-size:.8rem">${W}×${H}</span></b>
-    <button class="sm" onclick="deUndo()">↶</button><button class="sm" onclick="deRedo()">↷</button><button class="sm primary" onclick="deClose(true)">✔ 저장</button></div>
-  <div class="dwrap"><canvas id="deCv"></canvas><div class="dinfo" id="deInfo"></div><div class="dsheet" id="deSheet" style="display:none"></div></div>
-  <div class="dbar" id="deFrames"></div><div class="dbar" id="deTools"></div><div class="dbar" id="deOpts"></div><div class="dbar" id="deCols"></div>`;
+    <button class="sm" id="deActB" onclick="deSheet('act')" title="동작">🔧</button><button class="sm" id="deLayB" onclick="DE.frOpen=!deFrShown();deUI()" title="레이어 · 장면">🗂</button><button class="sm primary" onclick="deClose(true)">✔ 저장</button></div>
+  <div class="dbar" id="deTools"></div>
+  <div class="dwrap"><canvas id="deCv"></canvas><div class="dinfo" id="deInfo"></div><div class="drail" id="deRail"></div><div class="dsheet" id="deSheet" style="display:none"></div></div>
+  <div class="dbar" id="deFrames"></div><div class="dbar" id="deOpts"></div><div class="dbar" id="deCols"></div>`;
   document.body.appendChild(root); document.body.style.overflow = 'hidden';
   if (o.orig) deDecode(o.orig, 1).then(fr => { if (DE && fr) { DE.origPx = fr[0]; deUI(); } });
   const dr = deDraftGet();
@@ -196,23 +210,35 @@ function deUI() {
     <button class="${DE.onion ? 'on' : ''}" onclick="DE.onion=!DE.onion;deUI();deDraw()">🧅 앞 장면 비치기</button><button class="${DE.play ? 'on' : ''}" onclick="dePlay()">${DE.play ? '⏸ 멈춤' : '▶ 미리보기'}</button>
     <select onchange="DE.ms=+this.value;DE.editAt=Date.now();if(DE.play){deStop();dePlay()}">${[[120, '빠름'], [220, '보통'], [400, '느림'], [700, '아주 느림']].map(([v, tt]) => `<option value="${v}" ${DE.ms === v ? 'selected' : ''}>${tt}</option>`).join('')}</select>
     <span class="muted">${DE.fi + 1}번 시간</span><select onchange="DE.fms[DE.fi]=+this.value;DE.editAt=Date.now();if(DE.play){deStop();dePlay()}">${[[0, '기본'], [80, '0.08초'], [150, '0.15초'], [300, '0.3초'], [500, '0.5초'], [1000, '1초'], [2000, '2초'], [3000, '3초'], [5000, '5초']].map(([v, tt]) => `<option value="${v}" ${(DE.fms[DE.fi] || 0) === v ? 'selected' : ''}>${tt}</option>`).join('')}</select>` : '<span class="muted" style="font-size:.78rem">장면 추가 = 움직임</span>'}`;
-  $('#deTools').innerHTML = DE_TOOLS.map(([k, ic, nm]) => `<button class="${t === k ? 'on' : ''}" onclick="deTool('${k}')" title="${nm}">${ic} ${nm}</button>`).join('');
-  const sz = ['pen', 'erase', 'dith'].includes(t) ? `<span class="muted">굵기</span>${[1, 2, 3, 5].map(v => `<button class="${DE.size === v ? 'on' : ''}" onclick="DE.size=${v};deUI()">${v}</button>`).join('')}` : '';
+  $('#deTools').innerHTML = DE_TOOLS.map(([k, ic, nm]) => `<button class="${t === k ? 'on' : ''}" onclick="deTool('${k}')" title="${nm}">${ic}<small>${nm}</small></button>`).join('') + `<span class="dcol" style="background:${DE.col}" onclick="deSheet('pal')" title="색"></span>`;
+  const fr = $('#deFrames'); if (fr) fr.style.display = deFrShown() ? '' : 'none'; const lb = $('#deLayB'); if (lb) lb.className = 'sm' + (fr && fr.style.display !== 'none' ? ' on' : '');
+  const ab = $('#deActB'); if (ab) ab.className = 'sm' + (DE.sheet === 'act' ? ' on' : ''); deRail();
+  const sz = '';
   const dith = t === 'dith' ? `<span class="muted">무늬</span>${[['체크', 0], ['성글게', 1], ['가로줄', 2]].map(([nm, v]) => `<button class="${DE.dith === v ? 'on' : ''}" onclick="DE.dith=${v};deUI()">${nm}</button>`).join('')}<span class="muted" style="font-size:.78rem">주색+보조색 (보조색 없으면 주색만 띄엄띄엄)</span>` : '';
   const grad = t === 'grad' ? `<span class="muted" style="font-size:.78rem">끌어서 주색→보조색${DE.col2 ? '' : '(없으면 점점 투명)'}. 선택 영역이 있으면 그 안, 없으면 같은 색으로 이어진 곳</span>` : '';
   const scope = t === 'swap' ? `<span class="muted" style="font-size:.78rem">누른 도트의 색 → 주색</span>${deScopeHtml()}` : '';
   const liq = t === 'liq' ? `<span class="muted">크기</span><input type="range" min="2" max="32" value="${DE.liqR || 6}" style="width:90px" oninput="DE.liqR=+this.value;this.nextElementSibling.textContent=this.value;deDraw()"><span class="muted" style="min-width:1.5em">${DE.liqR || 6}</span><span class="muted">세기</span>${[[.35, '약하게'], [.65, '보통'], [1, '세게']].map(([v, n]) => `<button class="${(DE.liqK || .65) === v ? 'on' : ''}" onclick="DE.liqK=${v};deUI()">${n}</button>`).join('')}<span class="muted" style="font-size:.78rem">끄는 방향으로 도트를 밀어냄${DE.sel ? ' · 선택 영역 안만' : ''}</span>` : '';
   const shp = ['rect', 'oval'].includes(t) ? `<button class="${DE.fillShape ? 'on' : ''}" onclick="DE.fillShape=!DE.fillShape;deUI()">${DE.fillShape ? '■ 채움' : '□ 테두리'}</button>` : '';
   const sel = t === 'sel' || DE.float ? (DE.float ? `<button class="on" onclick="deCommitFloat()">✔ 여기에 붙이기</button><button onclick="deFloatX('h')">⇋ 좌우</button><button onclick="deFloatX('v')">⇵ 상하</button><button onclick="deFloatX('r')">⟳ 90°</button><button onclick="deFloatX('2')">×2</button><button onclick="deFloatX('h2')">×½</button><button class="${DE.xf ? 'on' : ''}" onclick="DE.xf=!DE.xf;deUI();deDraw()">⤢ 크기 바꾸기</button>${DE.xf ? `<span class="muted">가로</span><input type="number" min="1" max="512" value="${DE.float.w}" style="width:52px" onchange="deXfSet(+this.value,null)"><span class="muted">세로</span><input type="number" min="1" max="512" value="${DE.float.h}" style="width:52px" onchange="deXfSet(null,+this.value)"><label><input type="checkbox" ${DE.xfLock ? 'checked' : ''} onchange="DE.xfLock=this.checked"> 비율 고정</label><button onclick="deXfReset()">원래 모양</button><span class="muted">회전</span><input type="range" min="-180" max="180" step="1" value="${Math.round(DE.float.rot || 0)}" style="width:110px" oninput="deXfRot(+this.value);this.nextElementSibling.value=this.value"><input type="number" min="-180" max="180" value="${Math.round(DE.float.rot || 0)}" style="width:52px" onchange="deXfRot(+this.value);deUI()"><button class="${DE.xfFree ? 'on' : ''}" onclick="deXfFreeTog()">◇ 꼭짓점 따로 (기울이기 · 찌그러뜨리기)</button>` : ''}<button onclick="DE.float=null;DE.xf=false;deUI();deDraw()">✕ 취소</button>`
-    : `${[['rect', '▭ 사각형'], ['lasso', '〰 올가미'], ['wand', '🪄 같은 색']].map(([k, n]) => `<button class="${(DE.selMode || 'rect') === k ? 'on' : ''}" onclick="DE.selMode='${k}';deUI()">${n}</button>`).join('')}${DE.selMode === 'wand' ? `<label><input type="checkbox" ${DE.wandAll ? 'checked' : ''} onchange="DE.wandAll=this.checked"> 떨어진 곳도</label>` : ''}<span style="width:8px;display:inline-block"></span><button onclick="deLift()" ${DE.sel ? '' : 'disabled'}>🖐 들어 옮기기</button><button onclick="deCopy(false)" ${DE.sel ? '' : 'disabled'}>📄 복사</button><button onclick="deCopy(true)" ${DE.sel ? '' : 'disabled'}>✂ 잘라내기</button><button onclick="deClearSel()" ${DE.sel ? '' : 'disabled'}>🧹 지우기</button><button onclick="dePaste()" ${DECLIP ? '' : 'disabled'}>📋 붙여넣기</button>${DE.sel ? '<button onclick="DE.sel=null;deUI();deDraw()">선택 풀기</button>' : ''}`) : '';
+    : `${[['rect', '▭ 사각형'], ['lasso', '〰 올가미'], ['wand', '🪄 같은 색']].map(([k, n]) => `<button class="${(DE.selMode || 'rect') === k ? 'on' : ''}" onclick="DE.selMode='${k}';deUI()">${n}</button>`).join('')}${DE.selMode === 'wand' ? `<span class="muted">허용</span><input type="range" min="0" max="100" value="${DE.wandTol || 0}" style="width:90px" oninput="DE.wandTol=+this.value;this.nextElementSibling.textContent=this.value"><span class="muted" style="min-width:1.6em">${DE.wandTol || 0}</span><label><input type="checkbox" ${DE.wandAll ? 'checked' : ''} onchange="DE.wandAll=this.checked"> 떨어진 곳도</label>` : ''}${DE.sel ? '<button onclick="deRecolorSel()">🎨 고른 곳 색 바꾸기</button>' : ''}<span style="width:8px;display:inline-block"></span><button onclick="deLift()" ${DE.sel ? '' : 'disabled'}>🖐 들어 옮기기</button><button onclick="deCopy(false)" ${DE.sel ? '' : 'disabled'}>📄 복사</button><button onclick="deCopy(true)" ${DE.sel ? '' : 'disabled'}>✂ 잘라내기</button><button onclick="deClearSel()" ${DE.sel ? '' : 'disabled'}>🧹 지우기</button><button onclick="dePaste()" ${DECLIP ? '' : 'disabled'}>📋 붙여넣기</button>${DE.sel ? '<button onclick="DE.sel=null;deUI();deDraw()">선택 풀기</button>' : ''}`) : '';
   const ref = DE.ref ? `<button class="${DE.ref.on ? 'on' : ''}" onclick="DE.ref.on=!DE.ref.on;deUI();deDraw()">👁 밑그림</button><span class="muted">투명</span><input type="range" min="5" max="100" value="${Math.round(DE.ref.a * 100)}" oninput="DE.ref.a=this.value/100;deDraw()" onchange="deRefSave()">
     <span class="muted">크기</span><input type="range" min="5" max="400" value="${Math.round(DE.ref.s * 100)}" oninput="deRefScale(this.value/100)" onchange="deRefSave()"><button onclick="deRefFit()">맞추기</button><button onclick="deSheet('conv')">🧩 도트로 바꾸기</button><button onclick="deRefForget()">🗑</button>` : '';
   const bs = DE.base ? `<button class="${DE.base.on ? 'on' : ''}" onclick="DE.base.on=!DE.base.on;deUI();deDraw()">👁 ${esc(DE.base.name || '몸')}</button><input type="range" min="5" max="100" value="${Math.round(DE.base.a * 100)}" oninput="DE.base.a=this.value/100;deDraw()">` : '';
   const gd = DE.guide ? `<button class="${DE.guide.on ? 'on' : ''}" onclick="DE.guide.on=!DE.guide.on;deUI();deDraw()">👁 ${DE.guide.name}</button><input type="range" min="5" max="100" value="${Math.round(DE.guide.a * 100)}" oninput="DE.guide.a=this.value/100;deDraw()">` : '';
-  $('#deOpts').innerHTML = `${bs}${gd}${DE.o.presets ? `<button class="${DE.sheet === 'pre' ? 'on' : ''}" onclick="deSheet('pre')">📂 프리셋</button>` : DE.o.orig ? '<button onclick="deToOrig()">↺ 원래 도트로</button>' : ''}${sz}${dith}${grad}${scope}${liq}${shp}${sel}<button class="${DE.mirror ? 'on' : ''}" onclick="DE.mirror=!DE.mirror;deUI();deDraw()">⇿ 좌우 대칭</button><button class="${DE.grid ? 'on' : ''}" onclick="DE.grid=!DE.grid;deUI();deDraw()"># 격자</button><button onclick="deFit()">⤢ 화면 맞춤</button>
-    <button class="${DE.sheet === 'bg' ? 'on' : ''}" onclick="deSheet('bg')">🖼 배경</button><button class="${DE.sheet === 'room' ? 'on' : ''}" onclick="deSheet('room')">🏠 방에서 보기</button><button class="${DE.sheet === 'fx' ? 'on' : ''}" onclick="deSheet('fx')">✨ 외곽선·그림자</button><button onclick="deRefPick()">📷 밑그림 올리기</button>${ref}<button onclick="deSheet('imp')">🪑 가구 불러오기</button><button onclick="deFlipAll()">⇋ 전체 뒤집기</button><button onclick="deClearAll()">🗑 이 레이어 지우기</button>`;
+  $('#deOpts').innerHTML = `${bs}${gd}${DE.o.presets ? `<button class="${DE.sheet === 'pre' ? 'on' : ''}" onclick="deSheet('pre')">📂 프리셋</button>` : DE.o.orig ? '<button onclick="deToOrig()">↺ 원래 도트로</button>' : ''}${sz}${dith}${grad}${scope}${liq}${shp}${sel}<button class="${DE.mirror ? 'on' : ''}" onclick="DE.mirror=!DE.mirror;deUI();deDraw()">⇿ 대칭</button><button class="${DE.grid ? 'on' : ''}" onclick="DE.grid=!DE.grid;deUI();deDraw()"># 격자</button><button onclick="deFit()">⤢ 맞춤</button>${ref}`;
   deCols();
 }
+const deFrShown = () => DE.frOpen != null ? DE.frOpen : deN() > 1;
+/* 왼쪽 막대 (프로크리에이트처럼): 붓 크기 · 손떨림 보정 세로 막대 + 되돌리기 */
+function deRail() { const r = $('#deRail'); if (!r) return; const brush = ['pen', 'erase', 'dith'].includes(DE.tool), sz = DE.size || 1, st = DE.stab || 0;
+  r.innerHTML = `<span>크기<br><b>${sz}</b></span><div class="vs ${brush ? '' : 'off'}" data-k="size" data-min="1" data-max="32"><i style="height:${(sz - 1) / 31 * 100}%"></i><b style="bottom:${(sz - 1) / 31 * 100}%"></b></div>
+    <span>보정<br><b>${st}</b></span><div class="vs ${brush ? '' : 'off'}" data-k="stab" data-min="0" data-max="10"><i style="height:${st * 10}%"></i><b style="bottom:${st * 10}%"></b></div>
+    <button onclick="deUndo()" title="되돌리기">↶</button><button onclick="deRedo()" title="다시">↷</button>`;
+  r.querySelectorAll('.vs').forEach(el => { const set = e => { const b = el.getBoundingClientRect(), v = Math.max(0, Math.min(1, (b.bottom - e.clientY) / b.height)), mn = +el.dataset.min, mx = +el.dataset.max, val = Math.round(mn + v * (mx - mn));
+      if (el.dataset.k === 'size') DE.size = val; else DE.stab = val; try { localStorage.setItem('peccata_de_' + el.dataset.k, val); } catch (er) {}
+      const f = (val - mn) / (mx - mn) * 100; el.querySelector('i').style.height = f + '%'; el.querySelector('b').style.bottom = f + '%'; el.previousElementSibling.querySelector('b').textContent = val; deDraw(); };
+    el.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); set(e); el.onpointermove = set; };
+    el.onpointerup = el.onpointercancel = () => { el.onpointermove = null; }; }); }
 function deScopeHtml() { return `<label class="muted"><input type="checkbox" ${DE.scopeL ? 'checked' : ''} onchange="DE.scopeL=this.checked">모든 레이어</label>${deN() > 1 ? `<label class="muted"><input type="checkbox" ${DE.scopeF ? 'checked' : ''} onchange="DE.scopeF=this.checked">모든 장면</label>` : ''}`; }
 function deCols() {
   if (!DE) return; const pals = dePals(), pal = pals[DE.pal];
@@ -243,6 +269,12 @@ function deSheet(k) { const sh = $('#deSheet'); clearInterval(DE.roomT); if (k =
 function deSheetBody() {
   const sh = $('#deSheet'), k = DE.sheet; if (!sh || !k) return; clearInterval(DE.roomT);
   const close = `<button onclick="deSheet('')">닫기</button>`;
+  if (k === 'act') { sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🔧 동작</b>${close}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+      <button onclick="deSheet('bg')">🖼 배경</button><button onclick="deSheet('room')">🏠 방에서 보기</button><button onclick="deSheet('fx')">✨ 외곽선 · 그림자 · 명암</button>
+      <button onclick="deSheet('');deRefPick()">📷 밑그림 올리기</button><button onclick="deSheet('imp')">🪑 가구 불러오기</button>
+      <button onclick="deSheet('');deFlipAll()">⇋ 전체 뒤집기</button><button onclick="deSheet('');deClearAll()">🗑 이 레이어 지우기</button><button onclick="deSheet('');deFit()">⤢ 화면 맞춤</button>
+    </div>`; return; }
   if (k === 'hsl') { const [h, sa, l] = deHsl(DE.col);
     const row = (key, nm, v, max, st) => `<div class="row" style="gap:6px;align-items:center;margin:6px 0"><span style="flex:0 0 3em">${nm}</span><button onclick="deHslStep('${key}',-${st})">−</button><input type="range" min="0" max="${max}" value="${v}" style="flex:1 1 auto;width:auto" data-k="${key}" oninput="deHslSet()" onchange="deHslSet(true)"><button onclick="deHslStep('${key}',${st})">+</button><span id="deHv_${key}" style="flex:0 0 2.6em;text-align:right">${v}</span></div>`;
     sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🎚 지금 색에서 세밀하게</b><span id="deHslSw" class="sw" style="background:${DE.col};flex-basis:40px;width:40px"></span></div>
@@ -340,6 +372,7 @@ function deDraw() {
     g.strokeStyle = '#000'; g.lineWidth = 2; g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.setLineDash([3, 2]); g.stroke(); g.setLineDash([]); }
   else if (DE.sel) { const s = DE.sel; g.strokeStyle = '#fff'; g.setLineDash([4, 3]); g.strokeRect(ox + s.x * z + .5, oy + s.y * z + .5, s.w * z - 1, s.h * z - 1); g.strokeStyle = '#000'; g.lineDashOffset = 3; g.strokeRect(ox + s.x * z + .5, oy + s.y * z + .5, s.w * z - 1, s.h * z - 1); g.setLineDash([]); g.lineDashOffset = 0; }
   if (DE.drag && DE.drag.grad && DE.drag.b) { const a = DE.drag.a, b = DE.drag.b; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ox + (a.x + .5) * z, oy + (a.y + .5) * z); g.lineTo(ox + (b.x + .5) * z, oy + (b.y + .5) * z); g.stroke(); g.lineWidth = 1; }
+  if (['pen', 'erase', 'dith'].includes(DE.tool) && DE.hov && (DE.size || 1) > 1 && !DE.drag) { const sz = DE.size, o = Math.floor((sz - 1) / 2); g.strokeStyle = '#fff8'; g.lineWidth = 1; if (sz >= 4) { g.beginPath(); g.arc(ox + (DE.hov.x - o + sz / 2) * z, oy + (DE.hov.y - o + sz / 2) * z, sz / 2 * z, 0, Math.PI * 2); g.stroke(); } else g.strokeRect(ox + (DE.hov.x - o) * z + .5, oy + (DE.hov.y - o) * z + .5, sz * z - 1, sz * z - 1); }
   if (DE.tool === 'liq' && (DE.hov || (DE.drag && DE.drag.liq))) { const R = (DE.liqR || 6) * z, cx = DE.drag && DE.drag.liq ? DE.drag.lx : DE.hov.x + .5, cy = DE.drag && DE.drag.liq ? DE.drag.ly : DE.hov.y + .5;
     [[ox + cx * z, oy + cy * z]].concat(DE.mirror ? [[ox + (W - cx) * z, oy + cy * z]] : []).forEach(([X, Y]) => { g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, R, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke(); }); }
   g.strokeStyle = '#8a7050'; g.strokeRect(ox - .5, oy - .5, W * z + 1, H * z + 1);
@@ -364,7 +397,8 @@ function dePatt(X, Y) { const d = DE.dith; return d === 1 ? (X % 2 === 0 && Y % 
 function deSet(px, x, y, rgb, mir) {
   const { W, H } = DE, s = DE.size || 1, o = Math.floor((s - 1) / 2);
   const put = (X, Y, c) => { const k = (Y * W + X) * 4; if (c) { px[k] = c[0]; px[k + 1] = c[1]; px[k + 2] = c[2]; px[k + 3] = 255; } else px[k + 3] = px[k] = px[k + 1] = px[k + 2] = 0; };
-  const one = (x, y) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { const X = x - o + i, Y = y - o + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+  const rr = (s / 2) * (s / 2) + .3, cc = (s - 1) / 2;
+  const one = (x, y) => { for (let j = 0; j < s; j++) for (let i = 0; i < s; i++) { if (s >= 4 && (i - cc) * (i - cc) + (j - cc) * (j - cc) > rr) continue; const X = x - o + i, Y = y - o + j; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
     if (typeof rgb === 'function') { const c = rgb(X, Y); if (c !== undefined) put(X, Y, c); } else put(X, Y, rgb); } };
   one(x, y); if (mir !== false && DE.mirror) one(W - 1 - x, y);
 }
@@ -529,8 +563,16 @@ function deLassoMask(pts) { const { W, H } = DE, M = new Uint8Array(W * H); if (
   for (let y = Y0; y <= Y1; y++) { const cy = y + .5, xsx = []; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if ((yi > cy) !== (yj > cy)) xsx.push(xi + (cy - yi) * (xj - xi) / (yj - yi)); }
     xsx.sort((a, b) => a - b); for (let k = 0; k + 1 < xsx.length; k += 2) for (let x = Math.max(X0, Math.ceil(xsx[k] - .5)); x <= Math.min(X1, Math.floor(xsx[k + 1] - .5)); x++) M[y * W + x] = 1; }
   return M; }
-function deWandMask(x, y) { if (!DE.wandAll) return deRegion(x, y); const { W, H, px } = DE, k0 = (y * W + x) * 4, M = new Uint8Array(W * H);
-  for (let i = 0; i < W * H; i++) { const k = i * 4; M[i] = px[k0 + 3] === 0 ? (px[k + 3] === 0 ? 1 : 0) : (px[k + 3] && px[k] === px[k0] && px[k + 1] === px[k0 + 1] && px[k + 2] === px[k0 + 2] ? 1 : 0); } return M; }
+function deWandMask(x, y) { const { W, H, px } = DE, k0 = (y * W + x) * 4, M = new Uint8Array(W * H), tol = (DE.wandTol || 0) * 4.42;
+  const same = k => px[k0 + 3] === 0 ? px[k + 3] === 0 : px[k + 3] > 0 && (tol ? Math.hypot(px[k] - px[k0], px[k + 1] - px[k0 + 1], px[k + 2] - px[k0 + 2]) <= tol : px[k] === px[k0] && px[k + 1] === px[k0 + 1] && px[k + 2] === px[k0 + 2]);
+  if (DE.wandAll) { for (let i = 0; i < W * H; i++) M[i] = same(i * 4) ? 1 : 0; return M; }
+  const st = [y * W + x]; while (st.length) { const i = st.pop(); if (M[i] || !same(i * 4)) continue; M[i] = 1; const cx = i % W, cy = (i / W) | 0; if (cx > 0) st.push(i - 1); if (cx < W - 1) st.push(i + 1); if (cy > 0) st.push(i - W); if (cy < H - 1) st.push(i + W); } return M; }
+/* 고른 곳 색 바꾸기: 밝고 어두운 차이는 그대로, 색조 · 채도는 주색으로 */
+function deRecolorSel() { const s = DE.sel; if (!s || !deEditable()) return; const sm = deSelM(), px = DE.px, N = DE.W * DE.H; let sl = 0, ss = 0, n = 0;
+  for (let i = 0; i < N; i++) { if (!sm[i] || !px[i * 4 + 3]) continue; const [, sa, l] = deHsl(deToHex(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])); sl += l; ss += sa; n++; } if (!n) return toast('고른 곳이 비어 있음');
+  const [ch, cs, cl] = deHsl(DE.col), al = sl / n, as = ss / n || 1; dePush();
+  for (let i = 0; i < N; i++) { if (!sm[i] || !px[i * 4 + 3]) continue; const [, sa, l] = deHsl(deToHex(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])), nl = Math.max(0, Math.min(100, l + (cl - al))), ns = Math.max(0, Math.min(100, cs * (as > 3 ? sa / as : 1))), c = deHex(deHslHex(ch, ns, nl)); px[i * 4] = c[0]; px[i * 4 + 1] = c[1]; px[i * 4 + 2] = c[2]; }
+  deDraw(); deCols(); toast('색 바꾸기 완료'); }
 const deXfHandles = f => f.q ? f.q.map(([x, y], qi) => ({ qi, x, y })) : [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]].map(([u, v]) => ({ u, v, x: f.x + f.w * u, y: f.y + f.h * v }));
 function deFloatX(m) {
   const f = DE.float; if (!f) return; let w = f.w, h = f.h, d;
@@ -677,7 +719,8 @@ function deBind() {
     if (d.grad) { d.b = p; deDraw(); return; }
     if (d.liq) { const dx = p.fx - d.lx, dy = p.fy - d.ly, L = Math.hypot(dx, dy); if (L < .4) return; const R = DE.liqR || 6, n = Math.max(1, Math.ceil(L / Math.max(1, R / 3)));
       for (let i = 0; i < n; i++) deLiquify(d.lx + dx * (i + .5) / n, d.ly + dy * (i + .5) / n, dx / n, dy / n); d.lx = p.fx; d.ly = p.fy; deDraw(); return; }
-    if (d.last) { deLine(DE.px, d.last.x, d.last.y, p.x, p.y, d.rgb); d.last = p; deDraw(); return; }
+    if (d.last) { let q = p; if (DE.stab > 0) { if (d.sx == null) { d.sx = d.last.x + .5; d.sy = d.last.y + .5; } const R = DE.stab * 3 / DE.z, dx = p.fx - d.sx, dy = p.fy - d.sy, L = Math.hypot(dx, dy); if (L <= R) return; d.sx += dx * (L - R) / L; d.sy += dy * (L - R) / L; q = { x: Math.floor(d.sx), y: Math.floor(d.sy) }; if (q.x === d.last.x && q.y === d.last.y) return; }
+      deLine(DE.px, d.last.x, d.last.y, q.x, q.y, d.rgb); d.last = q; deDraw(); return; }
     if (d.shape) deShape(p);
   });
   const up = e => {
