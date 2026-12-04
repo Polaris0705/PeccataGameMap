@@ -59,7 +59,9 @@ let ORIG_DS = null;
   g.save(); if (alpha != null) g.globalAlpha = alpha; if (!g._fr || g._S == null) snapCtx(g, g.getTransform().a || 1);
   if (f.custom) cfDraw(g, f, x, y, dir); else {
     const shutK = window.HI_CLOSED && typeof CURT_SHUT !== 'undefined' && CURT_SHUT[k], shutPic = shutK && ((FOV[k] || {}).pics || {})[OV_SHUT];
+    const nbPic = window.HI_NOBUNNY && ((FOV[k] || {}).pics || {})[OV_NOBUNNY];
     if (shutPic) ovDraw(g, k, OV_SHUT + 1, x, y, col, dir, t, true);   // 커튼 친 모습을 따로 그린 그림
+    else if (nbPic) ovDraw(g, k, OV_NOBUNNY + 1, x, y, col, dir, t, true);   // 토큰이 토끼 인형을 안고 있을 때
     else { ovDraw(g, k, ov, x, y, col, dir, t); if (shutK) CURT_SHUT[k](pen(g, x, y, 0, .5), colsOf({ k, col })); }   // 친 커튼 그림이 없으면 원래 커튼을 위에 덮어 그림
     if (f.pic && img && PIC_RECT[k]) { HI_IMG = img; HI_PH = f.pic.h; hpic(pen(g, x, y, 0, .5), ...PIC_RECT[k]); HI_IMG = null; }   // 바꾼 그림이어도 PL이 넣은 그림은 액자 안에
   }
@@ -78,38 +80,39 @@ async function fToFull(url, n, W) { if (!url) return url; n = Math.max(1, n || 1
   if (im.width * FZ !== W) return url; const c = document.createElement('canvas'); c.width = im.width * FZ; c.height = im.height * FZ; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/png'); }
 function ovPic(k, dir) { const o = FOV[k]; if (!o || !o.pics) return null; dir = dir || 0; const pk = dir === 2 ? 2 : dir % 2 ? 1 : 0; return o.pics[pk] ? pk + 1 : null; }   // 1~3 (0이면 없음)
 const OVC = {};
-const OV_SHUT = 9;   // furnOv pics[9] = 커튼 친 모습 (창문 · 천개 침대)
+const OV_SHUT = 9, OV_NOBUNNY = 8;   // furnOv pics[9] = 커튼 친 모습 (창문 · 천개 침대), pics[8] = 토끼 인형을 안고 간 모습 (색욕 데이베드)
+const ovDimDir = d => d >= 8 ? 0 : d;   // 따로 그린 모습은 앞모습 크기
 /* 액자 가구: PL 그림이 들어가는 자리 (drawHi 좌표) */
-const PIC_RECT = { painting: [10, 12, 108, 70], gallery: [63, 57, 54, 42], portrait: [7, 7, 50, 98], easel: [9, 17, 46, 74] };
+const PIC_RECT = { painting: [20, 21, 88, 52], gallery: [73, 62, 35, 36], portrait: [9, 14, 47, 82], easel: [9, 17, 46, 74] };
 /* 새로 그린 그림의 부위별 기준색 — 기본색 명암 6단계가 없는 그림은 이 색과 비슷한 곳을 찾아 명암은 두고 색만 바꿈 */
 const ART_REF = {
-  archwin: { a: "#485980", b: "#594241" },
+  archwin: { a: "#5b6981", b: "#644243" },
   bed: { a: "#ede5db", b: "#6e5a5a" },
   canopy: { a: "#e4b7b6", b: "#745b5a", c: "#ede4dd" },
   chest: { b: "#654848", c: "#daae63" },
-  cork: { c: "#5c4341", a: "#9e3c3c" },
+  cork: { c: "#674e4b", a: "#9e1426" },
   dresser: { b: "#6f5450", c: "#c79a5e", a: "#aab4ba" },
   envy: { c: "#3f5e4a", a: "#b7bbab" },
-  gallery: { a: "#f5ebd9", c: "#c89f65" },
-  garland: { c: "#fbd579" },
+  gallery: { a: "#f0dfc6", c: "#dead70" },
+  garland: { c: "#fbd676" },
   gluttony: { a: "#e7a4ae", c: "#f7efe6" },
   greed: { c: "#ddaa59" },
   lust: { a: "#d28d87", b: "#563b3b", c: "#bd7a77" },
-  mirror: { c: "#caa355", a: "#aec2cf" },
+  mirror: { c: "#d2a86a", a: "#b7c0c8" },
   nstand: { b: "#725b5b", a: "#fde5c1" },
-  painting: { c: "#cda054", a: "#3d4b6e" },
-  portrait: { c: "#dfab4f", a: "#822533" },
+  painting: { c: "#bb905e" },
+  portrait: { c: "#e2b36a", a: "#371f2a" },
   pride: { c: "#d9a654", a: "#f8ebd7" },
-  roundwin: { b: "#caa057" },
+  roundwin: { b: "#d6a965" },
   sbed: { a: "#375076", b: "#6b5656", c: "#ebe3d8" },
-  sconce: { c: "#c89b4d" },
+  sconce: { c: "#c29346" },
   sloth: { a: "#a4a8c0", c: "#f1e6db" },
-  stained: { b: "#55454c", a: "#a8344a", c: "#415c84" },
-  tallwin: { a: "#ecded0", b: "#745754" },
-  wallshelf: { b: "#6e5350" },
+  stained: { b: "#402e2c", a: "#8b2a35", c: "#3a486c" },
+  tallwin: { a: "#f0e2ce", b: "#765b59" },
+  wallshelf: { b: "#57363b" },
   wardrobe: { b: "#624948", c: "#c8a050" },
-  wclock: { b: "#694e49" },
-  window: { a: "#7b2737", b: "#f5e7cd" },
+  wclock: { b: "#5e3c3a" },
+  window: { a: "#77282e", b: "#eedcbb" },
   wrath: { c: "#4b4146", a: "#f0904a" }
 };
 function ovRecolored(k, url, col) {
@@ -157,6 +160,7 @@ function stripThumb(url, n, hgt) { n = Math.max(1, n || 1); return `<span style=
 /* 원래 그림을 도트 그림(PNG)으로 */
 function ovOrigPng(k, dir) {
   if (dir === OV_SHUT) { const was = window.HI_CLOSED; window.HI_CLOSED = true; try { return ovOrigPng(k, 0); } finally { window.HI_CLOSED = was; } }   // 커튼 친 원래 모습
+  if (dir === OV_NOBUNNY) { const was = window.HI_NOBUNNY; window.HI_NOBUNNY = true; try { return ovOrigPng(k, 0); } finally { window.HI_NOBUNNY = was; } }   // 토끼 인형 없는 원래 모습
   const dm = dimsOf(k, dir), w = dm.w * 64 * FZ, h = Math.max(2, Math.round(dm.h * 2 * FZ)), c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.imageSmoothingEnabled = false; snapCtx(g, 2 * FZ); ORIG_DS(g, k, 0, 0, 0, null, null, dir);
   const d = g.getImageData(0, 0, w, h); for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3] < 128) d.data[i + 3] = 0; else d.data[i + 3] = 255;
@@ -232,21 +236,21 @@ async function fItemSave(k) { const f = FURN[k], tl = $('#fiT').value.split('\n'
   const doc = { talks: { [k]: tl.length && tl.join('\n') !== def.join('\n') ? tl : null } };
   if (!f.custom) { const nm = $('#fiN').value.trim().slice(0, 20), c = Math.max(0, +$('#fiC').value || 0); doc.names = { [k]: nm && nm !== f._name ? nm : '' }; doc.costs = { [k]: c === f._cost ? null : c }; }
   try { await B.set('settings/furn', doc, true); closeModal(); toast('저장 완료'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
-const ovDirsAll = k => ovDirs(k).concat(typeof CURT_SHUT !== 'undefined' && CURT_SHUT[k] ? [[OV_SHUT, '커튼 친 모습']] : []);   // 편집 · 내보내기용 (커튼 친 모습 포함)
+const ovDirsAll = k => ovDirs(k).concat(typeof CURT_SHUT !== 'undefined' && CURT_SHUT[k] ? [[OV_SHUT, '커튼 친 모습']] : [], k === 'lust' ? [[OV_NOBUNNY, '토끼 인형 없는 모습 (토큰이 안고 있을 때)']] : []);   // 편집 · 내보내기용 (커튼 친 모습 포함)
 const ovDirs = k => { const f = FURN[k]; return f.wall || !f.dirs ? [[0, '그림']] : [[0, '앞모습'], [1, '옆모습 (왼쪽 보기)'], [2, '뒷모습']]; };
 function ovEdit(k) {
   const f = FURN[k]; if (!f || f.custom) return; if (!OVD || OVD.k !== k) { const o = FOV[k] || {}; OVD = { k, pics: Object.assign({}, o.pics || {}), picN: Object.assign({}, o.picN || {}), picMs: Object.assign({}, o.picMs || {}), picFms: Object.assign({}, o.picFms || {}), anim: o.anim !== false }; }
   const hasAnim = ovHasAnim(k);
   modal(`<h2 style="color:var(--gold2);margin-top:0">🎨 ${esc(f.name)} 그림 바꾸기</h2>
    <p class="muted" style="font-size:.85rem;margin:0 0 6px">원래 그림을 불러와서 고침. 저장하면 이미 놓인 것까지 모든 방에서 바뀜. 안 그린 방향은 원래 그림.${Object.keys(f.parts || {}).length ? '<br>PL이 바꾼 색도 유지됨. 원래 색(명암 그대로)으로 칠한 부분이 바뀜.' : ''}${f.pic ? '<br>PL이 그림을 넣으면 액자 안은 그 그림으로 보임.' : ''}</p>
-   ${ovDirsAll(k).map(([d, n]) => { const s = dimsOf(k, d === OV_SHUT ? 0 : d); return `<div class="item" style="margin:4px 0"><div style="display:flex;align-items:center;gap:8px">${OVD.pics[d] ? stripThumb(OVD.pics[d], OVD.picN[d], 56) : `<span style="width:56px;text-align:center">${fprev(k, null, 56, d === 1 ? 1 : d === OV_SHUT ? 0 : d)}</span>`}<div><b>${n}</b> ${OVD.pics[d] ? '<span class="badge live">바꿈</span>' : '<span class="muted">원래 그림</span>'}<div class="muted" style="font-size:.75rem">${s.w * 64}×${Math.round(s.h * 2)}${(OVD.picN[d] || 1) > 1 ? ` · 장면 ${OVD.picN[d]}장` : ''}</div></div></div>
+   ${ovDirsAll(k).map(([d, n]) => { const s = dimsOf(k, ovDimDir(d)); return `<div class="item" style="margin:4px 0"><div style="display:flex;align-items:center;gap:8px">${OVD.pics[d] ? stripThumb(OVD.pics[d], OVD.picN[d], 56) : `<span style="width:56px;text-align:center">${fprev(k, null, 56, d === 1 ? 1 : ovDimDir(d))}</span>`}<div><b>${n}</b> ${OVD.pics[d] ? '<span class="badge live">바꿈</span>' : '<span class="muted">원래 그림</span>'}<div class="muted" style="font-size:.75rem">${s.w * 64}×${Math.round(s.h * 2)}${(OVD.picN[d] || 1) > 1 ? ` · 장면 ${OVD.picN[d]}장` : ''}</div></div></div>
      <div class="row" style="flex:0 0 auto;gap:4px"><button class="sm primary" onclick="ovDraw1('${k}',${d})">🎨 그리기</button></div></div>`; }).join('')}
    ${hasAnim ? `<label style="display:block;margin-top:8px"><input type="checkbox" style="width:auto;margin:0 6px 0 0;vertical-align:middle" ${OVD.anim ? 'checked' : ''} onchange="OVD.anim=this.checked"> ✨ 원래 움직임(불꽃·김 등) 겹치기</label><p class="muted" style="font-size:.75rem;margin:2px 0 0">원래 움직임 겹치기 · 모양이 많이 다르면 끄기</p>` : ''}
    <div class="row" style="margin-top:10px"><button onclick="OVD=null;closeModal()">취소</button><button onclick="ovPresetPick('${k}')">📂 프리셋</button><button onclick="ovAutoOne('${k}')">✨ 자동 다듬기</button><button class="primary" onclick="ovSave('${k}')">저장</button></div>`);
   document.querySelectorAll('#mbox canvas.fprev').forEach(c => { c.style.imageRendering = 'pixelated'; paintPreview(c); });
 }
 async function ovDraw1(k, d) {
-  const s = dimsOf(k, d === OV_SHUT ? 0 : d), f = FURN[k], W = s.w * 64 * FZ, H = Math.round(s.h * 2 * FZ);
+  const s = dimsOf(k, ovDimDir(d)), f = FURN[k], W = s.w * 64 * FZ, H = Math.round(s.h * 2 * FZ);
   const orig = ovOrigPng(k, d), src = OVD.pics[d] ? await fToFull(OVD.pics[d], OVD.picN[d], W) : orig;
   dotEdit({ W, H, src, orig, key: 'ov_' + k + '_' + d, n: OVD.pics[d] ? OVD.picN[d] || 1 : 1, ms: OVD.picMs[d], fms: OVD.picFms[d], foot: f.wall ? 0 : (s.d * 32 + 8) * FZ, rs: .5 / FZ,
     presets: { list: fPresetList(k), get: pk => fPresetPic(pk, d, W) }, layerSrc: fLayerSrc(W), title: f.name + ' · ' + ovDirsAll(k).find(x => x[0] === d)[1],

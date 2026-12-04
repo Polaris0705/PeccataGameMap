@@ -1759,15 +1759,15 @@ function rtCell(kind, k, col) {
 function rtFill(g, cell, X, Y, W, H) { g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip(); const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
   for (let y = Y; y < Y + H; y += 64) for (let x = X; x < X + W; x += 64) g.drawImage(cell, x, y, 64, 64); g.imageSmoothingEnabled = sm; g.restore(); }
 const WALLS = {
-  plain: { name: '기본 벽', cost: 0, col: '#98a1b2' }, green: { name: '숲빛 얼룩', cost: 30, col: '#39543f' }, stripe: { name: '줄무늬', cost: 40, col: '#693a45' },
-  damask: { name: '다마스크', cost: 70, col: '#29392a' }, panel: { name: '나무 패널', cost: 60, col: '#816360' }, brick: { name: '벽돌', cost: 50, col: '#744741' },
-  night: { name: '별밤', cost: 90, col: '#1c203b' }, floral: { name: '꽃무늬', cost: 60, col: '#d9c6a7' }, plaid: { name: '격자 체크', cost: 55, col: '#3e5578' },
-  argyle: { name: '아가일', cost: 65, col: '#473043' }, castle: { name: '성벽 돌', cost: 70, col: '#76747e' }, gothic: { name: '고딕 아치', cost: 85, col: '#2a2136' },
+  plain: { name: '기본 벽', cost: 0, col: '#b5b3af' }, green: { name: '숲빛 얼룩', cost: 30, col: '#49594e' }, stripe: { name: '줄무늬', cost: 40, col: '#996162' },
+  damask: { name: '다마스크', cost: 70, col: '#243726' }, panel: { name: '나무 패널', cost: 60, col: '#72504f' }, brick: { name: '벽돌', cost: 50, col: '#945a48' },
+  night: { name: '별밤', cost: 90, col: '#262942' }, floral: { name: '꽃무늬', cost: 60, col: '#f4e7c9' }, plaid: { name: '격자 체크', cost: 55, col: '#596e85' },
+  argyle: { name: '아가일', cost: 65, col: '#422236' }, castle: { name: '성벽 돌', cost: 70, col: '#bdbcb8' }, gothic: { name: '고딕 아치', cost: 85, col: '#2a172d' },
 };
 const FLOORS = {
-  plank: { name: '나무 마루', cost: 0, col: '#b97a42' }, checker: { name: '체크 타일', cost: 50, col: '#2f2e34' }, carpet: { name: '카펫', cost: 60, col: '#6c1f2f' },
-  stone: { name: '돌바닥', cost: 40, col: '#78767c' }, herring: { name: '헤링본', cost: 80, col: '#a86a39' }, parquet: { name: '쪽매 마루', cost: 70, col: '#875a33' },
-  marble: { name: '대리석', cost: 100, col: '#e5ded4' }, hex: { name: '육각 타일', cost: 60, col: '#517c71' }, darkwood: { name: '어두운 마루', cost: 50, col: '#563522' },
+  plank: { name: '나무 마루', cost: 0, col: '#c17e41' }, checker: { name: '체크 타일', cost: 50, col: '#252324' }, carpet: { name: '카펫', cost: 60, col: '#641a29' },
+  stone: { name: '돌바닥', cost: 40, col: '#7f7a76' }, herring: { name: '헤링본', cost: 80, col: '#b97639' }, parquet: { name: '쪽매 마루', cost: 70, col: '#5e3d2a' },
+  marble: { name: '대리석', cost: 100, col: '#ede1d1' }, hex: { name: '육각 타일', cost: 60, col: '#84a29c' }, darkwood: { name: '어두운 마루', cost: 50, col: '#412d26' },
 };
 function drawWall(g, k, t, col) {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, X = OX + RB.c0 * T, Y = OY, W = RB.cols * T, H = WALL_H;
