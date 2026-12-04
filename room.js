@@ -1771,8 +1771,9 @@ function rtCell(kind, k, col) {
   if (want) { const id = g.getImageData(0, 0, 128, 128); hueRecolorData(id.data, [{ ref: d.ref || d.col, to: want }]); g.putImageData(id, 0, 0); }
   return RT_C[key] = c;
 }
-function rtFill(g, cell, X, Y, W, H) { g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip(); const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
-  for (let y = Y; y < Y + H; y += 64) for (let x = X; x < X + W; x += 64) g.drawImage(cell, x, y, 64, 64); g.imageSmoothingEnabled = sm; g.restore(); }
+function rtFill(g, cell, X, Y, W, H) { const s = g._S || 1, P = v => Math.round(v * s);   // 그리기 배율(_S)에 맞춰 화면 점으로
+  g.save(); g.beginPath(); g.rect(P(X), P(Y), P(X + W) - P(X), P(Y + H) - P(Y)); g.clip(); const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  for (let y = Y; y < Y + H; y += 64) for (let x = X; x < X + W; x += 64) g.drawImage(cell, P(x), P(y), P(x + 64) - P(x), P(y + 64) - P(y)); g.imageSmoothingEnabled = sm; g.restore(); }
 const WALLS = {
   plain: { name: '기본 벽', cost: 0, col: '#b5b3af' }, green: { name: '숲빛 얼룩', cost: 30, col: '#49594e' }, stripe: { name: '줄무늬', cost: 40, col: '#996162' },
   damask: { name: '다마스크', cost: 70, col: '#243726' }, panel: { name: '나무 패널', cost: 60, col: '#72504f' }, brick: { name: '벽돌', cost: 50, col: '#945a48' },
