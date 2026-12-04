@@ -17,6 +17,9 @@ const rLat = () => (+RSEL.lat || 0) / 1000;
 /* 키 설정 (기기마다 저장) */
 /* 줄 수 (3·4·5) · 줄마다 키 */
 const KEYDEF = { 3: ['a', 's', 'd'], 4: ['d', 'f', 'j', 'k'], 5: ['d', 'f', ' ', 'j', 'k'] }, LANE_IC = ['🍴', '🔪', '🥄', '🫖', '🍵'];
+/* 도트 그림 (img/rhythm): 식기 8종 · 찻주전자 · 개수대 배경 · 판정 놋쇠 봉 · 수세미 · 화살표 · 거품. 못 불러오면 코드 그림 */
+const RIMG = {}; ['dish0', 'dish1', 'dish2', 'dish3', 'dish4', 'dish5', 'dish6', 'dish7', 'teapot', 'bg', 'rail', 'sponge', 'arrow', 'bubble'].forEach(n => { const im = new Image(); im.onload = () => RIMG[n] = im; im.src = `img/rhythm/${n}.png`; });
+const LANE_PIC = ['dish3', 'dish5', 'dish4', 'teapot', 'dish2'], lanePic = (i, h) => `<img src="img/rhythm/${LANE_PIC[i]}.png" alt="${LANE_IC[i]}" style="height:${h}px;image-rendering:pixelated;pointer-events:none;display:block;margin:0 auto">`;
 const RN = () => [3, 4, 5].includes(+RSEL.lanes) ? +RSEL.lanes : 3;
 if (Array.isArray(RSEL.keys) && RSEL.keys.length === 3) { RSEL.keysN = Object.assign({}, RSEL.keysN, { 3: RSEL.keys }); delete RSEL.keys; }
 const keysFor = n => { const k = (RSEL.keysN || {})[n]; return Array.isArray(k) && k.length === n ? k : KEYDEF[n]; };
@@ -126,13 +129,14 @@ async function silverStart() {
    ${song ? `<div class="rgvid"><div id="ytEl"></div></div>` : ''}
    <canvas id="gcv" style="position:relative;width:100%;aspect-ratio:${W}/${H};image-rendering:pixelated;touch-action:none;display:block;background:${song ? 'transparent' : '#1a1010'}"></canvas>
    <div id="rgOver" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:6px 6px 0 0"><button class="primary" id="rgGo" style="padding:14px 22px;font-size:1.15rem" disabled>${song ? '영상 불러오는 중…' : '▶ 시작'}</button></div></div>
-   <div class="row" style="max-width:360px;margin:0 auto;gap:4px;flex-wrap:nowrap;touch-action:none">${LANE_IC.slice(0, N).map((e, i) => `<button class="rgbtn" data-l="${i}" style="flex:1;min-width:0;padding:0;height:74px;font-size:${N > 3 ? 1.4 : 1.8}rem;border-radius:0 0 ${i === 0 ? '0 10px' : i === N - 1 ? '10px 0' : '0 0'};touch-action:none">${e}<div style="font-size:.6rem;opacity:.6">${esc(keyName(rKeys()[i]))}</div></button>`).join('')}</div>
+   <div class="row" style="max-width:360px;margin:0 auto;gap:4px;flex-wrap:nowrap;touch-action:none">${LANE_IC.slice(0, N).map((e, i) => `<button class="rgbtn" data-l="${i}" style="flex:1;min-width:0;padding:0;height:74px;font-size:${N > 3 ? 1.4 : 1.8}rem;border-radius:0 0 ${i === 0 ? '0 10px' : i === N - 1 ? '10px 0' : '0 0'};touch-action:none">${lanePic(i, N > 3 ? 40 : 46)}<div style="font-size:.6rem;opacity:.6">${esc(keyName(rKeys()[i]))}</div></button>`).join('')}</div>
    <p class="muted" style="text-align:center;font-size:.75rem;margin:4px 0">PC: ${rKeys().map(keyName).join(' · ')} 키</p>`;
   const cv = $('#gcv'), cw = cv.clientWidth || 300, S = Math.max(4, 4 * Math.round(cw / W * (window.devicePixelRatio || 1) / 4));   // 4의 배수 → 반 칸 도트 · 접시는 반의 반 칸
   cv.width = W * S; cv.height = H * S; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const hs = S / 2, q = v => Math.round(v * 2) * hs;
   const px = (x, y, w, h, c) => { g.fillStyle = c; const X = q(x), Y = q(y); g.fillRect(X, Y, Math.max(hs, q(x + w) - X), Math.max(hs, q(y + h) - Y)); };
   const qs = S / 4, q4 = v => Math.round(v * 4) * qs, px4 = (x, y, w, h, c) => { g.fillStyle = c; const X = q4(x), Y = q4(y); g.fillRect(X, Y, Math.max(qs, q4(x + w) - X), Math.max(qs, q4(y + h) - Y)); };
+  px4.img = (im, x, y, w, h, flip) => { g.imageSmoothingEnabled = false; const X = q4(x), Y = q4(y), Ww = q4(x + w) - X, Hh = q4(y + h) - Y; if (flip) { g.save(); g.translate(X + Ww, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, Ww, Hh); g.restore(); } else g.drawImage(im, X, Y, Ww, Hh); };
   const txt = (s, x, y, c, sz) => { g.font = `700 ${Math.round(sz * S)}px Galmuri11, monospace`; g.textAlign = 'center'; g.fillStyle = '#140c06'; g.fillText(s, (x + .6) * S, (y + .6) * S); g.fillStyle = c; g.fillText(s, x * S, y * S); };
   const t0 = song ? +song.start || 0 : 0, t1 = song ? t0 + (+song.len || 60) : 40;
   const R = RG = { song, diff, notes: rChart(song, diff, t0, t1, N), score: 0, combo: 0, best: 0, per: 0, good: 0, miss: 0, fx: [], bub: [], flash: Array(N).fill(0), judge: null, over: false, started: false, pl: null, clk: null, tick: -1 };
@@ -191,11 +195,11 @@ async function silverStart() {
       if (n.arm && now - n.arm.at > .38) rMiss(n, '밀기!'); });
     // 똑딱 (노래 없을 때)
     if (R.started && !song && beat) { const bi = Math.floor((now - off) / beat); if (bi !== R.tick && bi >= 0) { R.tick = bi; rTick(bi % 4 === 0); } }
-    if (song) { g.clearRect(0, 0, cv.width, cv.height); px(0, 0, W, H, 'rgba(26,14,8,.5)'); } else { px(0, 0, W, H, '#eceef2'); for (let y = 0; y < H; y += 12) { px(0, y, W, .5, '#dcdfe6'); px(0, y + .5, W, .5, '#f7f8fa'); } for (let x = 7; x < W; x += 23) for (let y = 3; y < H; y += 12) px(x + (y % 24 ? 0 : 11), y, 3, .5, '#d2d5de'); }
+    if (song) { g.clearRect(0, 0, cv.width, cv.height); px(0, 0, W, H, 'rgba(26,14,8,.5)'); } else if (RIMG.bg) { g.imageSmoothingEnabled = false; g.drawImage(RIMG.bg, 0, 0, W * S, Math.round(W * S * RIMG.bg.height / RIMG.bg.width)); px(0, 0, W, H, 'rgba(30,20,14,.18)'); } else { px(0, 0, W, H, '#eceef2'); for (let y = 0; y < H; y += 12) { px(0, y, W, .5, '#dcdfe6'); px(0, y + .5, W, .5, '#f7f8fa'); } for (let x = 7; x < W; x += 23) for (let y = 3; y < H; y += 12) px(x + (y % 24 ? 0 : 11), y, 3, .5, '#d2d5de'); }
     LX.forEach((x, i) => { px(x - LW / 2, 0, LW, H, i % 2 ? 'rgba(240,232,214,.07)' : 'rgba(240,232,214,.11)'); px(x - LW / 2, 0, .5, H, 'rgba(0,0,0,.32)'); px(x - LW / 2 + .5, 0, .5, H, 'rgba(255,240,210,.06)');
       if (R.flash[i] > 0) { px(x - LW / 2, 0, LW, H, `rgba(255,230,150,${R.flash[i] * 1.6})`); R.flash[i] -= dt; } });
     const pulse = beat && R.started ? Math.max(0, 1 - (((now - off) / beat) % 1) * 4) : 0;
-    px(0, HIT - 7, W, 14, `rgba(201,160,54,${.12 + pulse * .18})`); px(2, HIT - 1.5, W - 4, 3, '#c9a036'); px(2, HIT - 1.5, W - 4, .5, '#fff2c0'); px(2, HIT - 1, W - 4, .5, '#ffe08a'); px(2, HIT + 1, W - 4, .5, '#8a6a20');
+    px(0, HIT - 7, W, 14, `rgba(201,160,54,${.12 + pulse * .18})`); if (RIMG.rail) px4.img(RIMG.rail, 1, HIT - 2.25, W - 2, 4.5); else { px(2, HIT - 1.5, W - 4, 3, '#c9a036'); px(2, HIT - 1.5, W - 4, .5, '#fff2c0'); px(2, HIT - 1, W - 4, .5, '#ffe08a'); px(2, HIT + 1, W - 4, .5, '#8a6a20'); }
     LX.forEach(x => { const hw = LW / 2 - 4; px(x - hw, HIT - 6, hw * 2, 12, 'rgba(255,224,138,.16)'); px(x - hw, HIT - 6, hw * 2, .5, '#ffe08a'); px(x - hw, HIT + 5.5, hw * 2, .5, '#ffe08a'); px(x - hw, HIT - 6, .5, 12, 'rgba(255,224,138,.5)'); px(x + hw - .5, HIT - 6, .5, 12, 'rgba(255,224,138,.5)'); });
     R.notes.forEach(n => { if (n.done) return; let y = HIT - (n.t - now) / D.fall * (HIT - TOP); const yT = n.d ? HIT - (n.t + n.d - now) / D.fall * (HIT - TOP) : y;
       if (n.hit) y = HIT; if (yT > H + 10 || y < TOP - 10) return; const x = LX[n.l], near = Math.abs(n.t - now) <= D.good || !!n.hit || !!n.arm;
@@ -218,11 +222,13 @@ async function silverStart() {
 function rSuds(px, x, y0, y1, NW, on, seed, now) {
   const w = NW * .5, a = on ? .75 : .55; if (y1 - y0 > 1) { px(x - w / 2, y0, w, y1 - y0, `rgba(214,232,246,${a})`); px(x - w / 2, y0, .5, y1 - y0, 'rgba(255,255,255,.9)'); px(x + w / 2 - .5, y0, .5, y1 - y0, 'rgba(150,180,205,.8)');
     for (let yy = y1 - 3; yy > y0 + 2; yy -= 3.5) { const k = Math.floor(yy * 7 + seed * 100) % 5, bx = x + (k - 2) * w * .16, r = .75 + (k % 3) * .25; px(bx - r, yy - r, r * 2, r * 2, 'rgba(255,255,255,.75)'); px(bx - r * .4, yy - r * .6, .5, .5, '#ffffff'); } }
+  if (px.img && RIMG.sponge) return px.img(RIMG.sponge, x - 3.5, y0 - 2.5, 7, 4.25);
   px(x - w / 2 - .5, y0 - 2.5, w + 1, 3, '#6a8a2a'); px(x - w / 2, y0 - 2.25, w, 1, '#9ac24a'); px(x - w / 2 - .5, y0 + .5, w + 1, 2.5, '#e8c24a'); px(x - w / 2, y0 + .75, w, .5, '#fff0a0'); px(x - w / 2 - .5, y0 + 2.75, w + 1, .25, '#a07a1a');
 }
 /* 밀기 노트: 가는 쪽 화살표 (깜빡임) */
 function rArrow(px, x, y, NW, dir, now, armed) {
   const h = NW / 2, bx = x + dir * (h + 1.5), on = armed || Math.floor(now * 6) % 2 === 0, C = on ? '#ffe08a' : '#c9a036', O = '#5a3a10';
+  if (px.img && RIMG.arrow) { const aw = 6.75, ah = 5.5, ax = dir > 0 ? x + h - 1 + (on ? .5 : 0) : x - h + 1 - aw - (on ? .5 : 0); px.img(RIMG.arrow, ax, y - ah / 2, aw, ah, dir < 0); if (armed) for (let i = 1; i < 4; i++) px(x + dir * (h + 6 + i * 2), y - .25, 1, .5, `rgba(255,224,138,${1 - i * .25})`); return; }
   for (let i = 0; i < 6; i++) { const xx = bx + dir * i * .75; px(xx - .5, y - 4.5 + i * .75, 1.25, 9 - i * 1.5, O); }
   for (let i = 0; i < 5; i++) { const xx = bx + dir * i * .75; px(xx - .25, y - 3.75 + i * .75, .75, 7.5 - i * 1.5, C); }
   if (armed) for (let i = 1; i < 4; i++) px(x + dir * (h + 3 + i * 2), y - .25, 1, .5, `rgba(255,224,138,${1 - i * .25})`);
@@ -231,7 +237,8 @@ function rArrow(px, x, y, NW, dir, now, armed) {
 const R_DIRT = [['#7a2a1e', '#b8402c', '#e07a52'], ['#3e2414', '#6e4424', '#a07040'], ['#4a5a26', '#6e8638', '#a4b860'], ['#8a6a14', '#d0a030', '#f0d070'], ['#5a2440', '#8a3a5e', '#c06a8a'], ['#2e2a26', '#4e4842', '#7a726a']];
 function rDish(px, x, y, NW, near, seed) {
   let st = (Math.floor(seed * 1000) * 2654435761) >>> 0; const rnd = () => { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
-  const k = Math.floor(rnd() * 8), h = NW / 2, O = '#2c2e36', D = near ? '#8a909e' : '#6e7480', M = near ? '#d4d8e2' : '#b4b9c4', L = near ? '#f4f6fb' : '#dfe3ea', HL = '#ffffff';
+  const k = Math.floor(rnd() * 8), SP = px.img && RIMG['dish' + k], h = NW / 2, O = '#2c2e36', D = near ? '#8a909e' : '#6e7480', M = near ? '#d4d8e2' : '#b4b9c4', L = near ? '#f4f6fb' : '#dfe3ea', HL = '#ffffff';
+  const P0 = px; if (SP) { P0.img(SP, x - NW / 2, y - NW / 2, NW, NW); px = () => {}; }   // 도트 그림이 있으면 모양은 그림으로, 얼룩 자리만 계산
   const ell = (cx, cy, rx, ry, c) => { for (let dy = -ry; dy < ry; dy += .25) { const t = (dy + .125) / ry, w = rx * Math.sqrt(Math.max(0, 1 - t * t)); if (w > .1) px(cx - w, cy + dy, w * 2, .25, c); } };
   const ring = (cx, cy, rx, ry, c, c2) => { ell(cx, cy, rx, ry, c); ell(cx, cy, rx - .5, ry - .5, c2); };
   const spots = [];   // 얼룩 자리 [x, y, 크기]
@@ -246,6 +253,7 @@ function rDish(px, x, y, NW, near, seed) {
   else if (k === 6) { ring(x, y, h + 1, h * .6, O, D); ell(x, y - .25, h + .25, h * .6 - .75, M); ell(x, y, h * .7, h * .35, D); ell(x, y + .25, h * .7 - .5, h * .35 - .5, M); px(x - h * .7, y - h * .4, h * .6, .25, L); for (let i = 0; i < 3; i++) spots.push([x + (rnd() - .5) * h * 1.4, y + (rnd() - .5) * h * .5, 1 + rnd()]); }
   else { ell(x, y - 2.5, h * .6, 3.5, O); ell(x, y - 2.5, h * .6 - .5, 3, M); ell(x, y - 5.25, h * .6, 1, O); ell(x, y - 5.25, h * .6 - .5, .5, '#5a1a2a'); px(x - .5, y + 1, 1, 4, O); px(x - .25, y + 1, .5, 4, M); ell(x, y + 5.5, h * .45, 1, O); ell(x, y + 5.5, h * .45 - .5, .5, M); px(x - h * .35, y - 4, .5, 2.5, L); spots.push([x + (rnd() - .5) * h * .6, y - 2 + rnd() * 2, 1.1]); }
   if (rnd() < .5) spots.push([x + (rnd() - .5) * h, y + (rnd() - .5) * 6, .6]);
+  px = P0; const ell2 = (cx, cy, rx, ry, c) => { for (let dy = -ry; dy < ry; dy += .25) { const t = (dy + .125) / ry, w = rx * Math.sqrt(Math.max(0, 1 - t * t)); if (w > .1) px(cx - w, cy + dy, w * 2, .25, c); } };
   spots.forEach(([sx, sy, r]) => { const c = R_DIRT[Math.floor(rnd() * R_DIRT.length)], n = 2 + Math.floor(rnd() * 3), bl = [];   // 얼룩: 작은 덩어리 여러 개가 뭉친 번짐 + 튄 점 + 흘린 자국
     for (let i = 0; i < n; i++) bl.push([sx + (rnd() - .5) * r * 1.4, sy + (rnd() - .5) * r * .9, r * (.35 + rnd() * .35), r * (.25 + rnd() * .25)]);
     bl.forEach(([bx, by, rx, ry]) => ell(bx, by + .125, rx + .25, ry + .25, c[0])); bl.forEach(([bx, by, rx, ry]) => ell(bx, by, rx, ry, c[1]));
@@ -268,13 +276,14 @@ function rEnd(total) {
 /* 판정선 밑 비누 거품: 늘 출렁이는 거품 더미 + 맞힐 때 떠오르는 방울 */
 const FOAM = Array.from({ length: 46 }, (_, i) => ({ x: (i * 37) % 120 + (i % 3) * 1.3, y: 151 + (i * 53) % 18, r: 2 + (i * 29) % 4.5, p: i * 1.7 }));
 function rFoam(g, S, W, H, HIT, now, dt, R, LX) {
+  const B = RIMG.bubble, bimg = (x, y, r, a) => { g.globalAlpha = a; g.imageSmoothingEnabled = false; const d = Math.max(2, Math.round(r * 2 * S)); g.drawImage(B, Math.round((x - r) * S), Math.round((y - r) * S), d, d); g.globalAlpha = 1; };
   const circ = (x, y, r, fill, line) => { g.beginPath(); g.arc(x * S, y * S, r * S, 0, 6.2832); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = Math.max(1, S * .45); g.strokeStyle = line; g.stroke(); } };
   g.fillStyle = 'rgba(220,235,245,.16)'; g.fillRect(0, (HIT + 7) * S, W * S, (H - HIT - 7) * S);
   const t = performance.now() / 1000;
   FOAM.forEach(f => { const r = f.r * (1 + .08 * Math.sin(t * 2.2 + f.p)), y = f.y + Math.sin(t * 1.4 + f.p) * .8;
-    circ(f.x, y, r, 'rgba(236,244,252,.42)', 'rgba(255,255,255,.75)'); circ(f.x - r * .35, y - r * .35, r * .28, 'rgba(255,255,255,.9)'); });
+    if (B) bimg(f.x, y, r, .85); else { circ(f.x, y, r, 'rgba(236,244,252,.42)', 'rgba(255,255,255,.75)'); circ(f.x - r * .35, y - r * .35, r * .28, 'rgba(255,255,255,.9)'); } });
   R.bub.forEach(b => { b.t -= dt; b.y += b.vy * dt; b.x += b.vx * dt + Math.sin(t * 6 + b.r) * .1; const a = Math.min(1, b.t * 2);
-    circ(b.x, b.y, b.r, `rgba(220,240,255,${.25 * a})`, `rgba(255,255,255,${.85 * a})`); circ(b.x - b.r * .35, b.y - b.r * .35, b.r * .3, `rgba(255,255,255,${a})`);
+    if (B) bimg(b.x, b.y, b.r, a); else { circ(b.x, b.y, b.r, `rgba(220,240,255,${.25 * a})`, `rgba(255,255,255,${.85 * a})`); circ(b.x - b.r * .35, b.y - b.r * .35, b.r * .3, `rgba(255,255,255,${a})`); }
     if (b.t <= 0 && b.r > 1.5) for (let k = 0; k < 4; k++) R.fx.push({ x: b.x, y: b.y, vx: Math.cos(k * 1.57) * 16, vy: Math.sin(k * 1.57) * 16, t: .18 }); });
   R.bub = R.bub.filter(b => b.t > 0);
 }
@@ -364,7 +373,7 @@ function stMode(m) {
     <button class="primary" style="width:100%;height:90px;font-size:1.5rem;margin-top:8px;touch-action:none" onpointerdown="event.preventDefault();stTap()">TAP</button><div id="stRes" class="muted" style="margin-top:6px">지금 BPM ${s.bpm} · 첫 박 ${s.offset || 0}초</div>`;
   else b.innerHTML = `<p class="muted">녹화를 누르면 ${s.start || 0}초부터 ${s.len || 60}초 동안 재생됨. 얼룩이 나올 자리마다 줄 버튼을 두드림 (PC는 ${keysFor(3).map(keyName).join(' ')}). <span id="stT"></span></p>
     <div class="row" style="gap:6px"><button class="primary" id="stRecB" onclick="stRecStart()">● 녹화</button><button onclick="stRecStop()">■ 멈춤</button><span class="muted" id="stRecN">${s.notes && s.notes.length ? `저장된 녹화 ${s.notes.length}개` : '녹화 없음 (BPM으로 자동)'}</span></div>
-    <div class="row" style="gap:4px;margin-top:8px;flex-wrap:nowrap;touch-action:none">${['🍴', '🔪', '🥄'].map((e, l) => `<button class="rgbtn" style="flex:1;height:80px;font-size:1.7rem;touch-action:none" onpointerdown="event.preventDefault();stRecTap(${l});this.classList.add('on');setTimeout(()=>this.classList.remove('on'),110)" onpointerup="stRecUp(${l})" onpointercancel="stRecUp(${l})" onpointerleave="stRecUp(${l})">${e}</button>`).join('')}</div>
+    <div class="row" style="gap:4px;margin-top:8px;flex-wrap:nowrap;touch-action:none">${[0, 1, 2].map(l => `<button class="rgbtn" style="flex:1;height:80px;font-size:1.7rem;touch-action:none" onpointerdown="event.preventDefault();stRecTap(${l});this.classList.add('on');setTimeout(()=>this.classList.remove('on'),110)" onpointerup="stRecUp(${l})" onpointercancel="stRecUp(${l})" onpointerleave="stRecUp(${l})">${lanePic(l, 48)}</button>`).join('')}</div>
     <p class="muted" style="font-size:.78rem;margin:4px 0 0">꾹 누르면 그 길이만큼 롱 노트 (0.3초 이상)</p>
     <div class="row" style="gap:6px;margin-top:8px"><button class="primary" onclick="stRecSave()">녹화 저장</button><button class="danger" onclick="stRecClear()">녹화 지우기 (BPM으로)</button></div>`;
 }
