@@ -1,6 +1,6 @@
 /* =========================================================
    햄카타 — 은식기 닦기 (리듬)  ·  유튜브 노래 · 난이도 · 큰 버튼 · 판정 표시
-   노래 목록은 KP가 🗂 데이터 관리에서 만듦 (settings/game.songs)
+   노래 목록은 누구나 고르는 화면의 🎵 노래 관리에서 만듦 (KP는 🗂 데이터 관리에도 있음, settings/game.songs)
    박자: BPM 자동 생성, 또는 KP가 들으면서 두드려 녹화한 채보
    채보 저장 형식: 숫자 배열 v = round(초×100)×4 + 줄(0~2)   (Firestore는 2중 배열을 못 담아서)
    ========================================================= */
@@ -118,7 +118,7 @@ VIEWS.silver = () => {
      <div class="row" style="gap:4px;flex-wrap:wrap">${[-10, -1, 1, 10].map(d => `<button class="sm" onclick="rLatAdd(${d})">${d > 0 ? '+' : ''}${d}</button>`).join('')}<button class="sm" onclick="RSEL.lat=0;rSave();render()">0으로</button><button class="sm primary" onclick="rCalib()">🎯 자동 보정</button></div>
      <p class="muted" style="font-size:.78rem">늦으면 −, 빠르면 + · 자동 보정: 똑딱에 맞춰 두드리기</p></details></div>
    <div id="gbox"><button class="primary" style="width:100%;padding:14px;font-size:1.1rem" onclick="silverStart()">▶ ${cur ? esc(cur.title) : '노래 없이'} · ${RDIFF[RSEL.diff].n}</button></div></div>
-   ${IS_ADMIN ? '' : `<details id="rsongs" style="margin-top:8px" ${RSEL._songsOpen ? 'open' : ''} ontoggle="RSEL._songsOpen=this.open"><summary class="muted">🎵 노래 관리 · 박자 맞추기 · 녹화</summary>${songsPanel()}</details>`}</div>`;
+   ${`<details id="rsongs" style="margin-top:8px" ${RSEL._songsOpen ? 'open' : ''} ontoggle="RSEL._songsOpen=this.open"><summary class="muted">🎵 노래 관리 · 박자 맞추기 · 녹화</summary>${songsPanel()}</details>`}</div>`;
 };
 
 /* ---------- 게임 ---------- */
@@ -328,8 +328,8 @@ function rTick(strong) { try { R_AC = R_AC || new (window.AudioContext || window
   o.frequency.value = strong ? 1320 : 880; o.type = 'square'; gn.gain.setValueAtTime(.05, t); gn.gain.exponentialRampToValueAtTime(.0001, t + .06); o.connect(gn); gn.connect(R_AC.destination); o.start(t); o.stop(t + .07); } catch (e) {} }
 (function () { const st = document.createElement('style'); st.textContent = '.rgbtn{background:linear-gradient(#5a4030,#3a2418);border:2px solid #7a5a38;color:#fff;user-select:none;-webkit-user-select:none}.rgbtn.on{background:linear-gradient(#ffe08a,#c9a036);border-color:#ffe08a}.rgvid{position:absolute;inset:0;pointer-events:none;overflow:hidden}.rgvid iframe,.rgvid>div{position:absolute;top:0;left:50%;height:100%;width:252%;transform:translateX(-50%);border:0}'; document.head.appendChild(st); })();
 
-/* ================= KP: 노래 목록 · 박자 맞추기 · 두드려 녹화 ================= */
-async function songsSave() { try { await B.set('settings/game', { songs: SONGS }, true); toast('노래 목록 저장 완료'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); } }
+/* ================= 노래 목록 (KP·PL 모두) · 박자 맞추기 · 두드려 녹화 ================= */
+async function songsSave() { try { await B.set('settings/game', { songs: SONGS }, true); toast('노래 목록 저장 완료'); } catch (e) { toast(e.code === 'permission-denied' ? '저장 권한 없음 · KP가 firestore.rules를 다시 게시해야 함' : '저장 실패: ' + (e.code || e.message)); } }
 function songsPanel() {
   return `<div class="panel"><h2>🎵 은식기 닦기 노래</h2><p class="muted">유튜브 주소 + BPM → 박자 생성 · 🎧 BPM 탭 · 직접 녹화 가능</p>
    ${SONGS.length ? SONGS.map((s, i) => `<div class="item" style="margin:5px 0"><div style="min-width:0"><b>${esc(s.title || '제목 없음')}</b><div class="muted" style="font-size:.78rem">${s.notes && s.notes.length ? `🎙 녹화 ${s.notes.length}개` : `BPM ${s.bpm} · 첫 박 ${s.offset || 0}초`} · ${s.start || 0}초부터 ${s.len || 60}초</div></div>
