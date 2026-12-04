@@ -37,14 +37,27 @@ function labRgb(L, a, b) { const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy
   return [g(X * 3.2406 - Y * 1.5372 - Z * .4986), g(-X * .9689 + Y * 1.8758 + Z * .0415), g(X * .0557 - Y * .204 + Z * 1.057)]; }
 const hexLab = h => { h = h.replace('#', ''); return rgbLab(parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)); };
 function hueRecolorData(p, parts, w) {   // parts: { ref, to, box? } · box [x0,y0,x1,y1](픽셀) 안에서는 같은 기준색일 때 그 부위가 먼저
-  const P = parts.map(q => ({ r: hexLab(q.ref), t: q.to ? hexLab(q.to) : null, b: q.box && w ? q.box : null, tc: (q.tol || [])[0] || 24, tl: (q.tol || [])[1] || 55 })), memo = new Map(), anyBox = P.some(q => q.b);
+  const P = parts.map(q => ({ r: hexLab(q.ref), t: q.to ? hexLab(q.to) : null, b: q.box && w ? q.box : null, tc: (q.tol || [])[0] || 24, tl: (q.tol || [])[1] || 55 })), memo = new Map(), anyBox = P.some(q => q.b), who = w ? new Int8Array(p.length >> 2).fill(-1) : null;
   for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; let mask = 0;
     if (anyBox) { const x = (i >> 2) % w, y = ((i >> 2) / w) | 0; P.forEach((q, j) => { if (q.b && x >= q.b[0] && x < q.b[2] && y >= q.b[1] && y < q.b[3]) mask |= 1 << j; }); }
     const key = ((p[i] << 16) | (p[i + 1] << 8) | p[i + 2]) * 64 + mask; let o = memo.get(key);
     if (o === undefined) { const c = rgbLab(p[i], p[i + 1], p[i + 2]); let best = null, bs = 1e9;
       P.forEach((q, j) => { if (q.b && !(mask & 1 << j)) return; const dc = Math.hypot(c[1] - q.r[1], c[2] - q.r[2]), dl = Math.abs(c[0] - q.r[0]); if (dc > q.tc || dl > q.tl) return; const sc = dc + dl * .3 - (q.b ? .01 : 0); if (sc < bs) { bs = sc; best = q; } });
-      o = best && best.t ? labRgb(c[0] + best.t[0] - best.r[0], best.t[1] + (c[1] - best.r[1]) * .8, best.t[2] + (c[2] - best.r[2]) * .8) : null; memo.set(key, o); }
-    if (o) { p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; } } }
+      if (best && best.t) { const dL = best.t[0] - best.r[0], below = best.r[0] - c[0], wgt = dL > 0 && below > 0 ? Math.max(0, 1 - below / 38) : 1;   // 밝게 바꿀 때 기준보다 많이 어두운 외곽선·그림자는 덜 밝힘
+        const s = wgt < 1 ? .55 + .45 * wgt : 1; o = labRgb(c[0] + dL * wgt, best.t[1] * s + (c[1] - best.r[1]) * .8, best.t[2] * s + (c[2] - best.r[2]) * .8); } else o = null; memo.set(key, o && [o[0], o[1], o[2], P.indexOf(best)]); o = memo.get(key); }
+    if (o) { p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; if (who) who[i >> 2] = o[3]; } }
+  if (!who) return;
+  // ① 바꾼 부위에 붙은 연한 테두리(원래 그림의 연한 외곽선)는 새 색의 진한 외곽선으로
+  const h = who.length / w, N = [[1, 0], [-1, 0], [0, 1], [0, -1]], rim = [];
+  for (let j = 0; j < who.length; j++) { if (who[j] >= 0 || !p[j * 4 + 3]) continue; const x = j % w, y = (j / w) | 0; let q = -1;
+    for (const [dx, dy] of N) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < w && Y < h && who[Y * w + X] >= 0) { q = who[Y * w + X]; break; } }
+    if (q < 0) continue; const i = j * 4, c = rgbLab(p[i], p[i + 1], p[i + 2]); if (c[0] < 50 || Math.hypot(c[1], c[2]) > 28) continue; rim.push([j, q, c]); }
+  rim.forEach(([j, q, c]) => { const t = P[q].t; if (!t) return; const i = j * 4, v = labRgb(Math.min(c[0], t[0] - 26), t[1] * .9, t[2] * .9); p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; });
+  // ② 바꾼 부위가 투명한 곳·진한 선과 닿는 가장자리는 새 색보다 한 단계 진하게
+  const edge = [];
+  for (let j = 0; j < who.length; j++) { const q = who[j]; if (q < 0) continue; const x = j % w, y = (j / w) | 0;
+    for (const [dx, dy] of N) { const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const n = Y * w + X; if (!p[n * 4 + 3] || who[n] < 0 && rgbLab(p[n * 4], p[n * 4 + 1], p[n * 4 + 2])[0] < 50) { edge.push(j); break; } } }
+  edge.forEach(j => { const q = P[who[j]]; if (!q.t) return; const i = j * 4, c = rgbLab(p[i], p[i + 1], p[i + 2]), L = Math.min(c[0], q.t[0] - 18); if (L >= c[0]) return; const v = labRgb(L, c[1], c[2]); p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; }); }
 const RAMPS = {};
 function ramp(hex) {
   hex = (hex || '#888888').toLowerCase(); if (RAMPS[hex]) return RAMPS[hex];
@@ -2311,7 +2324,11 @@ function cmReset() { CM.cols = Object.assign({}, CM.defs); cmDraw(); }
 function cmOk() { const o = CM; CM = null; o.onOk(Object.assign({}, o.cols)); }
 function furnColorModal(k, cols, title, okText, note, onOk, back) {
   const f = FURN[k], seen = {}, parts = Object.entries(f.parts || {}).map(([s, [n]]) => { let l = PN[n] || n; seen[l] = (seen[l] || 0) + 1; return [s, seen[l] > 1 ? l + ' ' + seen[l] : l]; }), defs = defCol(k);
-  colorModal({ title, okText, note, back, parts, defs, cols: Object.assign({}, defs, cols || {}), pw: dimsOf(k).w * 32 + 8, ph: Math.min(160, dimsOf(k).h + 16),
+  // 예전 기본색으로 저장된 부위는 지금 보이는 기본색으로 보여 줌 · 예전 기본색을 일부러 고르면 한 칸 비켜서 바뀌게
+  const d0 = (typeof FURN_DEF0 !== 'undefined' && FURN_DEF0[k]) || {}, same = (a, b) => a && b && a.toLowerCase() === b.toLowerCase(), shown = Object.assign({}, defs, cols || {});
+  Object.keys(d0).forEach(s => { if (same(shown[s], d0[s]) && !same(d0[s], defs[s])) shown[s] = defs[s]; });
+  const ok0 = onOk; onOk = c => { Object.keys(d0).forEach(s => { if (same(c[s], d0[s]) && !same(d0[s], defs[s])) { const v = parseInt(c[s].slice(1), 16); c[s] = '#' + ((v & 0xffff00) | ((v & 255) ^ 1)).toString(16).padStart(6, '0'); } }); ok0(c); };
+  colorModal({ title, okText, note, back, parts, defs, cols: shown, pw: dimsOf(k).w * 32 + 8, ph: Math.min(160, dimsOf(k).h + 16),
     preview: (g, col) => drawSprite(g, k, 4, Math.max(10, Math.min(160, dimsOf(k).h + 16) - dimsOf(k).h - 4), RM.t, null, col), onOk });
 }
 function useRecolor(rc) { const room = myRoom(); if ((rc || 0) < 1) return true; if (room.dye > 0) { room.dye--; return true; } toast('염료가 없음. 가구점 「염료」에서 살 수 있음'); sfx('bad'); return false; }
