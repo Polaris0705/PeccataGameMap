@@ -90,7 +90,15 @@ const PIC_RECT = { painting: [20, 21, 88, 52], gallery: [73, 62, 35, 36], portra
 const ART_TOL = { pdoll: { b: [10, 30] }, bed: { a: [24, 40], c: [24, 32] } };
 /* 색을 바꿔도 그대로 두는 자리 (방향별 비율) — 초상화 안 사진 */
 const ART_KEEP = { portrait: { 0: [.14, .125, .875, .857] } };
-const ART_BOX = { bed: { c: { 0: [.05, 0, .95, .4], 1: [.08, 0, .36, .9], 2: [.02, .57, .98, 1] } } };
+const ART_BOX = {};
+/* 같은 색인데 그림 속 선을 경계로 나뉘는 부위: 방향별 { ax: 'y'(가로 경계선) | 'x'(세로), lt: 경계보다 작은 쪽이면 true, pts: [[가로 비율, 세로 비율] …] (ax 'x'면 [세로, 가로]) } */
+const ART_SPLIT = { bed: { c: {
+  0: { ax: 'y', lt: true, pts: [[0.0521, 0.4636], [0.0729, 0.4455], [0.0938, 0.4364], [0.1146, 0.4318], [0.1354, 0.4273], [0.1562, 0.4227], [0.1771, 0.4136], [0.1979, 0.4136], [0.2188, 0.4091], [0.2396, 0.4045], [0.2604, 0.4045], [0.2812, 0.4000], [0.3021, 0.4000], [0.3229, 0.4000], [0.3438, 0.4000], [0.3646, 0.3955], [0.3854, 0.3955], [0.4062, 0.3955], [0.4271, 0.3955], [0.4479, 0.3955], [0.4688, 0.3955], [0.4896, 0.3955], [0.5104, 0.3955], [0.5312, 0.3955], [0.5521, 0.3955], [0.5729, 0.3955], [0.5938, 0.4000], [0.6146, 0.3955], [0.6354, 0.3955], [0.6562, 0.3955], [0.6771, 0.3955], [0.6979, 0.4000], [0.7188, 0.4000], [0.7396, 0.4000], [0.7604, 0.4000], [0.7812, 0.4045], [0.8021, 0.4091], [0.8229, 0.4091], [0.8438, 0.4136], [0.8646, 0.4182], [0.8854, 0.4227], [0.9062, 0.4318], [0.9271, 0.4364], [0.9479, 0.4545], [0.9479, 0.4545]] },
+  1: { ax: 'x', lt: true, pts: [[0, .3795], [1, .3795]] },
+  2: { ax: 'y', lt: false, pts: [[0.0417, 0.5386], [0.0625, 0.5886], [0.0833, 0.5841], [0.1042, 0.575], [0.125, 0.5704], [0.1458, 0.5659], [0.1667, 0.5659], [0.1875, 0.5613], [0.2083, 0.5568], [0.2292, 0.5522], [0.25, 0.5522], [0.2708, 0.5522], [0.2917, 0.5522], [0.3125, 0.5522], [0.3333, 0.5568], [0.3542, 0.5613], [0.375, 0.5659], [0.3958, 0.5704], [0.4167, 0.575], [0.4375, 0.5795], [0.4583, 0.5614], [0.4792, 0.5614], [0.5, 0.5614], [0.5208, 0.5614], [0.5417, 0.5614], [0.5625, 0.575], [0.5833, 0.5704], [0.6042, 0.5659], [0.625, 0.5613], [0.6458, 0.5568], [0.6667, 0.5522], [0.6875, 0.5522], [0.7083, 0.5522], [0.7292, 0.5522], [0.75, 0.5522], [0.7708, 0.5522], [0.7917, 0.5568], [0.8125, 0.5613], [0.8333, 0.5659], [0.8542, 0.5659], [0.875, 0.5704], [0.8958, 0.5795], [0.9167, 0.5886], [0.9375, 0.5886], [0.9583, 0.5432]] } } } };
+function artSplitFn(sp, dd, W, H) { const o = sp && sp[dd]; if (!o) return null; const P = o.pts;
+  const at = t => { if (t <= P[0][0]) return P[0][1]; for (let i = 1; i < P.length; i++) if (t <= P[i][0]) { const [a0, b0] = P[i - 1], [a1, b1] = P[i]; return b0 + (b1 - b0) * (t - a0) / (a1 - a0 || 1); } return P[P.length - 1][1]; };
+  return o.ax === 'y' ? (x, y) => { const v = at(x / W) * H; return o.lt ? y < v : y > v; } : (x, y) => { const v = at(y / H) * W; return o.lt ? x < v : x > v; }; }
 const ART_REF = {
   archwin: { a: "#5b6981", b: "#644243" },
   bed: { a: "#ede5db", b: "#6e5a5a", c: "#ede5db" },
@@ -198,7 +206,7 @@ function ovRecolored(k, url, col, pk) {
   const p0 = ART_REF[k] ? p.slice() : null; let hit = 0, op = 0; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; op++; const m = map[hx(p[i], p[i + 1], p[i + 2])]; if (m) { const v = deHex(m); p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; hit++; } }
   if (p0 && hit < op * .15) {   // 기본색 명암이 (거의) 없음 → 우연히 같은 색 몇 점은 되돌리고 기준색으로 찾아서 바꿈
     p.set(p0);   // 기본색 명암이 하나도 없음 → 기준색으로 찾아서 바꿈
-    const R = ART_REF[k], B = (ART_BOX[k] || {}), dd = ovDimDir(pk || 0), parts = Object.keys(R).map(s => { const bx = (B[s] || {})[dd]; return { tol: (ART_TOL[k] || {})[s], ref: R[s], to: cur[s] && cur[s].toLowerCase() !== (defNow[s] || '').toLowerCase() && cur[s].toLowerCase() !== (defs[s] || '').toLowerCase() ? cur[s] : null, box: bx && bx.map((v, j) => Math.round(v * (j % 2 ? c.height : c.width))) }; });
+    const R = ART_REF[k], B = (ART_BOX[k] || {}), dd = ovDimDir(pk || 0), parts = Object.keys(R).map(s => { const bx = (B[s] || {})[dd]; return { tol: (ART_TOL[k] || {})[s], ref: R[s], to: cur[s] && cur[s].toLowerCase() !== (defNow[s] || '').toLowerCase() && cur[s].toLowerCase() !== (defs[s] || '').toLowerCase() ? cur[s] : null, box: bx && bx.map((v, j) => Math.round(v * (j % 2 ? c.height : c.width))), inside: artSplitFn((ART_SPLIT[k] || {})[s], dd, c.width, c.height) }; });
     if (parts.some(q => q.to)) { hueRecolorData(p, parts, c.width);
       const kp = (ART_KEEP[k] || {})[dd]; if (kp) { const X0 = Math.round(kp[0] * c.width), Y0 = Math.round(kp[1] * c.height), X1 = Math.round(kp[2] * c.width), Y1 = Math.round(kp[3] * c.height);   // 사진 같은 안쪽 그림은 그대로
         for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const i = (y * c.width + x) * 4; p[i] = p0[i]; p[i + 1] = p0[i + 1]; p[i + 2] = p0[i + 2]; } } }
