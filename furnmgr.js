@@ -104,7 +104,7 @@ const ART_REF = {
   archwin: { a: "#5b6981", b: "#644243" },
   bed: { a: "#ede5db", b: "#6e5a5a", c: "#ede5db" },
   canopy: { a: "#e4b7b6", b: "#745b5a", c: "#ede4dd" },
-  chest: { b: "#654848", c: "#daae63" },
+  chest: { b: "#5d4039", c: "#c39470" },
   cork: { c: "#674e4b", a: "#9e1426" },
   dresser: { b: "#745654", a: "#b3b7b3", c: "#e2b582" },
   envy: { c: "#3f5e4a", a: "#b7bbab" },
@@ -125,7 +125,7 @@ const ART_REF = {
   stained: { b: "#402e2c", a: "#8b2a35", c: "#3a486c" },
   tallwin: { a: "#f0e2ce", b: "#765b59" },
   wallshelf: { b: "#57363b" },
-  wardrobe: { b: "#624948", c: "#c8a050" },
+  wardrobe: { b: "#79483d", c: "#d6a670" },
   wclock: { b: "#492d27" },
   window: { a: "#77282e", b: "#eedcbb" },
   wrath: { c: "#4b4146", a: "#f0904a" },
@@ -217,8 +217,11 @@ function ovRecolored(k, url, col, pk) {
 function ovDraw(g, k, pk1, x, y, col, dir, t, noAnim) {
   const o = FOV[k], pk = pk1 - 1, im = ovRecolored(k, o.pics[pk], col, pk); if (!im) return; const dm = dimsOf(k, dir);
   stripDraw(g, im, (o.picN || {})[pk], (o.picMs || {})[pk], x, y, dm.w * T, dm.h, dir === 3, (o.picFms || {})[pk]);
-  if (o.anim !== false && !noAnim) ovMotion(g, k, x, y, col, dir, t);
+  if (ovAnimOn(k, o) && !noAnim) ovMotion(g, k, x, y, col, dir, t);
 }
+/* 원래 움직임 겹치기: 직접 켠 것 · 자동 다듬기 그림 · 새 그림과 잘 맞는 가구(촛대·김)만 */
+const OV_ANIM_OK = new Set(['candle', 'teaset', 'teacart']);
+const ovAnimOn = (k, o) => !!o && o.anim !== false && !!(o.animSet || o.auto || OV_ANIM_OK.has(k));
 /* 원래 가구에서 움직이는 부분(불꽃·김 등)만 찾아서 겹쳐 그림 */
 const OVMASK = {};
 function ovMaskOf(k, dir) {
@@ -324,7 +327,7 @@ async function fItemSave(k) { const f = FURN[k], tl = $('#fiT').value.split('\n'
 const ovDirsAll = k => ovDirs(k).concat(typeof CURT_SHUT !== 'undefined' && CURT_SHUT[k] ? [[OV_SHUT, '커튼 친 모습']] : [], k === 'lust' ? [[OV_NOBUNNY, '토끼 인형 없는 모습 (토큰이 안고 있을 때)']] : []);   // 편집 · 내보내기용 (커튼 친 모습 포함)
 const ovDirs = k => { const f = FURN[k]; return f.wall || !f.dirs ? [[0, '그림']] : [[0, '앞모습'], [1, '옆모습 (왼쪽 보기)'], [2, '뒷모습']]; };
 function ovEdit(k) {
-  const f = FURN[k]; if (!f || f.custom) return; if (!OVD || OVD.k !== k) { const o = FOV[k] || {}; OVD = { k, pics: Object.assign({}, o.pics || {}), picN: Object.assign({}, o.picN || {}), picMs: Object.assign({}, o.picMs || {}), picFms: Object.assign({}, o.picFms || {}), anim: o.anim !== false }; }
+  const f = FURN[k]; if (!f || f.custom) return; if (!OVD || OVD.k !== k) { const o = FOV[k] || {}; OVD = { k, pics: Object.assign({}, o.pics || {}), picN: Object.assign({}, o.picN || {}), picMs: Object.assign({}, o.picMs || {}), picFms: Object.assign({}, o.picFms || {}), anim: !FOV[k] || ovAnimOn(k, o) }; }
   const hasAnim = ovHasAnim(k);
   modal(`<h2 style="color:var(--gold2);margin-top:0">🎨 ${esc(f.name)} 그림 바꾸기</h2>
    <p class="muted" style="font-size:.85rem;margin:0 0 6px">원래 그림을 불러와서 고침. 저장하면 이미 놓인 것까지 모든 방에서 바뀜. 안 그린 방향은 원래 그림.${Object.keys(f.parts || {}).length ? '<br>PL이 바꾼 색도 유지됨. 원래 색(명암 그대로)으로 칠한 부분이 바뀜.' : ''}${f.pic ? '<br>PL이 그림을 넣으면 액자 안은 그 그림으로 보임.' : ''}</p>
@@ -347,7 +350,7 @@ async function ovSave(k) {
   const pics = OVD.pics; if (!Object.keys(pics).length) return ovReset(k, true);
   if (JSON.stringify(pics).length > 900000) return toast('그림이 너무 큼');
   const picN = {}, picMs = {}, picFms = {}; Object.keys(pics).forEach(d => { picN[d] = OVD.picN[d] || 1; picMs[d] = OVD.picMs[d] || 220; if (OVD.picFms && OVD.picFms[d]) picFms[d] = OVD.picFms[d]; });
-  try { await B.set('furnOv/' + k, { pics, picN, picMs, picFms, anim: OVD.anim !== false, at: Date.now() }); OVD = null; closeModal(); toast('그림 변경 완료! 모든 방에 적용됨'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
+  try { await B.set('furnOv/' + k, { pics, picN, picMs, picFms, anim: OVD.anim !== false, animSet: 1, at: Date.now() }); OVD = null; closeModal(); toast('그림 변경 완료! 모든 방에 적용됨'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
 }
 async function ovReset(k, quiet) {
   if (!quiet && !confirm('이 가구를 원래 그림으로 되돌릴까요?')) return;
