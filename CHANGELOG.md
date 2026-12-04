@@ -519,3 +519,7 @@
 - KP는 PL 보드에도 카드를 올리고 고치고 실을 이을 수 있음 (보드가 아직 없으면 새로 만듦).
 - `firestore.rules`의 추리 보드 규칙이 바뀜 → Firebase 콘솔 › Firestore › 규칙에 전체를 다시 붙여 넣고 게시해야 적용됨.
 - 적용: `board.js`, `firestore.rules`, `sw.js`, `CHANGELOG.md` (캐시 v188).
+
+## 초상화 기본 그림 (v189)
+- 초상화 기본 그림을 햄스터 사진 액자로 바꿈.
+- 적용: `img/furn/portrait_0.png`, `sw.js`, `CHANGELOG.md` (캐시 v189).
