@@ -83,7 +83,7 @@ const OVC = {};
 const OV_SHUT = 9, OV_NOBUNNY = 8;   // furnOv pics[9] = 커튼 친 모습 (창문 · 천개 침대), pics[8] = 토끼 인형을 안고 간 모습 (색욕 데이베드)
 const ovDimDir = d => d >= 8 ? 0 : d;   // 따로 그린 모습은 앞모습 크기
 /* 액자 가구: PL 그림이 들어가는 자리 (drawHi 좌표) */
-const PIC_RECT = { painting: [20, 21, 88, 52], gallery: [73, 62, 35, 36], portrait: [9, 14, 47, 82], easel: [9, 17, 46, 74] };
+const PIC_RECT = { painting: [20, 21, 88, 52], gallery: [73, 62, 35, 36], portrait: [9, 14, 47, 82], easel: [12, 23, 40, 44] };
 /* 새로 그린 그림의 부위별 기준색 — 기본색 명암 6단계가 없는 그림은 이 색과 비슷한 곳을 찾아 명암은 두고 색만 바꿈 */
 const ART_REF = {
   archwin: { a: "#5b6981", b: "#644243" },
@@ -113,7 +113,35 @@ const ART_REF = {
   wardrobe: { b: "#624948", c: "#c8a050" },
   wclock: { b: "#5e3c3a" },
   window: { a: "#77282e", b: "#eedcbb" },
-  wrath: { c: "#4b4146", a: "#f0904a" }
+  wrath: { c: "#4b4146", a: "#f0904a" },
+  armchair: { a: "#7a7952", b: "#563d35" },
+  cabinet: { b: "#68514e", c: "#ba8c59" },
+  chair: { b: "#6d514d", a: "#b16c6b" },
+  ctable: { b: "#6c5452", a: "#4a483c" },
+  desk: { b: "#5c4043", c: "#e1b389", a: "#f5dbb6" },
+  dtable: { a: "#f6e5ce", b: "#62524d", c: "#8c3b3e" },
+  easel: { b: "#6b4b4b", a: "#667545" },
+  fireplace: { a: "#cab098", b: "#78665f" },
+  gclock: { b: "#4f413c", c: "#c5854f" },
+  globe: { a: "#617a76", c: "#c69868" },
+  gramophone: { c: "#dbaa6d" },
+  harp: { c: "#ddae78", b: "#a8764c" },
+  lamp: { a: "#d28e81", c: "#cea06d" },
+  loveseat: { a: "#667f80", b: "#5d3d36" },
+  ottoman: { a: "#dda399" },
+  persian: { a: "#242633", c: "#852628" },
+  piano: { b: "#5a3735" },
+  roundrug: { a: "#7e7e60", c: "#e7d6b8" },
+  rtable: { a: "#f6edda", b: "#523e37" },
+  rug: { a: "#e8d3b4", c: "#985355" },
+  runner: { a: "#2a3b3a", c: "#be9861" },
+  shelf: { b: "#654c4c" },
+  sofa: { a: "#88313e", b: "#775451" },
+  stool: { a: "#dba84e", b: "#644d4d" },
+  tallshelf: { b: "#6a4b49", c: "#aa7143" },
+  teacart: { c: "#ce9a61", a: "#98abb0" },
+  teaset: { a: "#f6f0e5", b: "#614749" },
+  telescope: { c: "#cda66d", b: "#5c4342" },
 };
 function ovRecolored(k, url, col) {
   const im = cfImg(url); if (!im) return null; const defNow = defCol(k), defs = Object.assign({}, defNow, FURN_DEF0[k] || {}), cur = Object.assign({}, defNow, col || {}), map = {};
