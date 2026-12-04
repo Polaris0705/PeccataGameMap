@@ -514,3 +514,8 @@
 - 📦 불러오기: 기본 그림과 똑같은 그림은 '바꾼 그림'으로 저장하지 않고, 이미 저장된 같은 그림은 지워서 기본 그림으로 돌아감.
 - 📦 내보내기: 기본 그림도 묶음에 들어감.
 - 적용: `furnmgr.js`, `dotio.js`, `img/furn/`, `sw.js`, `CHANGELOG.md` (캐시 v187).
+
+## 추리 보드 KP 편집 (v188)
+- KP는 PL 보드에도 카드를 올리고 고치고 실을 이을 수 있음 (보드가 아직 없으면 새로 만듦).
+- `firestore.rules`의 추리 보드 규칙이 바뀜 → Firebase 콘솔 › Firestore › 규칙에 전체를 다시 붙여 넣고 게시해야 적용됨.
+- 적용: `board.js`, `firestore.rules`, `sw.js`, `CHANGELOG.md` (캐시 v188).

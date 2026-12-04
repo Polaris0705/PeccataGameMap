@@ -57,7 +57,7 @@ const bdOwnName = uid => { if (uid === ME.uid) return '내 보드'; const u = us
 const bdDoc = uid => BOARDS[uid] || (uid === ME.uid ? { id: ME.uid, owner: ME.uid, who: [], cards: {}, links: {} } : null);
 const bdCards = d => Object.entries((d && d.cards) || {}).filter(([, c]) => c).map(([id, c]) => Object.assign({ id }, c));
 const bdLinks = d => Object.entries((d && d.links) || {}).filter(([, l]) => l).map(([id, l]) => Object.assign({ id }, l));
-const bdCanEdit = uid => { if (uid === ME.uid) return true; const d = BOARDS[uid]; return !IS_ADMIN && !!(d && (d.who || []).includes(ME.uid)); };
+const bdCanEdit = uid => { if (uid === ME.uid || IS_ADMIN) return true; const d = BOARDS[uid]; return !!(d && (d.who || []).includes(ME.uid)); };   // KP는 모든 보드에 올리고 고침
 const bdRot = id => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) | 0; return ((Math.abs(h) % 7) - 3) * .8; };
 const bdRid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function bdList() {
@@ -169,7 +169,7 @@ async function bdUp(ev) {
 }
 
 /* ---------- 저장 ---------- */
-async function bdEnsure(uid) { if (uid !== ME.uid || BOARDS[uid]) return; await B.set('boards/' + uid, { owner: uid, who: [], cards: {}, links: {}, at: Date.now() }); BOARDS[uid] = { id: uid, owner: uid, who: [], cards: {}, links: {} }; }
+async function bdEnsure(uid) { if ((uid !== ME.uid && !IS_ADMIN) || BOARDS[uid]) return; await B.set('boards/' + uid, { owner: uid, who: [], cards: {}, links: {}, at: Date.now() }); BOARDS[uid] = { id: uid, owner: uid, who: [], cards: {}, links: {} }; }
 function bdTooBig(d, add) { return JSON.stringify(d || {}).length + (add || 0) > BD_MAX; }
 async function bdPut(uid, upd) { await bdEnsure(uid); upd.at = Date.now(); await B.update('boards/' + uid, upd); }
 function bdCenter(w) { const wr = $('#bdWrap'), z = BD.z, cx = wr ? (wr.scrollLeft + wr.clientWidth / 2) / z : 300, cy = wr ? (wr.scrollTop + wr.clientHeight / 2) / z : 200;
