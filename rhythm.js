@@ -88,12 +88,12 @@ function rChart(song, diff, t0, t1, N) {
 }
 /* 롱 노트(꾹 누르기: d초) · 밀기 노트(s = -1 왼쪽 / 1 오른쪽). 쉬움은 롱만, 보통부터 밀기도 */
 function rDecor(out, diff, N, key, auto, beat) {
-  const R = seedRand(key), res = []; let busy = -1;
+  const R = seedRand(key), res = [], useH = RSEL.hold !== false, useS = RSEL.slide !== false; let busy = -1;   // 고르는 화면에서 끈 특수 노트는 안 나옴
   out.forEach(n => {
     if (n.t < busy) { if (diff === 'hard' && !n.d) res.push(n); return; }   // 롱 노트 누르는 동안은 비움 (어려움은 다른 줄만)
     if (auto && !n.d && R() < (diff === 'easy' ? .14 : .11)) n.d = +(beat * (R() < .5 ? 1 : 2) * (diff === 'easy' ? 2 : 1)).toFixed(2);
-    if (n.d && n.d < .3) delete n.d;
-    if (!n.d && diff !== 'easy' && N > 1 && R() < (diff === 'hard' ? .2 : .13)) n.s = n.l === 0 ? 1 : n.l === N - 1 ? -1 : R() < .5 ? -1 : 1;
+    if (n.d && (n.d < .3 || !useH)) delete n.d;
+    if (!n.d && useS && diff !== 'easy' && N > 1 && R() < (diff === 'hard' ? .2 : .13)) n.s = n.l === 0 ? 1 : n.l === N - 1 ? -1 : R() < .5 ? -1 : 1;
     if (n.d) busy = n.t + n.d + .15; res.push(n);
   });
   if (diff === 'hard') { const hl = {}; return res.filter(n => { const ok = !hl[n.l] || n.t >= hl[n.l]; if (ok && n.d) hl[n.l] = n.t + n.d + .15; return ok; }); }
@@ -104,18 +104,21 @@ function rDecor(out, diff, N, key, auto, beat) {
 VIEWS.silver = () => {
   const songs = SONGS.filter(s => s.yt), cur = songs.find(s => s.id === RSEL.song);
   const sbtn = (id, ic, t, sub) => `<button class="item" style="width:100%;margin:4px 0;text-align:left;${RSEL.song === id ? 'border-color:var(--gold2);background:var(--panel2)' : ''}" onclick="RSEL.song='${id}';rSave();render()"><div><b>${ic} ${esc(t)}</b><div class="muted" style="font-size:.78rem">${sub}</div></div>${RSEL.song === id ? '<b style="color:var(--gold2)">✓</b>' : ''}</button>`;
-  return `<div class="panel"><h2>🍴 은식기 닦기</h2><div id="rsel"><p class="muted">얼룩이 금색 선에 닿을 때 아래 버튼(또는 그 줄)을 누름 · ${capTxt('silver')}</p>
+  return `<div class="panel"><h2>🍴 은식기 닦기</h2><div id="rsel"><p class="muted">식기가 놋쇠 봉에 닿을 때 그 줄을 누름 (키보드도 됨) · ${capTxt('silver')}</p>
    <h3>🎵 노래</h3>${sbtn('', '🔔', '노래 없이', '기본 박자 · 40초')}
    ${songs.map(s => sbtn(s.id, s.notes && s.notes.length ? '🎙' : '🎵', s.title || '제목 없음', `${s.notes && s.notes.length ? '녹화한 박자' : 'BPM ' + s.bpm} · ${s.len || 60}초`)).join('')}
-   ${!songs.length ? '<p class="muted" style="font-size:.8rem">KP가 노래를 넣으면 여기에 나옴.</p>' : ''}
+   ${!songs.length ? '<p class="muted" style="font-size:.8rem">아래 🎵 노래 관리에서 노래를 넣으면 여기에 나옴.</p>' : ''}
    <h3>난이도</h3><div class="toggles">${Object.entries(RDIFF).map(([k, d]) => `<button class="${RSEL.diff === k ? 'on' : ''}" onclick="RSEL.diff='${k}';rSave();render()">${d.n}</button>`).join('')}</div>
+   <h3>특수 노트</h3><div class="toggles"><button class="${RSEL.hold !== false ? 'on' : ''}" onclick="RSEL.hold=RSEL.hold===false;rSave();render()">꾹 누르기</button><button class="${RSEL.slide !== false ? 'on' : ''}" onclick="RSEL.slide=RSEL.slide===false;rSave();render()">밀기</button></div>
+   <p class="muted" style="font-size:.76rem;margin:2px 0">밀기는 보통·어려움에만 나옴 · 키보드로 할 땐 밀기를 끄는 걸 추천</p>
    <h3>줄 수</h3><div class="toggles">${[3, 4, 5].map(n => `<button class="${RN() === n ? 'on' : ''}" onclick="RSEL.lanes=${n};rSave();render()">${n}줄</button>`).join('')}</div>
    <details style="margin:8px 0" ${RKEY_WAIT >= 0 ? 'open' : ''}><summary class="muted">⌨ 키보드 키 바꾸기 (${rKeys().map(keyName).join(' ')})</summary><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${LANE_IC.slice(0, RN()).map((e, i) => `<button style="flex:1" class="${RKEY_WAIT === i ? 'on' : ''}" onclick="rKeySet(${i})">${e} ${RKEY_WAIT === i ? '키를 누름…' : `<b>${esc(keyName(rKeys()[i]))}</b>`}</button>`).join('')}</div><p class="muted" style="font-size:.78rem">버튼을 누른 뒤 쓰고 싶은 키를 누름 (Esc는 취소).</p></details>
    <details style="margin:8px 0" ${RSEL._latOpen ? 'open' : ''} ontoggle="RSEL._latOpen=this.open"><summary class="muted">🎚 박자 보정 (지금 <b id="latV">${(+RSEL.lat || 0) > 0 ? '+' : ''}${+RSEL.lat || 0}ms</b>)</summary>
      <input type="range" min="-300" max="300" step="1" value="${+RSEL.lat || 0}" style="width:100%;margin-top:6px" oninput="RSEL.lat=+this.value;rSave();document.getElementById('latV').textContent=(this.value>0?'+':'')+this.value+'ms'">
      <div class="row" style="gap:4px;flex-wrap:wrap">${[-10, -1, 1, 10].map(d => `<button class="sm" onclick="rLatAdd(${d})">${d > 0 ? '+' : ''}${d}</button>`).join('')}<button class="sm" onclick="RSEL.lat=0;rSave();render()">0으로</button><button class="sm primary" onclick="rCalib()">🎯 자동 보정</button></div>
      <p class="muted" style="font-size:.78rem">늦으면 −, 빠르면 + · 자동 보정: 똑딱에 맞춰 두드리기</p></details></div>
-   <div id="gbox"><button class="primary" style="width:100%;padding:14px;font-size:1.1rem" onclick="silverStart()">▶ ${cur ? esc(cur.title) : '노래 없이'} · ${RDIFF[RSEL.diff].n}</button></div></div>`;
+   <div id="gbox"><button class="primary" style="width:100%;padding:14px;font-size:1.1rem" onclick="silverStart()">▶ ${cur ? esc(cur.title) : '노래 없이'} · ${RDIFF[RSEL.diff].n}</button></div></div>
+   ${IS_ADMIN ? '' : `<details id="rsongs" style="margin-top:8px" ${RSEL._songsOpen ? 'open' : ''} ontoggle="RSEL._songsOpen=this.open"><summary class="muted">🎵 노래 관리 · 박자 맞추기 · 녹화</summary>${songsPanel()}</details>`}</div>`;
 };
 
 /* ---------- 게임 ---------- */
@@ -129,8 +132,7 @@ async function silverStart() {
    ${song ? `<div class="rgvid"><div id="ytEl"></div></div>` : ''}
    <canvas id="gcv" style="position:relative;width:100%;aspect-ratio:${W}/${H};image-rendering:pixelated;touch-action:none;display:block;background:${song ? 'transparent' : '#1a1010'}"></canvas>
    <div id="rgOver" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:6px 6px 0 0"><button class="primary" id="rgGo" style="padding:14px 22px;font-size:1.15rem" disabled>${song ? '영상 불러오는 중…' : '▶ 시작'}</button></div></div>
-   <div class="row" style="max-width:360px;margin:0 auto;gap:4px;flex-wrap:nowrap;touch-action:none">${LANE_IC.slice(0, N).map((e, i) => `<button class="rgbtn" data-l="${i}" style="flex:1;min-width:0;padding:0;height:74px;font-size:${N > 3 ? 1.4 : 1.8}rem;border-radius:0 0 ${i === 0 ? '0 10px' : i === N - 1 ? '10px 0' : '0 0'};touch-action:none">${lanePic(i, N > 3 ? 40 : 46)}<div style="font-size:.6rem;opacity:.6">${esc(keyName(rKeys()[i]))}</div></button>`).join('')}</div>
-   <p class="muted" style="text-align:center;font-size:.75rem;margin:4px 0">PC: ${rKeys().map(keyName).join(' · ')} 키</p>`;
+   <p class="muted" style="text-align:center;font-size:.75rem;margin:4px 0">화면의 줄을 톡 · PC: ${rKeys().map(keyName).join(' · ')} 키</p>`;
   const cv = $('#gcv'), cw = cv.clientWidth || 300, S = Math.max(4, 4 * Math.round(cw / W * (window.devicePixelRatio || 1) / 4));   // 4의 배수 → 반 칸 도트 · 접시는 반의 반 칸
   cv.width = W * S; cv.height = H * S; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const hs = S / 2, q = v => Math.round(v * 2) * hs;
@@ -166,7 +168,9 @@ async function silverStart() {
   R.hold = Array(N).fill(null);
   const slideTo = l => { const n = R.notes.find(x => x.arm && x.arm.to === l); if (!n) return false; const pf = n.arm.pf; n.arm = null; good(n, pf, l); return true; };
   const rel = l => { const n = R.hold[l]; if (!n || n.done) return; if (T() < n.t + n.d - .15) rHoldEnd(n, false); else rHoldEnd(n, true); };
-  const tap = l => { if (!R.started || R.over) return; R.flash[l] = .14; if (slideTo(l)) return; const now = T(); let bi = -1, bd = 9;
+  const splash = l => { for (let k = 0; k < 5; k++) R.bub.push({ x: LX[l] + (Math.random() - .5) * LW * .7, y: HIT + 6 + Math.random() * 8, r: 1 + Math.random() * 2.2, vy: -(14 + Math.random() * 26), vx: (Math.random() - .5) * 14, t: .45 + Math.random() * .4 }); R.ring.push({ x: LX[l], t: 0 }); };   // 누를 때마다 물결 + 거품
+  R.ring = [];
+  const tap = l => { if (!R.started || R.over) return; R.flash[l] = .14; splash(l); if (slideTo(l)) return; const now = T(); let bi = -1, bd = 9;
     R.notes.forEach((n, i) => { if (n.l === l && !n.done && !n.hit && !n.arm) { const d = Math.abs(n.t - now); if (d < bd) { bd = d; bi = i; } } });
     if (bi >= 0 && bd <= D.good) { const n = R.notes[bi], pf = bd <= D.per;
       if (n.d) { n.hit = pf ? 'p' : 'g'; R.hold[l] = n; R.combo++; R.best = Math.max(R.best, R.combo); R.score += (pf ? 3 : 1) * (1 + Math.min(R.combo, 30) / 10); R.judge = { s: '꾹!', c: '#bfe6ff', t: 0 }; burst(l, pf); sfx('tap'); }   // 롱: 끝까지 누르고 있기
@@ -208,6 +212,7 @@ async function silverStart() {
       rDish(px4, x, y, NW, near, n.t);
       if (n.s) rArrow(px4, x, y, NW, n.s, now, !!n.arm); });
     rFoam(g, S, W, H, HIT, now, dt, R, LX);
+    R.ring.forEach(r => { r.t += dt; const k = r.t / .35, rx = 3 + k * (LW * .45), a = Math.max(0, .8 - k * .8); px4(r.x - rx, HIT + 6, rx * 2, .25, `rgba(255,255,255,${a})`); px4(r.x - rx * .7, HIT + 7.5, rx * 1.4, .25, `rgba(220,240,255,${a * .7})`); px4(r.x - rx - .5, HIT + 6.25, .5, .5, `rgba(255,255,255,${a})`); px4(r.x + rx, HIT + 6.25, .5, .5, `rgba(255,255,255,${a})`); }); R.ring = R.ring.filter(r => r.t < .35);
     R.fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 80 * dt; f.t -= dt; px(f.x, f.y, 1, 1, '#fff6c0'); px(f.x + .25, f.y + .25, .5, .5, '#ffffff'); }); R.fx = R.fx.filter(f => f.t > 0);
     if (R.judge) { R.judge.t += dt; const a = R.judge.t; if (a < .55) txt(R.judge.s, 60, HIT - 22 - a * 14, R.judge.c, R.judge.s.length > 6 ? 9 : 10); else R.judge = null; }
     if (R.combo > 2) txt(`${R.combo} 콤보`, 60, 18, R.combo >= 20 ? '#ffe08a' : '#ffb070', 8);
@@ -274,7 +279,7 @@ function rEnd(total) {
    <div class="row"><button class="primary" style="flex:1" onclick="closeModal();silverStart()">▶ 다시</button><button onclick="closeModal()">닫기</button></div>`);
 }
 /* 판정선 밑 비누 거품: 늘 출렁이는 거품 더미 + 맞힐 때 떠오르는 방울 */
-const FOAM = Array.from({ length: 46 }, (_, i) => ({ x: (i * 37) % 120 + (i % 3) * 1.3, y: 151 + (i * 53) % 18, r: 2 + (i * 29) % 4.5, p: i * 1.7 }));
+const FOAM = Array.from({ length: 90 }, (_, i) => ({ x: (i * 37) % 122 - 1 + (i % 3) * 1.3, y: 148 + (i * 53) % 22, r: 1.6 + (i * 29) % 5.2, p: i * 1.7 }));   // 아래 거품: 촘촘하게 · 크고 작게
 function rFoam(g, S, W, H, HIT, now, dt, R, LX) {
   const B = RIMG.bubble, bimg = (x, y, r, a) => { g.globalAlpha = a; g.imageSmoothingEnabled = false; const d = Math.max(2, Math.round(r * 2 * S)); g.drawImage(B, Math.round((x - r) * S), Math.round((y - r) * S), d, d); g.globalAlpha = 1; };
   const circ = (x, y, r, fill, line) => { g.beginPath(); g.arc(x * S, y * S, r * S, 0, 6.2832); if (fill) { g.fillStyle = fill; g.fill(); } if (line) { g.lineWidth = Math.max(1, S * .45); g.strokeStyle = line; g.stroke(); } };
@@ -282,6 +287,7 @@ function rFoam(g, S, W, H, HIT, now, dt, R, LX) {
   const t = performance.now() / 1000;
   FOAM.forEach(f => { const r = f.r * (1 + .08 * Math.sin(t * 2.2 + f.p)), y = f.y + Math.sin(t * 1.4 + f.p) * .8;
     if (B) bimg(f.x, y, r, .85); else { circ(f.x, y, r, 'rgba(236,244,252,.42)', 'rgba(255,255,255,.75)'); circ(f.x - r * .35, y - r * .35, r * .28, 'rgba(255,255,255,.9)'); } });
+  if (R.started !== false && R.bub.length < 40 && Math.random() < dt * 9) R.bub.push({ x: Math.random() * W, y: H - 2 - Math.random() * 14, r: .8 + Math.random() * 2, vy: -(6 + Math.random() * 10), vx: (Math.random() - .5) * 4, t: .9 + Math.random() * .9 });   // 거품에서 방울이 계속 올라옴
   R.bub.forEach(b => { b.t -= dt; b.y += b.vy * dt; b.x += b.vx * dt + Math.sin(t * 6 + b.r) * .1; const a = Math.min(1, b.t * 2);
     if (B) bimg(b.x, b.y, b.r, a); else { circ(b.x, b.y, b.r, `rgba(220,240,255,${.25 * a})`, `rgba(255,255,255,${.85 * a})`); circ(b.x - b.r * .35, b.y - b.r * .35, b.r * .3, `rgba(255,255,255,${a})`); }
     if (b.t <= 0 && b.r > 1.5) for (let k = 0; k < 4; k++) R.fx.push({ x: b.x, y: b.y, vx: Math.cos(k * 1.57) * 16, vy: Math.sin(k * 1.57) * 16, t: .18 }); });

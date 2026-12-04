@@ -179,6 +179,9 @@ service cloud.firestore {
     match /settings/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
+      // 은식기 닦기 노래 목록(settings/game의 songs)은 PL도 고침
+      allow create: if signedIn() && id == 'game' && request.resource.data.keys().hasOnly(['songs']);
+      allow update: if signedIn() && id == 'game' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['songs']);
     }
 
     match /eggs/{id} {
