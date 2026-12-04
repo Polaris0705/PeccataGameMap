@@ -36,11 +36,13 @@ function labRgb(L, a, b) { const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy
   const X = h(fx) * .95047, Y = h(fy), Z = h(fz) * 1.08883, g = v => { v = v > .0031308 ? 1.055 * Math.pow(v, 1 / 2.4) - .055 : 12.92 * v; return Math.max(0, Math.min(255, Math.round(v * 255))); };
   return [g(X * 3.2406 - Y * 1.5372 - Z * .4986), g(-X * .9689 + Y * 1.8758 + Z * .0415), g(X * .0557 - Y * .204 + Z * 1.057)]; }
 const hexLab = h => { h = h.replace('#', ''); return rgbLab(parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)); };
-function hueRecolorData(p, parts) {
-  const P = parts.map(q => ({ r: hexLab(q.ref), t: q.to ? hexLab(q.to) : null })), memo = new Map();
-  for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const key = (p[i] << 16) | (p[i + 1] << 8) | p[i + 2]; let o = memo.get(key);
+function hueRecolorData(p, parts, w) {   // parts: { ref, to, box? } · box [x0,y0,x1,y1](픽셀) 안에서는 같은 기준색일 때 그 부위가 먼저
+  const P = parts.map(q => ({ r: hexLab(q.ref), t: q.to ? hexLab(q.to) : null, b: q.box && w ? q.box : null, tc: (q.tol || [])[0] || 24, tl: (q.tol || [])[1] || 55 })), memo = new Map(), anyBox = P.some(q => q.b);
+  for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; let mask = 0;
+    if (anyBox) { const x = (i >> 2) % w, y = ((i >> 2) / w) | 0; P.forEach((q, j) => { if (q.b && x >= q.b[0] && x < q.b[2] && y >= q.b[1] && y < q.b[3]) mask |= 1 << j; }); }
+    const key = ((p[i] << 16) | (p[i + 1] << 8) | p[i + 2]) * 64 + mask; let o = memo.get(key);
     if (o === undefined) { const c = rgbLab(p[i], p[i + 1], p[i + 2]); let best = null, bs = 1e9;
-      P.forEach(q => { const dc = Math.hypot(c[1] - q.r[1], c[2] - q.r[2]), dl = Math.abs(c[0] - q.r[0]); if (dc > 24 || dl > 55) return; const sc = dc + dl * .3; if (sc < bs) { bs = sc; best = q; } });
+      P.forEach((q, j) => { if (q.b && !(mask & 1 << j)) return; const dc = Math.hypot(c[1] - q.r[1], c[2] - q.r[2]), dl = Math.abs(c[0] - q.r[0]); if (dc > q.tc || dl > q.tl) return; const sc = dc + dl * .3 - (q.b ? .01 : 0); if (sc < bs) { bs = sc; best = q; } });
       o = best && best.t ? labRgb(c[0] + best.t[0] - best.r[0], best.t[1] + (c[1] - best.r[1]) * .8, best.t[2] + (c[2] - best.r[2]) * .8) : null; memo.set(key, o); }
     if (o) { p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; } } }
 const RAMPS = {};

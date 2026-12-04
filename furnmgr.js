@@ -85,13 +85,17 @@ const ovDimDir = d => d >= 8 ? 0 : d;   // 따로 그린 모습은 앞모습 크
 /* 액자 가구: PL 그림이 들어가는 자리 (drawHi 좌표) */
 const PIC_RECT = { painting: [20, 21, 88, 52], gallery: [73, 62, 35, 36], portrait: [9, 14, 47, 82], easel: [12, 23, 40, 44] };
 /* 새로 그린 그림의 부위별 기준색 — 기본색 명암 6단계가 없는 그림은 이 색과 비슷한 곳을 찾아 명암은 두고 색만 바꿈 */
+/* 같은 색인데 자리로 나뉘는 부위 (방향별 [x0,y0,x1,y1] 비율) */
+/* 비슷한 색이 섞이는 부위는 허용 범위를 좁힘 [색 차이, 밝기 차이] */
+const ART_TOL = { portrait: { a: [16, 30] }, pdoll: { b: [10, 30] } };
+const ART_BOX = { portrait: { a: { 0: [.14, .125, .875, .857] } }, bed: { c: { 0: [0, 0, 1, .4], 1: [0, 0, .36, 1], 2: [0, .585, 1, 1] } } };
 const ART_REF = {
   archwin: { a: "#5b6981", b: "#644243" },
-  bed: { a: "#ede5db", b: "#6e5a5a" },
+  bed: { a: "#ede5db", b: "#6e5a5a", c: "#ede5db" },
   canopy: { a: "#e4b7b6", b: "#745b5a", c: "#ede4dd" },
   chest: { b: "#654848", c: "#daae63" },
   cork: { c: "#674e4b", a: "#9e1426" },
-  dresser: { b: "#745654", a: "#b3b7b3" },
+  dresser: { b: "#745654", a: "#b3b7b3", c: "#e2b582" },
   envy: { c: "#3f5e4a", a: "#b7bbab" },
   gallery: { a: "#f0dfc6", c: "#dead70" },
   garland: { c: "#fbd676" },
@@ -100,7 +104,7 @@ const ART_REF = {
   lust: { a: "#d28d87", b: "#563b3b", c: "#bd7a77" },
   mirror: { c: "#d2a86a", a: "#b7c0c8" },
   nstand: { b: "#725b5b", a: "#fde5c1" },
-  painting: { c: "#bb905e" },
+  painting: { c: "#bb905e", a: "#a28fa4" },
   portrait: { c: "#dfac63", a: "#d79285" },
   pride: { c: "#d9a654", a: "#f8ebd7" },
   roundwin: { b: "#d6a965" },
@@ -124,15 +128,15 @@ const ART_REF = {
   fireplace: { a: "#cab098", b: "#78665f" },
   gclock: { b: "#4f413c", c: "#c5854f" },
   globe: { a: "#617a76", c: "#c69868" },
-  gramophone: { c: "#dbaa6d" },
+  gramophone: { c: "#dbaa6d", b: "#995952" },
   harp: { c: "#ddae78", b: "#a8764c" },
   lamp: { a: "#d28e81", c: "#cea06d" },
   loveseat: { a: "#667f80", b: "#5d3d36" },
   ottoman: { a: "#dda399" },
   persian: { a: "#242633", c: "#852628" },
-  piano: { b: "#5a3735" },
+  piano: { b: "#5a3735", c: "#c5a78d" },
   roundrug: { a: "#7e7e60", c: "#e7d6b8" },
-  rtable: { a: "#f6edda", b: "#523e37" },
+  rtable: { a: "#f6edda", b: "#523e37", c: "#cd9955" },
   rug: { a: "#e8d3b4", c: "#985355" },
   runner: { a: "#2a3b3a", c: "#be9861" },
   shelf: { b: "#654c4c" },
@@ -140,7 +144,7 @@ const ART_REF = {
   stool: { a: "#dba84e", b: "#644d4d" },
   tallshelf: { b: "#6a4b49", c: "#aa7143" },
   teacart: { c: "#ce9a61", a: "#98abb0" },
-  teaset: { a: "#f6f0e5", b: "#614749" },
+  teaset: { a: "#f6f0e5", b: "#614749", c: "#53718b" },
   telescope: { c: "#cda66d", b: "#5c4342" },
   antlers: { b: "#70514f", a: "#dbc5aa" },
   apron: { a: "#7a949e", b: "#675c58", c: "#fbf3e5" },
@@ -151,17 +155,17 @@ const ART_REF = {
   byobu: { a: "#e5b468", b: "#3e2a2a" },
   cactus: { a: "#93956f", b: "#bd775e" },
   candle: { c: "#b87630" },
-  cat: { a: "#2c272e" },
+  cat: { a: "#2c272e", c: "#e3a629" },
   chandefloor: { c: "#e0a55e" },
   chandelier: { c: "#e3b174" },
-  clawtub: { a: "#d39990" },
+  clawtub: { a: "#d39990", c: "#a77854" },
   cushion: { a: "#6b6f55" },
   dollhouse: { a: "#d8a296", b: "#617a89" },
   fern: { a: "#757b40", b: "#be8554" },
   flowers: { a: "#d69798", b: "#6b767d", c: "#817953" },
   hangplant: { a: "#72724f", b: "#e6d4b8" },
   hatstand: { a: "#393c58", b: "#43403f" },
-  hibachi: { a: "#1f3964" },
+  hibachi: { a: "#1f3964", c: "#353642" },
   lectern: { a: "#842f3d", b: "#6d4f49", c: "#b37e4f" },
   mannequin: { a: "#2c3254", b: "#5d4443", c: "#d9c4af" },
   monstera: { a: "#45523b", b: "#565356" },
@@ -174,30 +178,31 @@ const ART_REF = {
   rosebush: { a: "#ab594e", c: "#5e6143", b: "#b26f59" },
   rosedome: { a: "#943439", b: "#6f524e" },
   safe: { a: "#4d5747", c: "#a97d44" },
-  sewing: { b: "#665156" },
-  sheep: { a: "#fceedf", b: "#604441" },
+  sewing: { b: "#665156", a: "#d43a4b" },
+  sheep: { a: "#fceedf", b: "#604441", c: "#bf885c" },
   teddy: { a: "#c88465", c: "#8f4247" },
   trunk: { a: "#8f4d33", c: "#cf9b4f" },
   typewriter: { a: "#262124", b: "#665355", c: "#deb176" },
   wform: { a: "#f2e1c7", b: "#674542" },
   wrack: { b: "#453232", a: "#bf827c" },
 };
-function ovRecolored(k, url, col) {
+function ovRecolored(k, url, col, pk) {
   const im = cfImg(url); if (!im) return null; const defNow = defCol(k), defs = Object.assign({}, defNow, FURN_DEF0[k] || {}), cur = Object.assign({}, defNow, col || {}), map = {};
   Object.keys(defs).forEach(s => { if (!cur[s] || cur[s].toLowerCase() === defs[s].toLowerCase() || cur[s].toLowerCase() === (defNow[s] || '').toLowerCase()) return; const Bm = ramp(cur[s]); [defs[s], defNow[s]].filter(Boolean).forEach(dh => { const A = ramp(dh); ['L', 'l', 't', 'f', 'd', 'o'].forEach(q => { const a = A[q].toLowerCase(); if (!(a in map)) map[a] = Bm[q]; }); }); });
   if (!Object.keys(map).length) return im;
-  const key = url.length + ':' + url.slice(-40) + JSON.stringify(map); if (OVC[key]) return OVC[key];
+  const key = url.length + ':' + url.slice(-40) + JSON.stringify(map) + JSON.stringify(col || {}) + (pk || 0); if (OVC[key]) return OVC[key];
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
   const hx = (r, gg, b) => '#' + [r, gg, b].map(v => v.toString(16).padStart(2, '0')).join('');
-  let hit = 0; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const m = map[hx(p[i], p[i + 1], p[i + 2])]; if (m) { const v = deHex(m); p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; hit++; } }
-  if (!hit && ART_REF[k]) {   // 기본색 명암이 하나도 없음 → 기준색으로 찾아서 바꿈
-    const R = ART_REF[k], parts = Object.keys(R).map(s => ({ ref: R[s], to: cur[s] && cur[s].toLowerCase() !== (defNow[s] || '').toLowerCase() && cur[s].toLowerCase() !== (defs[s] || '').toLowerCase() ? cur[s] : null }));
-    if (parts.some(q => q.to)) hueRecolorData(p, parts);
+  const p0 = ART_REF[k] ? p.slice() : null; let hit = 0, op = 0; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; op++; const m = map[hx(p[i], p[i + 1], p[i + 2])]; if (m) { const v = deHex(m); p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; hit++; } }
+  if (p0 && hit < op * .15) {   // 기본색 명암이 (거의) 없음 → 우연히 같은 색 몇 점은 되돌리고 기준색으로 찾아서 바꿈
+    p.set(p0);   // 기본색 명암이 하나도 없음 → 기준색으로 찾아서 바꿈
+    const R = ART_REF[k], B = (ART_BOX[k] || {}), dd = ovDimDir(pk || 0), parts = Object.keys(R).map(s => { const bx = (B[s] || {})[dd]; return { tol: (ART_TOL[k] || {})[s], ref: R[s], to: cur[s] && cur[s].toLowerCase() !== (defNow[s] || '').toLowerCase() && cur[s].toLowerCase() !== (defs[s] || '').toLowerCase() ? cur[s] : null, box: bx && bx.map((v, j) => Math.round(v * (j % 2 ? c.height : c.width))) }; });
+    if (parts.some(q => q.to)) hueRecolorData(p, parts, c.width);
   }
   g.putImageData(d, 0, 0); return OVC[key] = c;
 }
 function ovDraw(g, k, pk1, x, y, col, dir, t, noAnim) {
-  const o = FOV[k], pk = pk1 - 1, im = ovRecolored(k, o.pics[pk], col); if (!im) return; const dm = dimsOf(k, dir);
+  const o = FOV[k], pk = pk1 - 1, im = ovRecolored(k, o.pics[pk], col, pk); if (!im) return; const dm = dimsOf(k, dir);
   stripDraw(g, im, (o.picN || {})[pk], (o.picMs || {})[pk], x, y, dm.w * T, dm.h, dir === 3, (o.picFms || {})[pk]);
   if (o.anim !== false && !noAnim) ovMotion(g, k, x, y, col, dir, t);
 }
