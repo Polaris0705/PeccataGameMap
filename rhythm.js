@@ -114,10 +114,11 @@ async function silverStart() {
    <div id="rgOver" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:6px 6px 0 0"><button class="primary" id="rgGo" style="padding:14px 22px;font-size:1.15rem" disabled>${song ? '영상 불러오는 중…' : '▶ 시작'}</button></div></div>
    <div class="row" style="max-width:360px;margin:0 auto;gap:4px;flex-wrap:nowrap;touch-action:none">${LANE_IC.slice(0, N).map((e, i) => `<button class="rgbtn" data-l="${i}" style="flex:1;min-width:0;padding:0;height:74px;font-size:${N > 3 ? 1.4 : 1.8}rem;border-radius:0 0 ${i === 0 ? '0 10px' : i === N - 1 ? '10px 0' : '0 0'};touch-action:none">${e}<div style="font-size:.6rem;opacity:.6">${esc(keyName(rKeys()[i]))}</div></button>`).join('')}</div>
    <p class="muted" style="text-align:center;font-size:.75rem;margin:4px 0">PC: ${rKeys().map(keyName).join(' · ')} 키</p>`;
-  const cv = $('#gcv'), cw = cv.clientWidth || 300, S = Math.max(2, 2 * Math.round(cw / W * (window.devicePixelRatio || 1) / 2));   // 짝수배 → 반 칸 도트
+  const cv = $('#gcv'), cw = cv.clientWidth || 300, S = Math.max(4, 4 * Math.round(cw / W * (window.devicePixelRatio || 1) / 4));   // 4의 배수 → 반 칸 도트 · 접시는 반의 반 칸
   cv.width = W * S; cv.height = H * S; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const hs = S / 2, q = v => Math.round(v * 2) * hs;
   const px = (x, y, w, h, c) => { g.fillStyle = c; const X = q(x), Y = q(y); g.fillRect(X, Y, Math.max(hs, q(x + w) - X), Math.max(hs, q(y + h) - Y)); };
+  const qs = S / 4, q4 = v => Math.round(v * 4) * qs, px4 = (x, y, w, h, c) => { g.fillStyle = c; const X = q4(x), Y = q4(y); g.fillRect(X, Y, Math.max(qs, q4(x + w) - X), Math.max(qs, q4(y + h) - Y)); };
   const txt = (s, x, y, c, sz) => { g.font = `700 ${Math.round(sz * S)}px Galmuri11, monospace`; g.textAlign = 'center'; g.fillStyle = '#140c06'; g.fillText(s, (x + .6) * S, (y + .6) * S); g.fillStyle = c; g.fillText(s, x * S, y * S); };
   const t0 = song ? +song.start || 0 : 0, t1 = song ? t0 + (+song.len || 60) : 40;
   const R = RG = { song, diff, notes: rChart(song, diff, t0, t1, N), score: 0, combo: 0, best: 0, per: 0, good: 0, miss: 0, fx: [], bub: [], flash: Array(N).fill(0), judge: null, over: false, started: false, pl: null, clk: null, tick: -1 };
@@ -168,7 +169,7 @@ async function silverStart() {
     LX.forEach(x => { const hw = LW / 2 - 4; px(x - hw, HIT - 6, hw * 2, 12, 'rgba(255,224,138,.16)'); px(x - hw, HIT - 6, hw * 2, .5, '#ffe08a'); px(x - hw, HIT + 5.5, hw * 2, .5, '#ffe08a'); px(x - hw, HIT - 6, .5, 12, 'rgba(255,224,138,.5)'); px(x + hw - .5, HIT - 6, .5, 12, 'rgba(255,224,138,.5)'); });
     R.notes.forEach(n => { if (n.done) return; const y = HIT - (n.t - now) / D.fall * (HIT - TOP); if (y < TOP - 10 || y > H + 10) return; const x = LX[n.l], near = Math.abs(n.t - now) <= D.good;
       const h = NW / 2; if (near) px(x - h - 2, y - 8, NW + 4, 16, 'rgba(255,240,180,.5)');
-      rStain(px, x, y, NW, near, n.t); });
+      rDish(px4, x, y, NW, near, n.t); });
     rFoam(g, S, W, H, HIT, now, dt, R, LX);
     R.fx.forEach(f => { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 80 * dt; f.t -= dt; px(f.x, f.y, 1, 1, '#fff6c0'); px(f.x + .25, f.y + .25, .5, .5, '#ffffff'); }); R.fx = R.fx.filter(f => f.t > 0);
     if (R.judge) { R.judge.t += dt; const a = R.judge.t; if (a < .55) txt(R.judge.s, 60, HIT - 22 - a * 14, R.judge.c, R.judge.s.length > 6 ? 9 : 10); else R.judge = null; }
@@ -180,18 +181,31 @@ async function silverStart() {
   const G = lockGame(() => { cancelAnimationFrame(raf); document.removeEventListener('keydown', kd); if (R.pl) { try { R.pl.destroy(); } catch (e) {} } });
   raf = requestAnimationFrame(loop); setTimeout(() => { const p = b.closest('.panel'); if (p) p.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 50);
 }
-/* 얼룩 (반 칸 도트): 둥근 덩어리 + 가장자리 번짐 + 물기 반짝임 */
-function rStain(px, x, y, NW, near, seed) {
-  const h = NW / 2, k = Math.floor(seed * 7) % 3, D = '#3a3a32', M = near ? '#8a8a66' : '#5e5e4e', L = near ? '#b4b48a' : '#7c7c66';
-  const RY = 6.5, row = (dy, r) => Math.round(2 * r * Math.sqrt(Math.max(0, 1 - (dy * dy) / (RY * RY))) + (Math.sin(dy * 1.7 + k * 2) > .6 ? 1 : 0)) / 2;
-  for (let dy = -RY; dy < RY; dy += .5) { const w = row(dy + .25, h + .5); if (w > 0) px(x - w, y + dy, w * 2, .5, D); }
-  for (let dy = -RY + 1; dy < RY - 1; dy += .5) { const w = row(dy + .25, h - .5) - .5; if (w > 0) px(x - w, y + dy, w * 2, .5, M); }
-  px(x - h * .55, y - 3.5, h * .5, .5, L); px(x - h * .65, y - 3, h * .45, .5, L); px(x - h * .7, y - 2.5, .5, 1.5, L);
-  px(x + h * .25, y + 1.5, 1, .5, 'rgba(0,0,0,.25)'); px(x - h * .2, y + 2.5, 1.5, .5, 'rgba(0,0,0,.2)');
-  px(x - h * .3, y - 2.5, .5, .5, '#e8e8d0');
-  if (k === 0) { px(x + h + .5, y - 2, 1, 1, D); px(x + h + 1, y + 2.5, .5, .5, D); }
-  else if (k === 1) { px(x - h - 1.5, y + 1, 1, 1, D); px(x - h - 1, y - 3, .5, .5, D); }
-  else { px(x - 1, y + 7, 1.5, 1, D); px(x + h * .6, y - 6.5, 1, .5, D); }
+/* 더러운 은식기 (반의 반 칸 도트): 접시·그릇·찻잔·포크·숟가락·나이프·타원 접시·잔 + 얼룩 2~4개 */
+const R_DIRT = [['#7a2a1e', '#b8402c', '#e07a52'], ['#3e2414', '#6e4424', '#a07040'], ['#4a5a26', '#6e8638', '#a4b860'], ['#8a6a14', '#d0a030', '#f0d070'], ['#5a2440', '#8a3a5e', '#c06a8a'], ['#2e2a26', '#4e4842', '#7a726a']];
+function rDish(px, x, y, NW, near, seed) {
+  let st = (Math.floor(seed * 1000) * 2654435761) >>> 0; const rnd = () => { st = (st * 1664525 + 1013904223) >>> 0; return st / 4294967296; };
+  const k = Math.floor(rnd() * 8), h = NW / 2, O = '#2c2e36', D = near ? '#8a909e' : '#6e7480', M = near ? '#d4d8e2' : '#b4b9c4', L = near ? '#f4f6fb' : '#dfe3ea', HL = '#ffffff';
+  const ell = (cx, cy, rx, ry, c) => { for (let dy = -ry; dy < ry; dy += .25) { const t = (dy + .125) / ry, w = rx * Math.sqrt(Math.max(0, 1 - t * t)); if (w > .1) px(cx - w, cy + dy, w * 2, .25, c); } };
+  const ring = (cx, cy, rx, ry, c, c2) => { ell(cx, cy, rx, ry, c); ell(cx, cy, rx - .5, ry - .5, c2); };
+  const spots = [];   // 얼룩 자리 [x, y, 크기]
+  if (k === 0) { ring(x, y, h, h * .82, O, D); ell(x, y - .25, h - .75, h * .82 - .75, M); ell(x, y, h * .6, h * .5, D); ell(x, y + .25, h * .6 - .5, h * .5 - .5, M); px(x - h * .6, y - h * .5, h * .5, .25, L); px(x - h * .7, y - h * .35, .5, 1, L); px(x + h * .45, y - h * .55, .25, .25, HL); for (let i = 0; i < 3; i++) spots.push([x + (rnd() - .5) * h * 1.1, y + (rnd() - .5) * h * .8, 1 + rnd() * 1.4]); }
+  else if (k === 1) { ell(x, y + 1, h, 4.5, O); ell(x, y + 1, h - .5, 4, D); px(x - h + .5, y - 1, h * 2 - 1, 2, D); ell(x, y + .5, h - .75, 3.5, M); ell(x, y - 2, h, 2, O); ell(x, y - 2, h - .5, 1.5, L); ell(x, y - 1.75, h - 1.75, 1, '#5a4a3e'); px(x - 1.5, y + 5.5, 3, .75, O); px(x - h * .5, y, .5, 2.5, L); spots.push([x + (rnd() - .5) * h, y - 1.75, 1.2], [x + (rnd() - .5) * h * 1.2, y + 1.5, 1.2]); }
+  else if (k === 2) { ell(x, y + 5, h, 1.75, O); ell(x, y + 5, h - .5, 1.25, M); ell(x - .5, y + .5, h * .62, 4.5, O); ell(x - .5, y + .5, h * .62 - .5, 4, M); px(x - .5 - h * .62 + .5, y - 3, h * 1.24 - 1, 1, L); ell(x - .5, y - 3.25, h * .62, 1, O); ell(x - .5, y - 3.25, h * .62 - .5, .5, '#4a2e1e'); ring(x + h * .62 + .25, y, 1.75, 2, O, M); ell(x + h * .62 + .25, y, .75, 1, '#1a1010'); px(x - h * .4, y - 1.5, .5, 3, L); spots.push([x - .5 + (rnd() - .5) * h * .8, y + 1 + rnd() * 2, 1.1], [x + (rnd() - .5) * h, y + 5, .9]); }
+  else if (k === 3 || k === 4 || k === 5) { const ty = y - 6.5;
+    if (k === 3) { for (let i = 0; i < 4; i++) px(x - 2 + i * 1.25, ty, .75, 4.5, O), px(x - 1.75 + i * 1.25, ty + .25, .25, 4, L); ell(x, ty + 5, 2.6, 1.25, O); ell(x, ty + 5, 2.1, .75, M); spots.push([x + (rnd() - .5) * 3, ty + 2 + rnd() * 2, .9]); }
+    else if (k === 4) { ell(x, ty + 3, 2.75, 3.5, O); ell(x, ty + 3, 2.25, 3, M); ell(x - .5, ty + 2.5, 1, 1.5, L); px(x - .75, ty + 1.75, .25, .5, HL); spots.push([x + (rnd() - .5) * 2, ty + 3 + (rnd() - .5) * 2, 1.2]); }
+    else { for (let dy = 0; dy < 7; dy += .25) { const w = dy < 1.5 ? 1 + dy : 2.5; px(x - 1.25, ty + dy, w + .5, .25, O); if (dy > .25) px(x - .75, ty + dy, w - .5, .25, M); } px(x - .75, ty + .75, .5, 6, L); px(x + .75, ty + 1.5, .25, 5.5, D); spots.push([x + .25, ty + 2.5 + rnd() * 3, .9]); }
+    px(x - 1, ty + (k === 5 ? 7 : 6), 2, 7.5 - (k === 5 ? 1 : 0), O); px(x - .5, ty + (k === 5 ? 7.25 : 6.25), 1, 7 - (k === 5 ? 1 : 0), M); px(x - .5, ty + 7, .25, 5, L); ell(x, y + 6, 1.25, .75, O); ell(x, y + 6, .75, .25, D); }
+  else if (k === 6) { ring(x, y, h + 1, h * .6, O, D); ell(x, y - .25, h + .25, h * .6 - .75, M); ell(x, y, h * .7, h * .35, D); ell(x, y + .25, h * .7 - .5, h * .35 - .5, M); px(x - h * .7, y - h * .4, h * .6, .25, L); for (let i = 0; i < 3; i++) spots.push([x + (rnd() - .5) * h * 1.4, y + (rnd() - .5) * h * .5, 1 + rnd()]); }
+  else { ell(x, y - 2.5, h * .6, 3.5, O); ell(x, y - 2.5, h * .6 - .5, 3, M); ell(x, y - 5.25, h * .6, 1, O); ell(x, y - 5.25, h * .6 - .5, .5, '#5a1a2a'); px(x - .5, y + 1, 1, 4, O); px(x - .25, y + 1, .5, 4, M); ell(x, y + 5.5, h * .45, 1, O); ell(x, y + 5.5, h * .45 - .5, .5, M); px(x - h * .35, y - 4, .5, 2.5, L); spots.push([x + (rnd() - .5) * h * .6, y - 2 + rnd() * 2, 1.1]); }
+  if (rnd() < .5) spots.push([x + (rnd() - .5) * h, y + (rnd() - .5) * 6, .6]);
+  spots.forEach(([sx, sy, r]) => { const c = R_DIRT[Math.floor(rnd() * R_DIRT.length)], n = 2 + Math.floor(rnd() * 3), bl = [];   // 얼룩: 작은 덩어리 여러 개가 뭉친 번짐 + 튄 점 + 흘린 자국
+    for (let i = 0; i < n; i++) bl.push([sx + (rnd() - .5) * r * 1.4, sy + (rnd() - .5) * r * .9, r * (.35 + rnd() * .35), r * (.25 + rnd() * .25)]);
+    bl.forEach(([bx, by, rx, ry]) => ell(bx, by + .125, rx + .25, ry + .25, c[0])); bl.forEach(([bx, by, rx, ry]) => ell(bx, by, rx, ry, c[1]));
+    bl.forEach(([bx, by, rx, ry]) => { if (rx > .5 && rnd() < .7) px(bx - rx * .4, by - ry * .4, Math.max(.25, rx * .5), .25, c[2]); });
+    for (let i = 0, m = Math.floor(rnd() * 3); i < m; i++) px(sx + (rnd() - .5) * r * 2.6, sy + (rnd() - .5) * r * 1.8, .25 + (rnd() < .4 ? .25 : 0), .25, c[0]);
+    if (rnd() < .35) { const dx = rnd() < .5 ? -1 : 1; for (let j = 0; j < 4; j++) px(sx + dx * (r * .6 + j * .5), sy + r * .2 + j * .25, .5, .25, j < 2 ? c[1] : c[0]); } });
 }
 function silverQuit() { stopGame(); RG = null; render(); }
 function rEnd(total) {
