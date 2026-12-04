@@ -71,6 +71,16 @@ let ORIG_DS = null;
    furnOv/{가구} : { pics:{0:앞,1:옆(왼쪽),2:뒤}, at }   안 그린 방향은 원래 그림
    PL이 바꾼 색은 유지: 원래 기본색의 명암 6단계와 똑같은 도트를 고른 색의 명암으로 바꿈 */
 let FOV = {};
+/* 기본 그림: img/furn/{가구}_{방향}.png (방향마다 장면 수). 바꾼 그림(furnOv)이 없는 방향은 이 그림, 이 그림도 없으면 예전 코드 그림 */
+const BASE_ART = { antlers: { 0: 1 }, apron: { 0: 1 }, archwin: { 0: 4, 9: 1 }, armchair: { 0: 1, 1: 1, 2: 1 }, bed: { 0: 1, 1: 1, 2: 1 }, bigplant: { 0: 4 }, birdcage: { 0: 4 }, books: { 0: 4 }, bunny: { 0: 4 }, byobu: { 0: 1 }, cabinet: { 0: 1 }, cactus: { 0: 1 }, candle: { 0: 4 }, canopy: { 0: 1, 9: 1 }, cat: { 0: 4 }, chair: { 0: 1, 1: 1, 2: 1 }, chandefloor: { 0: 4 }, chandelier: { 0: 4 }, chest: { 0: 1, 1: 1, 2: 1 }, clawtub: { 0: 4 }, cork: { 0: 1 }, ctable: { 0: 4 }, cushion: { 0: 1 }, desk: { 0: 1, 1: 1, 2: 1 }, dollhouse: { 0: 4 }, dresser: { 0: 1, 1: 1, 2: 1 }, dtable: { 0: 4 }, easel: { 0: 1 }, envy: { 0: 4 }, fern: { 0: 1 }, fireplace: { 0: 4 }, flowers: { 0: 1 }, gallery: { 0: 1 }, garland: { 0: 4 }, gclock: { 0: 4 }, globe: { 0: 4 }, gluttony: { 0: 4 }, gramophone: { 0: 4 }, greed: { 0: 4 }, hangplant: { 0: 4 }, harp: { 0: 1 }, hatstand: { 0: 1 }, hibachi: { 0: 4 }, lamp: { 0: 1 }, lectern: { 0: 1 }, loveseat: { 0: 1, 1: 1, 2: 1 }, lust: { 0: 1, 8: 1 }, mannequin: { 0: 1 }, mirror: { 0: 1 }, monstera: { 0: 1 }, nstand: { 0: 1 }, ottoman: { 0: 1 }, owl: { 0: 4 }, padlock: { 0: 4 }, painting: { 0: 4 }, pdoll: { 0: 4 }, persian: { 0: 1, 1: 1, 2: 1 }, piano: { 0: 1, 1: 1, 2: 1 }, plant: { 0: 4 }, portrait: { 0: 1 }, pride: { 0: 4 }, raven: { 0: 4 }, rockhorse: { 0: 4 }, rosebush: { 0: 1 }, rosedome: { 0: 4 }, roundrug: { 0: 1 }, roundwin: { 0: 4 }, rtable: { 0: 4 }, rug: { 0: 1, 1: 1, 2: 1 }, runner: { 0: 1, 1: 1, 2: 1 }, safe: { 0: 1 }, sbed: { 0: 1 }, sconce: { 0: 4 }, sewing: { 0: 4 }, sheep: { 0: 4 }, shelf: { 0: 1, 1: 1, 2: 1 }, sloth: { 0: 4 }, sofa: { 0: 1, 1: 1, 2: 1 }, stained: { 0: 1 }, stool: { 0: 1 }, tallshelf: { 0: 4 }, tallwin: { 0: 4, 9: 1 }, teacart: { 0: 4 }, teaset: { 0: 4 }, teddy: { 0: 4 }, telescope: { 0: 1 }, trunk: { 0: 1 }, typewriter: { 0: 1 }, wallshelf: { 0: 4 }, wardrobe: { 0: 1, 1: 1, 2: 1 }, wclock: { 0: 1 }, wform: { 0: 1 }, window: { 0: 4, 9: 1 }, wrack: { 0: 1 }, wrath: { 0: 4 } };
+const baseUrl = (k, d) => BASE_ART[k] && BASE_ART[k][d] ? `img/furn/${k}_${d}.png` : null;
+function baseOv(k, doc) { const b = BASE_ART[k]; if (!b) return doc;
+  const o = { pics: {}, picN: {}, picMs: {}, picFms: {} }; Object.keys(b).forEach(d => { o.pics[d] = baseUrl(k, d); o.picN[d] = b[d]; o.picMs[d] = 260; });
+  if (!doc) return o; const m = Object.assign({}, doc); ['pics', 'picN', 'picMs', 'picFms'].forEach(f => m[f] = Object.assign({}, o[f], doc[f] || {}));
+  Object.keys(doc.pics || {}).forEach(d => { if (!(doc.picN || {})[d]) m.picN[d] = 1; if (!(doc.picMs || {})[d]) delete m.picMs[d]; if (!(doc.picFms || {})[d]) delete m.picFms[d]; }); return m; }
+const isBasePic = (k, d, url) => !!url && url === baseUrl(k, d);
+function fovReset(docs) { FOV = {}; Object.keys(BASE_ART).forEach(k => FOV[k] = baseOv(k, null)); (docs || []).forEach(d => FOV[d.id] = baseOv(d.id, d)); }
+fovReset();
 /* 기본색을 바꾼 가구의 예전 기본색: KP가 덮어 그린 그림은 예전 색으로 그려졌으니, PL이 고른 색으로 바꿀 때 이 색을 기준으로 찾음 */
 const FURN_DEF0 = { bed: { a: '#a8344a', b: '#8a5530', c: '#f1e6cc' }, canopy: { a: '#6a2a5a', b: '#5a3a24', c: '#f1e6cc' }, sbed: { a: '#3a5a8a', b: '#c4864e', c: '#f1e6cc' },
   desk: { b: '#93592f', c: '#e0b050', a: '#3a5a8a' }, chair: { b: '#8a5530', a: '#a8344a' }, shelf: { b: '#93592f' }, lamp: { a: '#f1e6cc', c: '#4a4a54' }, nstand: { b: '#8a5530', a: '#f1e6cc' } };
@@ -297,7 +307,7 @@ const fDirOf = (k, d) => { const f = FURN[k]; return f && !f.wall && f.dirs ? d 
 function fPresetList(self) { return [['원본 데이터', fBuiltins().map(([k, f]) => ['o|' + k, f.name + (k === self ? ' (이 가구 원본)' : '')])],
   ['바꾼 그림', fBuiltins().filter(([k]) => FOV[k] && FOV[k].pics).map(([k, f]) => ['e|' + k, f.name])], ['만든 가구', CFURN.filter(x => !x.del).map(x => ['c|' + x.id, x.name])]].filter(g => g[1].length); }
 async function fPresetPic(pk, d, W) { const [src, id] = pk.split('|');
-  if (src === 'o') return { url: ovOrigPng(id, fDirOf(id, d)), n: 1 };
+  if (src === 'o') { const dd = fDirOf(id, d), bu = baseUrl(id, dd); return bu ? { url: bu, n: BASE_ART[id][dd], ms: 260 } : { url: ovOrigPng(id, dd), n: 1 }; }
   const o = src === 'e' ? FOV[id] : CFURN.find(x => x.id === id), dd = src === 'e' ? fDirOf(id, d) : d, pics = (o && o.pics) || {}, pk2 = pics[dd] ? dd : 0, u = pics[pk2]; if (!u) return null;
   const dm = src === 'e' ? dimsOf(id, dd) : null, w = dm ? dm.w * 64 * FZ : ((dd === 1 ? o.d : o.w) || 1) * 64 * FZ, n = (o.picN || {})[pk2] || 1; return { url: await fToFull(u, n, w), n, ms: (o.picMs || {})[pk2] }; }
 const fLayerSrc = W => ({ views: ['앞모습', '옆모습', '뒷모습'], list: fPresetList(null), get: (key, v) => fPresetPic(key, v, W) });
@@ -340,7 +350,7 @@ function ovEdit(k) {
 }
 async function ovDraw1(k, d) {
   const s = dimsOf(k, ovDimDir(d)), f = FURN[k], W = s.w * 64 * FZ, H = Math.round(s.h * 2 * FZ);
-  const orig = ovOrigPng(k, d), src = OVD.pics[d] ? await fToFull(OVD.pics[d], OVD.picN[d], W) : orig;
+  const bu = baseUrl(k, d), orig = bu && BASE_ART[k][d] === 1 ? bu : ovOrigPng(k, d), src = OVD.pics[d] ? await fToFull(OVD.pics[d], OVD.picN[d], W) : orig;
   dotEdit({ W, H, src, orig, key: 'ov_' + k + '_' + d, n: OVD.pics[d] ? OVD.picN[d] || 1 : 1, ms: OVD.picMs[d], fms: OVD.picFms[d], foot: f.wall ? 0 : (s.d * 32 + 8) * FZ, rs: .5 / FZ,
     presets: { list: fPresetList(k), get: pk => fPresetPic(pk, d, W) }, layerSrc: fLayerSrc(W), title: f.name + ' · ' + ovDirsAll(k).find(x => x[0] === d)[1],
     onSave: (url, m) => { if (url) { OVD.pics[d] = url; OVD.picN[d] = m.n; OVD.picMs[d] = m.ms; if (m.fms) OVD.picFms[d] = m.fms; else delete OVD.picFms[d]; } else { delete OVD.pics[d]; delete OVD.picN[d]; delete OVD.picMs[d]; delete OVD.picFms[d]; } ovEdit(k); }, onCancel: () => ovEdit(k) });
@@ -348,7 +358,7 @@ async function ovDraw1(k, d) {
 }
 function fSetBase(url, name) { const im = new Image(), o = DE && DE.o; im.onload = () => { if (DE && DE.o === o) { DE.base = { img: im, a: .3, on: true, name }; deUI(); deDraw(); } }; im.src = url; }   // 도트 편집기 밑그림 (켜기·투명도 따로)
 async function ovSave(k) {
-  const pics = OVD.pics; if (!Object.keys(pics).length) return ovReset(k, true);
+  const pics = {}; Object.keys(OVD.pics).forEach(d => { if (!isBasePic(k, d, OVD.pics[d])) pics[d] = OVD.pics[d]; }); if (!Object.keys(pics).length) return ovReset(k, true);   // 기본 그림 그대로인 방향은 저장 안 함
   if (JSON.stringify(pics).length > 900000) return toast('그림이 너무 큼');
   const picN = {}, picMs = {}, picFms = {}; Object.keys(pics).forEach(d => { picN[d] = OVD.picN[d] || 1; picMs[d] = OVD.picMs[d] || 220; if (OVD.picFms && OVD.picFms[d]) picFms[d] = OVD.picFms[d]; });
   try { await B.set('furnOv/' + k, { pics, picN, picMs, picFms, anim: OVD.anim !== false, animSet: 1, at: Date.now() }); OVD = null; closeModal(); toast('그림 변경 완료! 모든 방에 적용됨'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
@@ -363,7 +373,7 @@ function furnOnAuth(sub) {
   AUC_READY = false; AUCS = [];
   sub(B.onDoc('settings/furn', d => { furnCfgApply(d); softRender(); }));
   sub(B.onCol('furn', l => { CFURN = l; cfRegister(l); softRender(); }));
-  sub(B.onCol('furnOv', l => { FOV = {}; l.forEach(d => FOV[d.id] = d); cfRepaint(); softRender(); }));
+  sub(B.onCol('furnOv', l => { fovReset(l); cfRepaint(); softRender(); }));
   sub(B.onCol('auctions', l => { AUCS = l.sort((a, b) => (a.endAt || 0) - (b.endAt || 0)); AUC_READY = true; aucSync(); aucRefresh(); }));
 }
 setInterval(() => { if (AUC_READY) { aucSync(); if (document.getElementById('aucList')) aucRefresh(); } }, 10000);

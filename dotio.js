@@ -33,6 +33,7 @@ async function dioUnzip(buf) {
 const dioB64 = u => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
 const dioUrlBytes = url => { const b = atob(url.split(',')[1] || ''), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; };
 function dioDown(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+async function dioDataUrl(url) { try { const b = await (await fetch(url)).blob(); return await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.onerror = () => r(url); fr.readAsDataURL(b); }); } catch (e) { return url; } }
 const dioImg = url => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
 async function dioPx(url) { const im = await dioImg(url); if (!im) return null; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height); return { w: c.width, h: c.height, d: d.data }; }
 async function dioSame(a, b) { if (!a || !b) return false; if (a === b) return true; const [A, B2] = await Promise.all([dioPx(a), dioPx(b)]); if (!A || !B2 || A.w !== B2.w || A.h !== B2.h) return false;
@@ -44,7 +45,7 @@ function dioItems() {
   const L = [];
   if (DIO.furn) {
     fBuiltins().forEach(([k, f]) => ovDirsAll(k).forEach(([d]) => { const o = FOV[k] || {}, pic = (o.pics || {})[d];
-      L.push({ kind: 'furn', key: k, dir: d, name: f.name, url: pic || ovOrigPng(k, d), changed: !!pic, n: pic ? (o.picN || {})[d] || 1 : 1, ms: (o.picMs || {})[d] || 220, fms: (o.picFms || {})[d] || null }); }));
+      L.push({ kind: 'furn', key: k, dir: d, name: f.name, url: pic || ovOrigPng(k, d), changed: !!pic && !isBasePic(k, d, pic), n: pic ? (o.picN || {})[d] || 1 : 1, ms: (o.picMs || {})[d] || 220, fms: (o.picFms || {})[d] || null }); }));
     (CFURN || []).filter(c => !c.del && c.kind !== 'pl').forEach(c => Object.entries(c.pics || {}).forEach(([d, url]) => { if (url) L.push({ kind: 'cfurn', key: c.id, dir: +d, name: c.name || '직접 만든 가구', url, changed: true, n: (c.picN || {})[d] || 1, ms: (c.picMs || {})[d] || 220, fms: (c.picFms || {})[d] || null }); }));
   }
   if (DIO.tok && dioLabOk() && typeof AV_OV_GROUPS === 'function') {
@@ -59,6 +60,7 @@ const dioStamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0
 async function dioExport(kind) {
   if (DIO.busy) return; DIO.busy = true; toast('그림 모으는 중…');
   try { await new Promise(r => setTimeout(r, 30)); const items = dioItems(); if (!items.length) return toast('내보낼 그림 없음');
+    for (const it of items) if (it.url && !/^data:/.test(it.url)) it.url = await dioDataUrl(it.url);   // 기본 그림(파일)도 묶음에 넣을 수 있게
     const man = { app: 'peccata-dots', v: 1, at: Date.now(), items: items.map(it => ({ path: dioPath(it), kind: it.kind, key: it.key, dir: it.dir, name: it.name, n: it.n, ms: it.ms, fms: it.fms, changed: it.changed })) };
     if (kind === 'json') { man.items.forEach((m, i) => m.png = items[i].url); dioDown(new Blob([JSON.stringify(man)], { type: 'application/json' }), `저택도트_백업_${dioStamp()}.json`); }
     else { const files = items.map((it, i) => [man.items[i].path, dioUrlBytes(it.url)]); files.unshift(['manifest.json', new TextEncoder().encode(JSON.stringify(man, null, 1))]);
@@ -85,13 +87,14 @@ async function dioImport(file) {
     const plan = {}; let same = 0, back = 0, nw = 0, skip = 0;
     for (const it of items) {
       let cur, orig = null, W, H;
-      if (it.kind === 'furn') { if (!FURN[it.key] || FURN[it.key].custom || !ovDirsAll(it.key).some(([d]) => d === it.dir)) { skip++; continue; } const o = FOV[it.key] || {}; orig = ovOrigPng(it.key, it.dir); cur = (o.pics || {})[it.dir] || orig; const dm = dimsOf(it.key, ovDimDir(it.dir)); W = dm.w * 64 * FZ; H = Math.max(2, Math.round(dm.h * 2 * FZ)); }
+      if (it.kind === 'furn') { if (!FURN[it.key] || FURN[it.key].custom || !ovDirsAll(it.key).some(([d]) => d === it.dir)) { skip++; continue; } const o = FOV[it.key] || {}; orig = baseUrl(it.key, it.dir) || ovOrigPng(it.key, it.dir); cur = (o.pics || {})[it.dir] || orig; const dm = dimsOf(it.key, ovDimDir(it.dir)); W = dm.w * 64 * FZ; H = Math.max(2, Math.round(dm.h * 2 * FZ)); }
       else if (it.kind === 'cfurn') { const c = (CFURN || []).find(x => x.id === it.key && !x.del); if (!c) { skip++; continue; } cur = (c.pics || {})[it.dir]; W = (it.dir === 1 ? (c.d || c.w) : c.w) * 64 * FZ; H = Math.max(8, c.H || 96) * FZ; }
       else if (it.kind === 'tok') { if (typeof AVOV === 'undefined' || !AV_OV_GROUPS().flatMap(g => g[1]).some(x => x[0] === it.key) || it.dir > 2) { skip++; continue; } const o = AVOV[it.key] || {}; orig = avLayerPng(it.key, it.dir); cur = (o.pics || {})[it.dir] || orig; W = AVW; H = AVH; }
       else { skip++; continue; }
-      if (await dioSame(it.url, cur)) { same++; continue; }
-      const id = it.kind + '|' + it.key; plan[id] = plan[id] || { kind: it.kind, key: it.key, set: {}, del: [] };
-      if (orig && await dioSame(it.url, orig)) { plan[id].del.push(it.dir); back++; continue; }
+      const id = it.kind + '|' + it.key, toOrig = orig && cur !== orig && await dioSame(it.url, orig);   // 기본 그림과 같으면 바꾼 그림을 지워서 기본 그림으로
+      if (!toOrig && await dioSame(it.url, cur)) { same++; continue; }
+      plan[id] = plan[id] || { kind: it.kind, key: it.key, set: {}, del: [] };
+      if (toOrig || (orig && await dioSame(it.url, orig))) { plan[id].del.push(it.dir); back++; continue; }
       const im = await dioImg(it.url); let n = Math.max(1, it.n || 1); if (im && !it.n && im.height % H === 0) n = im.height / H;
       plan[id].set[it.dir] = { url: im && (im.width !== W || im.height !== H * n) ? await fFit(it.url, n, W, H) : it.url, n, ms: it.ms || 220, fms: it.fms || null }; nw++;
     }
@@ -102,6 +105,7 @@ async function dioImport(file) {
     for (const x of P) { try {
         if (x.kind === 'furn') { const o = FOV[x.key] || {}, pics = Object.assign({}, o.pics || {}), picN = Object.assign({}, o.picN || {}), picMs = Object.assign({}, o.picMs || {}), picFms = Object.assign({}, o.picFms || {});
           x.del.forEach(d => { delete pics[d]; delete picN[d]; delete picMs[d]; delete picFms[d]; }); Object.entries(x.set).forEach(([d, s]) => { pics[d] = s.url; picN[d] = s.n; picMs[d] = s.ms; if (s.fms) picFms[d] = s.fms; else delete picFms[d]; });
+          Object.keys(pics).forEach(d => { if (isBasePic(x.key, d, pics[d])) { delete pics[d]; delete picN[d]; delete picMs[d]; delete picFms[d]; } });   // 기본 그림 그대로인 방향은 저장 안 함
           if (!Object.keys(pics).length) await B.del('furnOv/' + x.key); else { if (JSON.stringify(pics).length > 900000) throw new Error('큼'); await B.set('furnOv/' + x.key, { pics, picN, picMs, picFms, anim: o.anim !== false, at: Date.now() }); } }
         else if (x.kind === 'cfurn') { const c = CFURN.find(v => v.id === x.key), pics = Object.assign({}, c.pics || {}), picN = Object.assign({}, c.picN || {}), picMs = Object.assign({}, c.picMs || {}), picFms = Object.assign({}, c.picFms || {});
           Object.entries(x.set).forEach(([d, s]) => { pics[d] = s.url; picN[d] = s.n; picMs[d] = s.ms; if (s.fms) picFms[d] = s.fms; else delete picFms[d]; });
