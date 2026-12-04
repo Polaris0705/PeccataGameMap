@@ -78,6 +78,9 @@ function baseOv(k, doc) { const b = BASE_ART[k]; if (!b) return doc;
   const o = { pics: {}, picN: {}, picMs: {}, picFms: {} }; Object.keys(b).forEach(d => { o.pics[d] = baseUrl(k, d); o.picN[d] = b[d]; o.picMs[d] = 260; });
   if (!doc) return o; const m = Object.assign({}, doc); ['pics', 'picN', 'picMs', 'picFms'].forEach(f => m[f] = Object.assign({}, o[f], doc[f] || {}));
   Object.keys(doc.pics || {}).forEach(d => { if (!(doc.picN || {})[d]) m.picN[d] = 1; if (!(doc.picMs || {})[d]) delete m.picMs[d]; if (!(doc.picFms || {})[d]) delete m.picFms[d]; }); return m; }
+async function baseFrame0(k, d, W, H) {   // 기본 그림 첫 장면 (도트 편집기 밑그림 · 원래대로)
+  const u = baseUrl(k, d), im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = u; }); if (!im) return ovOrigPng(k, d);
+  const n = BASE_ART[k][d] || 1, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, im.width, im.height / n, 0, 0, W, H); return c.toDataURL('image/png'); }
 const isBasePic = (k, d, url) => !!url && url === baseUrl(k, d);
 function fovReset(docs) { FOV = {}; Object.keys(BASE_ART).forEach(k => FOV[k] = baseOv(k, null)); (docs || []).forEach(d => FOV[d.id] = baseOv(d.id, d)); }
 fovReset();
@@ -350,7 +353,7 @@ function ovEdit(k) {
 }
 async function ovDraw1(k, d) {
   const s = dimsOf(k, ovDimDir(d)), f = FURN[k], W = s.w * 64 * FZ, H = Math.round(s.h * 2 * FZ);
-  const bu = baseUrl(k, d), orig = bu && BASE_ART[k][d] === 1 ? bu : ovOrigPng(k, d), src = OVD.pics[d] ? await fToFull(OVD.pics[d], OVD.picN[d], W) : orig;
+  const bu = baseUrl(k, d), orig = bu ? await baseFrame0(k, d, W, H) : ovOrigPng(k, d), src = OVD.pics[d] ? await fToFull(OVD.pics[d], OVD.picN[d], W) : orig;
   dotEdit({ W, H, src, orig, key: 'ov_' + k + '_' + d, n: OVD.pics[d] ? OVD.picN[d] || 1 : 1, ms: OVD.picMs[d], fms: OVD.picFms[d], foot: f.wall ? 0 : (s.d * 32 + 8) * FZ, rs: .5 / FZ,
     presets: { list: fPresetList(k), get: pk => fPresetPic(pk, d, W) }, layerSrc: fLayerSrc(W), title: f.name + ' · ' + ovDirsAll(k).find(x => x[0] === d)[1],
     onSave: (url, m) => { if (url) { OVD.pics[d] = url; OVD.picN[d] = m.n; OVD.picMs[d] = m.ms; if (m.fms) OVD.picFms[d] = m.fms; else delete OVD.picFms[d]; } else { delete OVD.pics[d]; delete OVD.picN[d]; delete OVD.picMs[d]; delete OVD.picFms[d]; } ovEdit(k); }, onCancel: () => ovEdit(k) });
