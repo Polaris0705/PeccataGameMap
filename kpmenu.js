@@ -22,7 +22,7 @@
   };
 
   const furn = VIEWS.kfurn, lab = VIEWS.kavatar;
-  const head = on => `<div class="toggles" style="margin-bottom:10px"><button class="${on === 'kfurn' ? 'on' : ''}" onclick="go('kfurn')">🪑 가구 관리</button><button class="${on === 'kavatar' ? 'on' : ''}" onclick="go('kavatar')">🎎 토큰 시험실</button></div>`;
+  const head = on => `<div class="toggles" style="margin-bottom:10px"><button class="${on === 'kfurn' ? 'on' : ''}" onclick="go('kfurn')">🪑 가구 관리</button><button class="${on === 'kavatar' ? 'on' : ''}" onclick="go('kavatar')">🎎 토큰 시험실</button><button onclick="dioOpen()" style="margin-left:auto">📦 내보내기 · 불러오기</button></div>`;
   if (furn) VIEWS.kfurn = () => IS_ADMIN ? head('kfurn') + furn() : furn();
   if (lab) VIEWS.kavatar = () => IS_ADMIN ? head('kavatar') + lab() : lab();
 })();

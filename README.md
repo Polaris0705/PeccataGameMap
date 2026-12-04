@@ -21,6 +21,7 @@ GitHub Pages(화면) + Firebase(로그인·데이터) + Railway(푸시 알림 �
 | `party.js` · `party2.js` · `draw.js` · `bots.js` | 파티 게임 (눈치게임 · 경매 · 라이어 · 인랑 · 그림 게임 · 봇) |
 | `social.js` · `titles.js` · `kpdata.js` | 일정·소식지·일기·선물 · 칭호 · 쪽지와 KP 데이터 관리 |
 | `board.js` | 🧵 추리 보드 (단서 카드 · 붉은 실 · 같이 쓰기) |
+| `dotio.js` | 가구 도트 한번에 내보내기 · 불러오기 (PNG zip · 백업 json) |
 | `icons.js` · `gifkit.js` | 도트 아이콘 · 움직이는 GIF 줄이기 |
 | `fonts/` | 갈무리11 글꼴 (SIL OFL). **폴더째로** 올려 주세요 |
 | `firestore.rules` | Firebase 보안 규칙 |
