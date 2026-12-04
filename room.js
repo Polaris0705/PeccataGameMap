@@ -37,12 +37,12 @@ function labRgb(L, a, b) { const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy
   return [g(X * 3.2406 - Y * 1.5372 - Z * .4986), g(-X * .9689 + Y * 1.8758 + Z * .0415), g(X * .0557 - Y * .204 + Z * 1.057)]; }
 const hexLab = h => { h = h.replace('#', ''); return rgbLab(parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)); };
 function hueRecolorData(p, parts, w) {   // parts: { ref, to, box?|inside? } · box [x0,y0,x1,y1](픽셀) 또는 inside(x,y) 안에서는 같은 기준색일 때 그 부위가 먼저
-  const P = parts.map(q => ({ r: hexLab(q.ref), t: q.to ? hexLab(q.to) : null, b: w && (q.inside || (q.box ? (x, y) => x >= q.box[0] && x < q.box[2] && y >= q.box[1] && y < q.box[3] : null)) || null, tc: (q.tol || [])[0] || 24, tl: (q.tol || [])[1] || 55 })), memo = new Map(), anyBox = P.some(q => q.b), who = w ? new Int8Array(p.length >> 2).fill(-1) : null;
+  const P = parts.map(q => ({ r: hexLab(q.ref), t: q.to ? hexLab(q.to) : null, b: w && (q.inside || (q.box ? (x, y) => x >= q.box[0] && x < q.box[2] && y >= q.box[1] && y < q.box[3] : null)) || null, pr: q.inside ? .02 : q.box ? .01 : 0, tc: (q.tol || [])[0] || 24, tl: (q.tol || [])[1] || 55 })), memo = new Map(), anyBox = P.some(q => q.b), who = w ? new Int8Array(p.length >> 2).fill(-1) : null;
   for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; let mask = 0;
     if (anyBox) { const x = (i >> 2) % w, y = ((i >> 2) / w) | 0; P.forEach((q, j) => { if (q.b && q.b(x, y)) mask |= 1 << j; }); }
     const key = ((p[i] << 16) | (p[i + 1] << 8) | p[i + 2]) * 64 + mask; let o = memo.get(key);
     if (o === undefined) { const c = rgbLab(p[i], p[i + 1], p[i + 2]); let best = null, bs = 1e9;
-      P.forEach((q, j) => { if (q.b && !(mask & 1 << j)) return; const dc = Math.hypot(c[1] - q.r[1], c[2] - q.r[2]), dl = Math.abs(c[0] - q.r[0]); if (dc > q.tc || dl > q.tl) return; const sc = dc + dl * .3 - (q.b ? .01 : 0); if (sc < bs) { bs = sc; best = q; } });
+      P.forEach((q, j) => { if (q.b && !(mask & 1 << j)) return; const dc = Math.hypot(c[1] - q.r[1], c[2] - q.r[2]), dl = Math.abs(c[0] - q.r[0]); if (dc > q.tc || dl > q.tl) return; const sc = dc + dl * .3 - q.pr; if (sc < bs) { bs = sc; best = q; } });
       if (best && best.t) { const dL = best.t[0] - best.r[0], below = best.r[0] - c[0], wgt = dL > 0 && below > 0 ? Math.max(0, 1 - below / 38) : 1;   // 밝게 바꿀 때 기준보다 많이 어두운 외곽선·그림자는 덜 밝힘
         const s = wgt < 1 ? .55 + .45 * wgt : 1; o = labRgb(c[0] + dL * wgt, best.t[1] * s + (c[1] - best.r[1]) * .8, best.t[2] * s + (c[2] - best.r[2]) * .8); } else o = null; memo.set(key, o && [o[0], o[1], o[2], P.indexOf(best)]); o = memo.get(key); }
     if (o) { p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; if (who) who[i >> 2] = o[3]; } }
