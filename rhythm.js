@@ -1,6 +1,6 @@
 /* =========================================================
    햄카타 — 은식기 닦기 (리듬)  ·  유튜브 노래 · 난이도 · 큰 버튼 · 판정 표시
-   노래 목록은 누구나 고르는 화면의 🎵 노래 관리에서 만듦 (KP는 🗂 데이터 관리에도 있음, settings/game.songs)
+   노래 목록은 누구나 고르는 화면의 🎵 노래 관리에서 만듦 (settings/game.songs)
    박자: BPM 자동 생성, 또는 KP가 들으면서 두드려 녹화한 채보
    채보 저장 형식: 숫자 배열 v = round(초×100)×4 + 줄(0~2)   (Firestore는 2중 배열을 못 담아서)
    ========================================================= */
@@ -401,4 +401,3 @@ function stRecSave() { if (!ST || !ST.rec.length) return toast('녹화한 박자
 function stRecClear() { const s = SONGS[ST.i]; delete s.notes; delete s.hd; songsSave(); const n = $('#stRecN'); if (n) n.textContent = '녹화 없음 (BPM으로 자동)'; }
 
 /* 데이터 관리 화면에 노래 칸 붙이기 */
-if (typeof VIEWS.kdata === 'function') { const _kd = VIEWS.kdata; VIEWS.kdata = () => _kd() + songsPanel(); }
