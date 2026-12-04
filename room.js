@@ -26,6 +26,23 @@ function hexHsl(h) { h = h.replace('#', ''); const r = parseInt(h.substr(0, 2), 
   const mx = Math.max(r, g, b), mn = Math.min(r, g, b); let H = 0, S = 0; const L = (mx + mn) / 2;
   if (mx !== mn) { const d = mx - mn; S = L > .5 ? d / (2 - mx - mn) : d / (mx + mn); H = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; H /= 6; } return [H, S, L]; }
 function hslHex(h, s, l) { const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); const v = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); return Math.round(v * 255).toString(16).padStart(2, '0'); }; return '#' + f(0) + f(8) + f(4); }
+/* ---------- 명암 유지 색 바꾸기 (그림 파일용) ----------
+   parts: [{ ref: 그림 속 기준색, to: 바꿀 색 | null }]  — 각 점을 가장 비슷한 기준색에 붙이고(색상·채도 위주),
+   to가 있으면 밝기 차이는 그대로 두고 색만 옮김. to가 없는 부위는 다른 부위가 잘못 바뀌지 않게 막는 역할 */
+function rgbLab(r, g, b) { const f = v => { v /= 255; return v > .04045 ? Math.pow((v + .055) / 1.055, 2.4) : v / 12.92; }, R = f(r), G = f(g), B = f(b);
+  const X = (R * .4124 + G * .3576 + B * .1805) / .95047, Y = R * .2126 + G * .7152 + B * .0722, Z = (R * .0193 + G * .1192 + B * .9505) / 1.08883, h = t => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116;
+  const fx = h(X), fy = h(Y), fz = h(Z); return [116 * fy - 16, 500 * (fx - fy), 200 * (fy - fz)]; }
+function labRgb(L, a, b) { const fy = (L + 16) / 116, fx = fy + a / 500, fz = fy - b / 200, h = t => t * t * t > .008856 ? t * t * t : (t - 16 / 116) / 7.787;
+  const X = h(fx) * .95047, Y = h(fy), Z = h(fz) * 1.08883, g = v => { v = v > .0031308 ? 1.055 * Math.pow(v, 1 / 2.4) - .055 : 12.92 * v; return Math.max(0, Math.min(255, Math.round(v * 255))); };
+  return [g(X * 3.2406 - Y * 1.5372 - Z * .4986), g(-X * .9689 + Y * 1.8758 + Z * .0415), g(X * .0557 - Y * .204 + Z * 1.057)]; }
+const hexLab = h => { h = h.replace('#', ''); return rgbLab(parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)); };
+function hueRecolorData(p, parts) {
+  const P = parts.map(q => ({ r: hexLab(q.ref), t: q.to ? hexLab(q.to) : null })), memo = new Map();
+  for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; const key = (p[i] << 16) | (p[i + 1] << 8) | p[i + 2]; let o = memo.get(key);
+    if (o === undefined) { const c = rgbLab(p[i], p[i + 1], p[i + 2]); let best = null, bs = 1e9;
+      P.forEach(q => { const dc = Math.hypot(c[1] - q.r[1], c[2] - q.r[2]), dl = Math.abs(c[0] - q.r[0]); if (dc > 24 || dl > 55) return; const sc = dc + dl * .3; if (sc < bs) { bs = sc; best = q; } });
+      o = best && best.t ? labRgb(c[0] + best.t[0] - best.r[0], best.t[1] + (c[1] - best.r[1]) * .8, best.t[2] + (c[2] - best.r[2]) * .8) : null; memo.set(key, o); }
+    if (o) { p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; } } }
 const RAMPS = {};
 function ramp(hex) {
   hex = (hex || '#888888').toLowerCase(); if (RAMPS[hex]) return RAMPS[hex];
@@ -1727,19 +1744,35 @@ const SHELFHI = {
 };
 
 const FCATS = [['bed', '침실'], ['living', '거실'], ['gothic', '앤틱'], ['plant', '식물'], ['small', '소품'], ['hobby', '취미·생활'], ['sin', '칠죄종'], ['window', '창문·커튼'], ['deco', '벽 장식']];
+/* 벽지·바닥 그림 타일 (roomtiles.png · 칸 128px = 방 64칸, 7칸 × 3줄: 벽지 12 → 바닥 9) — 못 불러오면 예전 무늬로 그림 */
+const RT_ORDER = ['plain', 'green', 'stripe', 'damask', 'panel', 'brick', 'night', 'floral', 'plaid', 'argyle', 'castle', 'gothic', 'plank', 'checker', 'carpet', 'stone', 'herring', 'parquet', 'marble', 'hex', 'darkwood'];
+let RT_IMG = null, RT_OK = false; const RT_C = {};
+function rtCell(kind, k, col) {
+  const i = RT_ORDER.indexOf(k); if (i < 0 || (kind === 'wall') !== (i < 12)) return null;
+  if (!RT_IMG) { RT_IMG = new Image(); RT_IMG.onload = () => { RT_OK = true; IMGV++; }; RT_IMG.onerror = () => { RT_IMG.err = 1; }; RT_IMG.src = 'roomtiles.png'; }
+  if (!RT_OK) return null; const T2 = kind === 'wall' ? WALLS : FLOORS, d = T2[k]; if (!d) return null;
+  const want = col && col.toLowerCase() !== d.col.toLowerCase() ? col.toLowerCase() : '', key = kind + k + want; if (RT_C[key]) return RT_C[key];
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.drawImage(RT_IMG, (i % 7) * 128, Math.floor(i / 7) * 128, 128, 128, 0, 0, 128, 128);
+  if (want) { const id = g.getImageData(0, 0, 128, 128); hueRecolorData(id.data, [{ ref: d.ref || d.col, to: want }]); g.putImageData(id, 0, 0); }
+  return RT_C[key] = c;
+}
+function rtFill(g, cell, X, Y, W, H) { g.save(); g.beginPath(); g.rect(X, Y, W, H); g.clip(); const sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  for (let y = Y; y < Y + H; y += 64) for (let x = X; x < X + W; x += 64) g.drawImage(cell, x, y, 64, 64); g.imageSmoothingEnabled = sm; g.restore(); }
 const WALLS = {
-  plain: { name: '기본 벽', cost: 0, col: '#b4b8c6' }, green: { name: '숲빛 얼룩', cost: 30, col: '#3e6e50' }, stripe: { name: '줄무늬', cost: 40, col: '#6a3440' },
-  damask: { name: '다마스크', cost: 70, col: '#2e4434' }, panel: { name: '나무 패널', cost: 60, col: '#7a6050' }, brick: { name: '벽돌', cost: 50, col: '#7a3a2a' },
-  night: { name: '별밤', cost: 90, col: '#1a1e3a' }, floral: { name: '꽃무늬', cost: 60, col: '#d8c8b0' }, plaid: { name: '격자 체크', cost: 55, col: '#3a5a8a' },
-  argyle: { name: '아가일', cost: 65, col: '#5a3a5a' }, castle: { name: '성벽 돌', cost: 70, col: '#7a7a84' }, gothic: { name: '고딕 아치', cost: 85, col: '#2a2234' },
+  plain: { name: '기본 벽', cost: 0, col: '#98a1b2' }, green: { name: '숲빛 얼룩', cost: 30, col: '#39543f' }, stripe: { name: '줄무늬', cost: 40, col: '#693a45' },
+  damask: { name: '다마스크', cost: 70, col: '#29392a' }, panel: { name: '나무 패널', cost: 60, col: '#816360' }, brick: { name: '벽돌', cost: 50, col: '#744741' },
+  night: { name: '별밤', cost: 90, col: '#1c203b' }, floral: { name: '꽃무늬', cost: 60, col: '#d9c6a7' }, plaid: { name: '격자 체크', cost: 55, col: '#3e5578' },
+  argyle: { name: '아가일', cost: 65, col: '#473043' }, castle: { name: '성벽 돌', cost: 70, col: '#76747e' }, gothic: { name: '고딕 아치', cost: 85, col: '#2a2136' },
 };
 const FLOORS = {
-  plank: { name: '나무 마루', cost: 0, col: '#c4864e' }, checker: { name: '체크 타일', cost: 50, col: '#2e2e34' }, carpet: { name: '카펫', cost: 60, col: '#7a2434' },
-  stone: { name: '돌바닥', cost: 40, col: '#7a7a80' }, herring: { name: '헤링본', cost: 80, col: '#a87040' }, parquet: { name: '쪽매 마루', cost: 70, col: '#9a6238' },
-  marble: { name: '대리석', cost: 100, col: '#e4e0d8' }, hex: { name: '육각 타일', cost: 60, col: '#4f8a7a' }, darkwood: { name: '어두운 마루', cost: 50, col: '#5a3a28' },
+  plank: { name: '나무 마루', cost: 0, col: '#b97a42' }, checker: { name: '체크 타일', cost: 50, col: '#2f2e34' }, carpet: { name: '카펫', cost: 60, col: '#6c1f2f' },
+  stone: { name: '돌바닥', cost: 40, col: '#78767c' }, herring: { name: '헤링본', cost: 80, col: '#a86a39' }, parquet: { name: '쪽매 마루', cost: 70, col: '#875a33' },
+  marble: { name: '대리석', cost: 100, col: '#e5ded4' }, hex: { name: '육각 타일', cost: 60, col: '#517c71' }, darkwood: { name: '어두운 마루', cost: 50, col: '#563522' },
 };
 function drawWall(g, k, t, col) {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, X = OX + RB.c0 * T, Y = OY, W = RB.cols * T, H = WALL_H;
+  const cell = rtCell('wall', k, col);
+  if (cell) { rtFill(g, cell, X, Y, W, H); R(X, Y, W, 6, 'rgba(0,0,0,.22)'); R(X, Y + H - 10, W, 10, '#6d595a'); R(X, Y + H - 10, W, 2, '#8a7476'); R(X, Y + H - 2, W, 2, '#4e3c3e'); return; }   // 그림 타일 + 걸레받이 (가구와 같은 모브 나무)
   const C = ramp(col || (WALLS[k] || WALLS.plain).col);
   R(X, Y, W, H, C.t);
   if (k === 'plain') for (let x = X; x < X + W; x += 24) { R(x, Y, 2, H, C.f); R(x + 2, Y, 1, H, C.l); }
@@ -1758,6 +1791,7 @@ function drawWall(g, k, t, col) {
 }
 function drawFloor(g, k, col) {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, X = OX + RB.c0 * T, Y = FY, W = RB.cols * T, H = RB.rows * T;
+  const cell = rtCell('floor', k, col); if (cell) { rtFill(g, cell, X, Y, W, H); return; }   // 그림 타일
   const C = floorCalm(ramp(col || (FLOORS[k] || FLOORS.plank).col));
   if (k === 'checker') { const L2 = ramp(hslHex(hexHsl(C.t)[0], .12, .86)); for (let y = 0; y < H; y += 24) for (let x = 0; x < W; x += 24) { const d = ((x + y) / 24) % 2; R(X + x, Y + y, 24, 24, d ? C.t : L2.t); R(X + x, Y + y, 24, 2, d ? C.l : L2.L); R(X + x, Y + y + 22, 24, 2, d ? C.f : L2.f); } }
   else if (k === 'carpet') { R(X, Y, W, H, C.t); for (let y = 8; y < H; y += 24) for (let x = (y % 48 > 24 ? 12 : 0); x < W; x += 24) { R(X + x + 4, Y + y, 4, 2, C.l); R(X + x + 2, Y + y + 2, 8, 2, C.l); R(X + x + 4, Y + y + 4, 4, 2, C.l); } R(X, Y + 4, W, 4, '#c9a96a'); R(X, Y + H - 8, W, 4, '#c9a96a'); for (let i = 0; i < 300; i++) R(X + hsh(i, 1) % W, Y + hsh(i, 2) % H, 1, 1, C.f); }

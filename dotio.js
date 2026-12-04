@@ -6,7 +6,7 @@
 ========================================================================== */
 const DIO = { furn: true, tok: true, busy: false };
 const dioLabOk = () => { try { return sessionStorage.getItem('peccata_avpw') === '1'; } catch (e) { return false; } };
-const dioDirN = ['앞', '옆', '뒤'];
+const dioDirN = ['앞', '옆', '뒤']; dioDirN[9] = '닫힘';   // 9 = 커튼 친 모습
 
 /* ---------- zip (저장 방식 쓰기 · 저장/압축 읽기) ---------- */
 const DIO_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
@@ -43,7 +43,7 @@ const dioSafe = s => String(s).replace(/[\\/:*?"<>|]/g, '_').slice(0, 40);
 function dioItems() {
   const L = [];
   if (DIO.furn) {
-    fBuiltins().forEach(([k, f]) => ovDirs(k).forEach(([d]) => { const o = FOV[k] || {}, pic = (o.pics || {})[d];
+    fBuiltins().forEach(([k, f]) => ovDirsAll(k).forEach(([d]) => { const o = FOV[k] || {}, pic = (o.pics || {})[d];
       L.push({ kind: 'furn', key: k, dir: d, name: f.name, url: pic || ovOrigPng(k, d), changed: !!pic, n: pic ? (o.picN || {})[d] || 1 : 1, ms: (o.picMs || {})[d] || 220, fms: (o.picFms || {})[d] || null }); }));
     (CFURN || []).filter(c => !c.del && c.kind !== 'pl').forEach(c => Object.entries(c.pics || {}).forEach(([d, url]) => { if (url) L.push({ kind: 'cfurn', key: c.id, dir: +d, name: c.name || '직접 만든 가구', url, changed: true, n: (c.picN || {})[d] || 1, ms: (c.picMs || {})[d] || 220, fms: (c.picFms || {})[d] || null }); }));
   }
@@ -62,7 +62,7 @@ async function dioExport(kind) {
     const man = { app: 'peccata-dots', v: 1, at: Date.now(), items: items.map(it => ({ path: dioPath(it), kind: it.kind, key: it.key, dir: it.dir, name: it.name, n: it.n, ms: it.ms, fms: it.fms, changed: it.changed })) };
     if (kind === 'json') { man.items.forEach((m, i) => m.png = items[i].url); dioDown(new Blob([JSON.stringify(man)], { type: 'application/json' }), `저택도트_백업_${dioStamp()}.json`); }
     else { const files = items.map((it, i) => [man.items[i].path, dioUrlBytes(it.url)]); files.unshift(['manifest.json', new TextEncoder().encode(JSON.stringify(man, null, 1))]);
-      files.push(['읽어주세요.txt', new TextEncoder().encode('가구 · 토큰 그림 묶음.\n파일 이름 끝 _0앞 _1옆(왼쪽 보기) _2뒤.\n움직이는 그림은 세로로 장면이 이어져 있음 (manifest.json의 n = 장수).\nPNG를 고친 뒤 같은 이름 그대로 zip으로 묶어 앱에서 불러오면 바뀐 그림만 적용됨.\n파일 이름을 바꾸거나 지우면 그 그림은 건너뜀.\n')]);
+      files.push(['읽어주세요.txt', new TextEncoder().encode('가구 · 토큰 그림 묶음.\n파일 이름 끝 _0앞 _1옆(왼쪽 보기) _2뒤 _9닫힘(커튼 친 모습).\n움직이는 그림은 세로로 장면이 이어져 있음 (manifest.json의 n = 장수).\nPNG를 고친 뒤 같은 이름 그대로 zip으로 묶어 앱에서 불러오면 바뀐 그림만 적용됨.\n파일 이름을 바꾸거나 지우면 그 그림은 건너뜀.\n')]);
       dioDown(dioZip(files), `저택도트_${dioStamp()}.zip`); }
     toast(`내보내기 완료 · 그림 ${items.length}장`);
   } catch (e) { toast('실패: ' + e.message); } finally { DIO.busy = false; }
@@ -85,7 +85,7 @@ async function dioImport(file) {
     const plan = {}; let same = 0, back = 0, nw = 0, skip = 0;
     for (const it of items) {
       let cur, orig = null, W, H;
-      if (it.kind === 'furn') { if (!FURN[it.key] || FURN[it.key].custom || !ovDirs(it.key).some(([d]) => d === it.dir)) { skip++; continue; } const o = FOV[it.key] || {}; orig = ovOrigPng(it.key, it.dir); cur = (o.pics || {})[it.dir] || orig; const dm = dimsOf(it.key, it.dir); W = dm.w * 64 * FZ; H = Math.max(2, Math.round(dm.h * 2 * FZ)); }
+      if (it.kind === 'furn') { if (!FURN[it.key] || FURN[it.key].custom || !ovDirsAll(it.key).some(([d]) => d === it.dir)) { skip++; continue; } const o = FOV[it.key] || {}; orig = ovOrigPng(it.key, it.dir); cur = (o.pics || {})[it.dir] || orig; const dm = dimsOf(it.key, it.dir === OV_SHUT ? 0 : it.dir); W = dm.w * 64 * FZ; H = Math.max(2, Math.round(dm.h * 2 * FZ)); }
       else if (it.kind === 'cfurn') { const c = (CFURN || []).find(x => x.id === it.key && !x.del); if (!c) { skip++; continue; } cur = (c.pics || {})[it.dir]; W = (it.dir === 1 ? (c.d || c.w) : c.w) * 64 * FZ; H = Math.max(8, c.H || 96) * FZ; }
       else if (it.kind === 'tok') { if (typeof AVOV === 'undefined' || !AV_OV_GROUPS().flatMap(g => g[1]).some(x => x[0] === it.key) || it.dir > 2) { skip++; continue; } const o = AVOV[it.key] || {}; orig = avLayerPng(it.key, it.dir); cur = (o.pics || {})[it.dir] || orig; W = AVW; H = AVH; }
       else { skip++; continue; }
