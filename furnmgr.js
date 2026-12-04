@@ -87,8 +87,10 @@ const PIC_RECT = { painting: [20, 21, 88, 52], gallery: [73, 62, 35, 36], portra
 /* 새로 그린 그림의 부위별 기준색 — 기본색 명암 6단계가 없는 그림은 이 색과 비슷한 곳을 찾아 명암은 두고 색만 바꿈 */
 /* 같은 색인데 자리로 나뉘는 부위 (방향별 [x0,y0,x1,y1] 비율) */
 /* 비슷한 색이 섞이는 부위는 허용 범위를 좁힘 [색 차이, 밝기 차이] */
-const ART_TOL = { portrait: { a: [16, 30] }, pdoll: { b: [10, 30] } };
-const ART_BOX = { portrait: { a: { 0: [.14, .125, .875, .857] } }, bed: { c: { 0: [0, 0, 1, .4], 1: [0, 0, .36, 1], 2: [0, .585, 1, 1] } } };
+const ART_TOL = { pdoll: { b: [10, 30] } };
+/* 색을 바꿔도 그대로 두는 자리 (방향별 비율) — 초상화 안 사진 */
+const ART_KEEP = { portrait: { 0: [.14, .125, .875, .857] } };
+const ART_BOX = { bed: { c: { 0: [0, 0, 1, .4], 1: [0, 0, .36, 1], 2: [0, .585, 1, 1] } } };
 const ART_REF = {
   archwin: { a: "#5b6981", b: "#644243" },
   bed: { a: "#ede5db", b: "#6e5a5a", c: "#ede5db" },
@@ -105,7 +107,7 @@ const ART_REF = {
   mirror: { c: "#d2a86a", a: "#b7c0c8" },
   nstand: { b: "#725b5b", a: "#fde5c1" },
   painting: { c: "#bb905e", a: "#a28fa4" },
-  portrait: { c: "#dfac63", a: "#d79285" },
+  portrait: { c: "#dfac63" },
   pride: { c: "#d9a654", a: "#f8ebd7" },
   roundwin: { b: "#d6a965" },
   sbed: { a: "#375076", b: "#6b5656", c: "#ebe3d8" },
@@ -197,7 +199,9 @@ function ovRecolored(k, url, col, pk) {
   if (p0 && hit < op * .15) {   // 기본색 명암이 (거의) 없음 → 우연히 같은 색 몇 점은 되돌리고 기준색으로 찾아서 바꿈
     p.set(p0);   // 기본색 명암이 하나도 없음 → 기준색으로 찾아서 바꿈
     const R = ART_REF[k], B = (ART_BOX[k] || {}), dd = ovDimDir(pk || 0), parts = Object.keys(R).map(s => { const bx = (B[s] || {})[dd]; return { tol: (ART_TOL[k] || {})[s], ref: R[s], to: cur[s] && cur[s].toLowerCase() !== (defNow[s] || '').toLowerCase() && cur[s].toLowerCase() !== (defs[s] || '').toLowerCase() ? cur[s] : null, box: bx && bx.map((v, j) => Math.round(v * (j % 2 ? c.height : c.width))) }; });
-    if (parts.some(q => q.to)) hueRecolorData(p, parts, c.width);
+    if (parts.some(q => q.to)) { hueRecolorData(p, parts, c.width);
+      const kp = (ART_KEEP[k] || {})[dd]; if (kp) { const X0 = Math.round(kp[0] * c.width), Y0 = Math.round(kp[1] * c.height), X1 = Math.round(kp[2] * c.width), Y1 = Math.round(kp[3] * c.height);   // 사진 같은 안쪽 그림은 그대로
+        for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const i = (y * c.width + x) * 4; p[i] = p0[i]; p[i + 1] = p0[i + 1]; p[i + 2] = p0[i + 2]; } } }
   }
   g.putImageData(d, 0, 0); return OVC[key] = c;
 }
