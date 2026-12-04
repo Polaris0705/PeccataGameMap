@@ -217,7 +217,7 @@ function ovRecolored(k, url, col, pk) {
 function ovDraw(g, k, pk1, x, y, col, dir, t, noAnim) {
   const o = FOV[k], pk = pk1 - 1, im = ovRecolored(k, o.pics[pk], col, pk); if (!im) return; const dm = dimsOf(k, dir);
   stripDraw(g, im, (o.picN || {})[pk], (o.picMs || {})[pk], x, y, dm.w * T, dm.h, dir === 3, (o.picFms || {})[pk]);
-  if (ovAnimOn(k, o) && !noAnim) ovMotion(g, k, x, y, col, dir, t);
+  if (ovAnimOn(k, o) && !noAnim && !(((o.picN || {})[pk] || 1) > 1)) ovMotion(g, k, x, y, col, dir, t);   // 새 그림에 움직임이 있으면 옛 움직임은 안 겹침
 }
 /* 원래 움직임 겹치기: 직접 켠 것 · 자동 다듬기 그림 · 새 그림과 잘 맞는 가구(촛대·김)만 */
 const OV_ANIM_OK = new Set(['candle', 'teaset', 'teacart']);
