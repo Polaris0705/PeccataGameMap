@@ -220,6 +220,7 @@ function deUI() {
   const sz = '';
   const dith = t === 'dith' ? `<span class="muted">무늬</span>${[['체크', 0], ['성글게', 1], ['가로줄', 2]].map(([nm, v]) => `<button class="${DE.dith === v ? 'on' : ''}" onclick="DE.dith=${v};deUI()">${nm}</button>`).join('')}<span class="muted" style="font-size:.78rem">주색+보조색 (보조색 없으면 주색만 띄엄띄엄)</span>` : '';
   const grad = t === 'grad' ? `<span class="muted" style="font-size:.78rem">끌어서 주색→보조색${DE.col2 ? '' : '(없으면 점점 투명)'}. 선택 영역이 있으면 그 안, 없으면 같은 색으로 이어진 곳</span>` : '';
+  const pk = t === 'pick' ? `<span class="muted">색 뽑기</span>${[['그림 먼저', 0], ['밑그림 먼저', 1]].map(([nm, v]) => `<button class="${(DE.pickUnder ? 1 : 0) === v ? 'on' : ''}" onclick="DE.pickUnder=${v};deUI()">${nm}</button>`).join('')}` : '';
   const scope = t === 'swap' ? `<span class="muted" style="font-size:.78rem">누른 도트의 색 → 주색</span>${deScopeHtml()}` : '';
   const liq = t === 'liq' ? `<span class="muted">크기</span><input type="range" min="2" max="32" value="${DE.liqR || 6}" style="width:90px" oninput="DE.liqR=+this.value;this.nextElementSibling.textContent=this.value;deDraw()"><span class="muted" style="min-width:1.5em">${DE.liqR || 6}</span><span class="muted">세기</span>${[[.35, '약하게'], [.65, '보통'], [1, '세게']].map(([v, n]) => `<button class="${(DE.liqK || .65) === v ? 'on' : ''}" onclick="DE.liqK=${v};deUI()">${n}</button>`).join('')}<span class="muted" style="font-size:.78rem">끄는 방향으로 도트를 밀어냄${DE.sel ? ' · 선택 영역 안만' : ''}</span>` : '';
   const shp = ['rect', 'oval'].includes(t) ? `<button class="${DE.fillShape ? 'on' : ''}" onclick="DE.fillShape=!DE.fillShape;deUI()">${DE.fillShape ? '■ 채움' : '□ 테두리'}</button>` : '';
@@ -229,7 +230,7 @@ function deUI() {
     <span class="muted">크기</span><input type="range" min="5" max="400" value="${Math.round(DE.ref.s * 100)}" oninput="deRefScale(this.value/100)" onchange="deRefSave()"><button onclick="deRefFit()">맞추기</button><button onclick="deSheet('conv')">🧩 도트로 바꾸기</button><button onclick="deRefForget()">🗑</button>` : '';
   const bs = DE.base ? `<button class="${DE.base.on ? 'on' : ''}" onclick="DE.base.on=!DE.base.on;deUI();deDraw()">👁 ${esc(DE.base.name || '몸')}</button><input type="range" min="5" max="100" value="${Math.round(DE.base.a * 100)}" oninput="DE.base.a=this.value/100;deDraw()">` : '';
   const gd = DE.guide ? `<button class="${DE.guide.on ? 'on' : ''}" onclick="DE.guide.on=!DE.guide.on;deUI();deDraw()">👁 ${DE.guide.name}</button><input type="range" min="5" max="100" value="${Math.round(DE.guide.a * 100)}" oninput="DE.guide.a=this.value/100;deDraw()">` : '';
-  $('#deOpts').innerHTML = `${bs}${gd}${DE.o.presets ? `<button class="${DE.sheet === 'pre' ? 'on' : ''}" onclick="deSheet('pre')">📂 프리셋</button>` : DE.o.orig ? '<button onclick="deToOrig()">↺ 원래 도트로</button>' : ''}${sz}${dith}${grad}${scope}${liq}${shp}${sel}<button class="${DE.mirror ? 'on' : ''}" onclick="DE.mirror=!DE.mirror;deUI();deDraw()">⇿ 대칭</button><button class="${DE.grid ? 'on' : ''}" onclick="DE.grid=!DE.grid;deUI();deDraw()"># 격자</button><button onclick="deFit()">⤢ 맞춤</button>${ref}`;
+  $('#deOpts').innerHTML = `${bs}${gd}${DE.o.presets ? `<button class="${DE.sheet === 'pre' ? 'on' : ''}" onclick="deSheet('pre')">📂 프리셋</button>` : DE.o.orig ? '<button onclick="deToOrig()">↺ 원래 도트로</button>' : ''}${sz}${pk}${dith}${grad}${scope}${liq}${shp}${sel}<button class="${DE.mirror ? 'on' : ''}" onclick="DE.mirror=!DE.mirror;deUI();deDraw()">⇿ 대칭</button><button class="${DE.grid ? 'on' : ''}" onclick="DE.grid=!DE.grid;deUI();deDraw()"># 격자</button><button onclick="deFit()">⤢ 맞춤</button>${ref}`;
   deCols();
 }
 const deFrShown = () => DE.frOpen != null ? DE.frOpen : deN() > 1;
@@ -534,7 +535,11 @@ function deUndo() { DE && deUndoStep(DE.undo, DE.redo); }
 function deRedo() { DE && deUndoStep(DE.redo, DE.undo); }
 function dePickAt(x, y) {
   const k = (y * DE.W + x) * 4, p = deComp(DE.fi);
+  if (DE.pickUnder) { const u = dePickUnder(x, y); if (u) return u; }   // 밑그림 먼저: 그림이 덮고 있어도 밑그림 색
   if (p[k + 3]) return deToHex(p[k], p[k + 1], p[k + 2]);
+  return dePickUnder(x, y);
+}
+function dePickUnder(x, y) {   // 밑그림 · 비친 모습 · 몸에서 색 뽑기 (보이게 켠 것만)
   const G = DE.guide; if (G && G.on && x < G.w && y < G.h) { const j = (y * G.w + x) * 4; if (G.orig[j + 3] > 100) return deToHex(G.orig[j], G.orig[j + 1], G.orig[j + 2]); }   // 비친 앞모습 색
   const R = DE.ref; if (R && R.on && !R.data && R.img) { try { const c = document.createElement('canvas'); c.width = R.img.width; c.height = R.img.height; const g = c.getContext('2d'); g.drawImage(R.img, 0, 0); R.data = g.getImageData(0, 0, c.width, c.height).data; } catch (e) {} }
   if (R && R.on && R.data) { const rx = Math.floor((x + .5 - R.x) / R.s), ry = Math.floor((y + .5 - R.y) / R.s); if (rx >= 0 && ry >= 0 && rx < R.img.width && ry < R.img.height) { const j = (ry * R.img.width + rx) * 4, d = R.data; if (d[j + 3] > 20) return deToHex(d[j], d[j + 1], d[j + 2]); } }
