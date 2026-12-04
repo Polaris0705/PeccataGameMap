@@ -7,7 +7,7 @@
    그림: 48×68 도트(큰 머리 SD), 방에서는 절반 크기(24×34)로 촘촘하게. 방향 0 앞 · 1 왼쪽 · 2 뒤 · 3 오른쪽(왼쪽 뒤집기)
 ============================================================================= */
 let AVCFG = { open: false }, WEAR = [], AVPOS = [];
-const AVU = 2, AVW = 64 * AVU, AVH = 72 * AVU;   // 토큰 도트 2배로 쪼갬: 설계 1칸(예전 도트) = 그림 2×2칸 · 예전 64×72·48×68 그림은 2배로 늘려서 씀
+const AVU = 4, AVW = 64 * AVU, AVH = 72 * AVU;   // 토큰 도트 4배로 쪼갬: 설계 1칸(예전 도트) = 그림 4×4칸 · 예전 그림(64×72 · 128×144 · 48×68)은 정수배로 늘려서 씀
 const avOn = () => !!AVCFG.open;   // 공개 전에는 비밀번호 시험실에서만 보임 (KP 화면에서도 다른 방엔 안 보임)
 const SKINS = ['#fbe3cf', '#f6d2b4', '#ecc29e', '#d9a47c', '#b07a52', '#7a4e32'];
 const AV_SLOTS = [['hair', '머리'], ['eye', '눈'], ['face', '얼굴'], ['top', '상의'], ['bottom', '하의'], ['one', '한 벌'], ['outer', '겉옷'], ['shoes', '신발'], ['hat', '모자'], ['acc', '액세서리']];
@@ -236,15 +236,20 @@ const AV_DRAW = {
     if (a === 'flower') { const x = side ? 32 : 10, y = 20; R(x - 1, y - 3, 3, 7, C.t); R(x - 3, y - 1, 7, 3, C.t); R(x, y, 1, 1, '#ffe27a'); R(x - 1, y - 2, 1, 1, C.L); }
     if (a === 'muffler') { const w = side ? 5 : 7; H(42, w, C.t); H(43, w, C.l); H(44, w, C.t); H(45, w, C.f); if (!back) { const x = side ? 17 : 26; R(x, 46, 3, 7, C.t); R(x, 52, 3, 1, C.f); } } }
 };
-/* 그림 붙이기: 예전 48×68 그림은 가운데 아래 맞춤(+8, +4). n장 세로 띠면 fi번째 장면만 */
+/* 예전 크기 그림 → 몇 배로 늘려서 어디에: 64×72 계열(설계 1칸 = 1·2·4점)은 그대로 늘림, 48×68 계열은 가운데 아래(+8, +4) */
+function avFit(fw, fh) { if (fw === AVW && fh === AVH) return { s: 1, ox: 0, oy: 0 };
+  if (fw % 64 === 0 && AVW % fw === 0 && fh * (AVW / fw) === AVH) return { s: AVW / fw, ox: 0, oy: 0 };
+  if (fw % 48 === 0 && (48 * AVU) % fw === 0) { const s = 48 * AVU / fw; if (fh * s === 68 * AVU) return { s, ox: AV_OX * AVU, oy: AV_OY * AVU }; }
+  return null; }
+/* 그림 붙이기: 예전 크기는 avFit대로 늘림. n장 세로 띠면 fi번째 장면만 */
 function avPic(g, im, x, y, fi, n) {
-  n = Math.max(1, n || 1); const fw = im.width, fh = Math.round(im.height / n), o48 = fw === 48 && fh === 68, o64 = fw === 64 && fh === 72, s = o48 || o64 ? AVU : 1;
-  const ox = o48 ? AV_OX * AVU : o64 ? 0 : Math.round((AVW - fw) / 2), oy = o48 ? AV_OY * AVU : o64 ? 0 : AVH - fh, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
+  n = Math.max(1, n || 1); const fw = im.width, fh = Math.round(im.height / n), F = avFit(fw, fh), s = F ? F.s : 1;
+  const ox = F ? F.ox : Math.round((AVW - fw) / 2), oy = F ? F.oy : AVH - fh, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = false;
   g.drawImage(im, 0, (fi || 0) * fh, fw, fh, (x || 0) + ox, (y || 0) + oy, fw * s, fh * s); g.imageSmoothingEnabled = sm;
 }
 /* 예전 크기(64×72 · 48×68) 그림을 지금 크기로 늘린 주소 (편집기·불러오기용) · n장 세로 띠도 장면마다 */
 async function avToFull(url, n) { if (!url) return url; n = Math.max(1, n || 1); await avLoadUrls([url]); const im = cfImg(url); if (!im) return url; const fw = im.width, fh = Math.round(im.height / n);
-  if (fw === AVW && fh === AVH) return url; if (!((fw === 64 && fh === 72) || (fw === 48 && fh === 68))) return url;
+  if (fw === AVW && fh === AVH) return url; if (!avFit(fw, fh)) return url;
   const c = document.createElement('canvas'); c.width = AVW; c.height = AVH * n; const g = c.getContext('2d'); for (let i = 0; i < n; i++) avPic(g, im, 0, i * AVH, i, n); return c.toDataURL('image/png'); }
 /* 층 하나 그리기 (원래 그림) */
 function avDrawLayer(P2, key) {

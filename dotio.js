@@ -96,7 +96,8 @@ async function dioImport(file) {
       plan[id] = plan[id] || { kind: it.kind, key: it.key, set: {}, del: [] };
       if (toOrig || (orig && await dioSame(it.url, orig))) { plan[id].del.push(it.dir); back++; continue; }
       const im = await dioImg(it.url); let n = Math.max(1, it.n || 1); if (im && !it.n && im.height % H === 0) n = im.height / H;
-      plan[id].set[it.dir] = { url: im && (im.width !== W || im.height !== H * n) ? await fFit(it.url, n, W, H) : it.url, n, ms: it.ms || 220, fms: it.fms || null }; nw++;
+      let u2 = it.url; if (it.kind === 'tok' && im && (im.width !== W || im.height !== H * n)) u2 = await avToFull(u2, n);   // 예전 크기 토큰 그림은 정수배로
+      plan[id].set[it.dir] = { url: im && (im.width !== W || im.height !== H * n) && u2 === it.url ? await fFit(it.url, n, W, H) : u2, n, ms: it.ms || 220, fms: it.fms || null }; nw++;
     }
     const P = Object.values(plan); if (!P.length) return toast(`바뀐 그림 없음 (같음 ${same}${skip ? ' · 건너뜀 ' + skip : ''})`);
     const cnt = k => P.filter(x => x.kind === k).length;
