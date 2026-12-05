@@ -36,7 +36,9 @@ function tyPen(g) {
   const c = (x, y, w, h, col) => { if (w <= 0 || h <= 0) return; g.fillStyle = col; const X = H(x), Y = H(y); g.fillRect(X, Y, Math.max(.5, H(x + w) - X), Math.max(.5, H(y + h) - Y)); };
   const o = (x, y, w, h, f, l) => { c(x, y, w, h, l || '#2a1a12'); c(x + .5, y + .5, w - 1, h - 1, f); };   // 테두리는 반 칸
   const el = (cx, cy, rx, ry, col) => { for (let y = -ry; y < ry + .5; y += .5) { const w = Math.round(2 * rx * Math.sqrt(Math.max(0, 1 - ((y + .25) * (y + .25)) / (ry * ry + .01)))) / 2; if (w > 0) c(cx - w, cy + y, w * 2, .5, col); } };
-  const tx = (s, x, y, col, size, align, bold) => { g.font = `${bold ? '700 ' : ''}${size || 8}px 'Galmuri11',monospace`; g.textAlign = align || 'left'; g.textBaseline = 'top'; g.fillStyle = '#140c06'; g.fillText(s, x + .5, y + .5); g.fillStyle = col || '#fff'; g.fillText(s, x, y); };
+  // 갈무리9: 10px 도트 글씨라 2배(5칸)·3배(7.5칸)로만 써야 고르게 보임
+  const tx = (s, x, y, col, size, align, bold) => { const z = (size || 8) >= 8 ? 7.5 : 5, Y = y + ((size || 8) - z) / 2; g.font = `${z}px 'Galmuri9','Galmuri11',monospace`; g.textAlign = align || 'left'; g.textBaseline = 'top';
+    g.fillStyle = 'rgba(20,12,6,.85)'; g.fillText(s, x + .5, Y + .5); if (bold) g.fillText(s, x, Y + .5); g.fillStyle = col || '#fff'; g.fillText(s, x, Y); };
   return { c, o, el, tx, g };
 }
 /* 찻잔 (x,y = 왼쪽 위, 16×14) */
@@ -79,9 +81,10 @@ function tyIcon(p, k, x, y, t) {   // 재료·디저트 아이콘 (약 14×14)
 }
 /* ---------- 도트 그림 (img/tycoon): 못 불러오면 아래 코드 그림 ---------- */
 const TYI = {};
-['bg', 'bg2', 'sky', 'kbg', 'cup', 'cupmask', 'black', 'green', 'herb', 'milk', 'honey', 'lemon', 'cream', 'trash', 'scone', 'macaron', 'cake', 'burnt', 'plant', 'chand', 'portrait', 'lamp', 'kettle', 'case', 'oven',
+['bg', 'bg2', 'sky', 'kbg', 'cup', 'cupmask', 'scone_s', 'macaron_s', 'cake_s', 'burnt_s', 'black', 'green', 'herb', 'milk', 'honey', 'lemon', 'cream', 'trash', 'scone', 'macaron', 'cake', 'burnt', 'plant', 'chand', 'portrait', 'lamp', 'kettle', 'case', 'oven',
  ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [`g${i}`, `g${i}a`])].forEach(n => { const im = new Image(); im.onload = () => { TYI[n] = im; if (n === 'cupmask') tyMaskPrep(im); }; im.src = `img/tycoon/${n}.png`; });
 const TY_GN = 8;
+try { document.fonts && document.fonts.load("10px 'Galmuri9'"); } catch (e) {}
 // k = 화면 픽셀 / 그림 픽셀 (정수라 도트가 고르게 보임). 1 = 1칸의 1/4
 function tyImg(p, n, x, y, k, flip) { const im = TYI[n]; if (!im) return false; const w = im.width * k / TY_S, h = im.height * k / TY_S, X = Math.round(x * TY_S) / TY_S, Y = Math.round(y * TY_S) / TY_S;
   if (flip) { p.g.save(); p.g.translate(X + w, Y); p.g.scale(-1, 1); p.g.drawImage(im, 0, 0, w, h); p.g.restore(); } else p.g.drawImage(im, X, Y, w, h); return true; }
@@ -121,7 +124,7 @@ const TY_CLOTH = ['#3a5a8a', '#7e2236', '#3f6b3a', '#5a3a7a', '#2a2a32', '#a8603
 function tyGuest(p, g, cx, by, mood, t) {
   const ty = g.ty != null ? g.ty : ((g.sk || 0) * 3 + (g.hr || 0) + (g.cl || 0)) % TY_GN, nm = `g${ty}${mood === 'angry' ? 'a' : ''}`;
   if (TYI[nm] || TYI[`g${ty}`]) {   // 도트 손님 (2배)
-    const im = TYI[nm] || TYI[`g${ty}`], bob = (t >> 4) % 2 * .5, w = im.width / 2, h = im.height / 2, x = cx - w / 2, y = by + 4 - h + bob;
+    const im = TYI[nm] || TYI[`g${ty}`], bob = (t >> 4) % 2 * .5, w = im.width / 2, h = im.height / 2, x = cx - w / 2, y = by - 6 - h + bob;   // 아랫부분은 계산대 뒤로 숨음
     tyImg(p, TYI[nm] ? nm : `g${ty}`, x, y, 2, g.flip);
     if (g.vip) { const q = (a, b, ww, hh, col) => tyQ(p, cx + a, y + b, ww, hh, col); q(-3, -3.5, 6, 1.5, '#ffe27a'); q(-3, -2.25, 6, .5, '#c8a040'); q(-3, -5, 1, 1.5, '#ffe27a'); q(-.5, -6, 1, 2.5, '#ffe27a'); q(2, -5, 1, 1.5, '#ffe27a'); q(-.25, -5.5, .5, .5, '#fff'); q(-2.75, -3.25, .5, .5, '#e04a5a'); q(2.25, -3.25, .5, .5, '#4a8ae0'); }
     if (mood === 'angry' && (t >> 3) % 2) { const ax = x + w - 3, ay = y + 2; tyQ(p, ax, ay, 3, 1, '#e83a3a'); tyQ(p, ax + 1, ay - 1, 1, 3, '#e83a3a'); tyQ(p, ax + .5, ay + .25, 2, .5, '#ff8a8a'); }
@@ -197,7 +200,7 @@ function tyGuests(p, st, t) {
   st.guests.forEach((g, i) => { if (!g) return; const cx = TY_SPOT[i] + (g.walk || 0), mood = g.left ? (g.happy ? 'happy' : 'angry') : g.pat / g.max < .3 ? 'angry' : g.flash > 0 ? 'happy' : 'plain';
     tyGuest(p, g, cx, 100, mood, t + i * 7);
     if (!g.left && !g.walk) {   // 주문 말풍선
-      const has = !!g.dessert, bw = has ? 36 : 22, bx = Math.round(cx - bw / 2), by = 36;
+      const has = !!g.dessert, bw = has ? 36 : 22, bx = Math.round(cx - bw / 2), by = TYI.bg ? 29 : 36;
       o(bx, by, bw, 22, '#fffaf0', '#2a1a12'); c(cx - 2, by + 21, 4, 2, '#fffaf0'); c(cx - 1, by + 23, 2, 1, '#2a1a12');
       tyCup(p, bx + 3, by + 4, { leaf: g.rec.leaf, water: true, brew: { done: true, q: 'perfect' }, adds: g.rec.adds });
       if (has) tyIcon(p, g.dessert, bx + 19, by + 4, t);
@@ -215,17 +218,17 @@ function tySceneArt(p, st, t, bgn, frac) {
     if (tint) { if (!tySceneArt.cv) { tySceneArt.cv = document.createElement('canvas'); tySceneArt.cv.width = TYI.sky.width; tySceneArt.cv.height = TYI.sky.height; }
       const cv = tySceneArt.cv, gg = cv.getContext('2d'); gg.globalCompositeOperation = 'copy'; gg.drawImage(TYI.sky, 0, 0); gg.globalCompositeOperation = 'source-in'; gg.fillStyle = tint; gg.fillRect(0, 0, cv.width, cv.height); gg.globalCompositeOperation = 'source-over';
       g.drawImage(cv, 0, 14, cv.width * K, cv.height * K); } }
-  tx('TEA ROOM', TY_SIGN[0], TY_SIGN[1], '#ffe27a', 8, 'center', true);
-  if (L.decor >= 5) TY_LAMPS.forEach(x => { el(x + 3.5, 36, 6, 6, 'rgba(255,220,140,.14)'); tyFit(p, 'lamp', x + 3.5, 46, 8, 14, 1); });
+  tx('TEA ROOM', TY_SIGN[0], TY_SIGN[1], '#ffe27a', 5, 'center');
+  if (L.decor >= 5) TY_LAMPS.forEach(x => { tyFit(p, 'lamp', x + 3.5, 46, 8, 14, 1); });
   if (L.decor >= 4) tyFit(p, 'portrait', TY_PORTRAIT[0], TY_PORTRAIT[1], 12, 17, 1);
   if (L.decor >= 2) { tyFit(p, 'chand', TY_CHAND, 46, 30, 32, 2); if ((t >> 3) % 2) p.el(TY_CHAND, 34, 16, 6, 'rgba(255,230,150,.08)'); }
   if (L.decor >= 1) TY_PLANTS.forEach((x, i) => tyFit(p, 'plant', x, 76, 30, 32, 2));
   tyGuests(p, st, t);
   // 계산대 (배경 그림의 아랫부분을 손님 앞에 다시 그림)
-  const cy = Math.round((98 - 14) / K); g.drawImage(im, 0, cy, im.width, im.height - cy, 0, 14 + cy * K, im.width * K, (im.height - cy) * K);
+  const cy = 100;   // 계산대 윗면이 시작하는 그림 줄 g.drawImage(im, 0, cy, im.width, im.height - cy, 0, 14 + cy * K, im.width * K, (im.height - cy) * K);
   function el(a, b, rx, ry, col) { p.el(a, b, rx, ry, col); }
 }
-const TY_SIGN = [91, 27], TY_LAMPS = [47, 69, 110, 181], TY_PORTRAIT = [61, 52], TY_CHAND = 132, TY_PLANTS = [61, 115];
+const TY_SIGN = [92.25, 21.25], TY_LAMPS = [47, 69, 110, 181], TY_PORTRAIT = [61, 52], TY_CHAND = 132, TY_PLANTS = [61, 115];
 const TY_SPOT = [34, 88, 142];
 
 /* ---------- 게임 ---------- */
@@ -332,14 +335,14 @@ function tyDraw(p) {
   // 진열장
   const cs = TYI.case ? tyFit(p, 'case', 47, 195, 90, 36, 2) : null;
   if (!cs) { o(3, 160, 88, 34, '#6a4428', '#2a1a12'); c(5, 162, 84, 28, '#e8f0f4'); c(5, 162, 84, 2, '#ffffff'); c(5, 175, 84, 1, '#b8c8d0'); }
-  st.desserts.forEach((d, i) => { const x = 7 + i * 28, cx = cs ? cs.x + 5 + (cs.w - 10) * (i + .5) / 3 : x + 13; tyIcon(p, d.id, cx - 7, cs ? 168 : 163, t); const n = `×${st.stock[d.id] || 0}`; if (cs) { tx(n, cx + .5, 184.5, '#140c06', 6, 'center', true); tx(n, cx, 184, '#ffe27a', 6, 'center', true); } else tx(n, x + 13, 179, '#3a2418', 8, 'center', true); });
+  st.desserts.forEach((d, i) => { const x = 7 + i * 28, cx = cs ? cs.x + 5 + (cs.w - 10) * (i + .5) / 3 : x + 13; if (cs && TYI[d.id + '_s']) tyFit(p, d.id + '_s', cx, 181, 14, 13, 1); else tyIcon(p, d.id, cx - 7, cs ? 168 : 163, t); const n = `×${st.stock[d.id] || 0}`; if (cs) { tx(n, cx + .5, 184.5, '#140c06', 6, 'center', true); tx(n, cx, 184, '#ffe27a', 6, 'center', true); } else tx(n, x + 13, 179, '#3a2418', 8, 'center', true); });
   if (!st.desserts.length) tx('디저트 없음', 47, 172, '#8a8a90', 8, 'center');
   // 오븐
   const ox = 95, ovA = TYI.oven ? tyFit(p, 'oven', 141.5, 195, 93, 36, 2) : null;
   if (!ovA) { o(ox, 160, 93, 34, '#3a3a42', '#141418'); c(ox + 2, 162, 89, 4, '#5a5a66'); }
   st.oven.forEach((ov, i) => { const x = ox + 4 + i * 45, y = 168;
     if (ovA) { const wx = ovA.x + (i ? 30 : 6), wy = ovA.y + 12; if (ov) { c(wx, wy, 16, 10, 'rgba(255,120,40,' + (.35 + .15 * ((t >> 3) % 2)) + ')'); }
-      if (ov) { tyIcon(p, ov.burnt ? 'burnt' : ov.k, wx + 1, wy - 6, t); if (!ov.ready) { c(wx, wy + 12, 16, 1.5, '#1a1214'); c(wx, wy + 12, Math.round(16 * Math.min(1, ov.p)), 1.5, '#ffe27a'); } else if (!ov.burnt && (t >> 3) % 2) { tx('꺼내기', wx + 8.5, ovA.y - 5.5, '#140c06', 6, 'center', true); tx('꺼내기', wx + 8, ovA.y - 6, '#ffe27a', 6, 'center', true); } else if (ov.burnt) tx('탐', wx + 8, ovA.y - 7, '#e8a0a0', 8, 'center', true); }
+      if (ov) { const sk = (ov.burnt ? 'burnt' : ov.k) + '_s'; if (TYI[sk]) tyFit(p, sk, wx + 8, wy + 10, 16, 10, 1); else tyIcon(p, ov.burnt ? 'burnt' : ov.k, wx + 1, wy - 6, t); if (!ov.ready) { c(wx, wy + 12, 16, 1.5, '#1a1214'); c(wx, wy + 12, Math.round(16 * Math.min(1, ov.p)), 1.5, '#ffe27a'); } else if (!ov.burnt && (t >> 3) % 2) { tx('꺼내기', wx + 8.5, ovA.y - 5.5, '#140c06', 6, 'center', true); tx('꺼내기', wx + 8, ovA.y - 6, '#ffe27a', 6, 'center', true); } else if (ov.burnt) tx('탐', wx + 8, ovA.y - 7, '#e8a0a0', 8, 'center', true); }
       else tx('오븐', wx + 8, wy + 1, '#6a5a60', 8, 'center'); return; }
     o(x, y, 41, 24, '#1a1214', '#000'); c(x + 1, y + 19, 39, 4, ov ? '#e05a2a' : '#3a2a26');
     if (ov) { tyIcon(p, ov.burnt ? 'burnt' : ov.k, x + 13, y + 3, t); if (!ov.ready) { c(x + 3, y + 17, Math.round(35 * Math.min(1, ov.p)), 2, '#ffe27a'); } else if (!ov.burnt && (t >> 3) % 2) { tx('꺼내기!', x + 20, y + 1, '#ffe27a', 8, 'center', true); } else if (ov.burnt) tx('탐', x + 20, y + 1, '#e8a0a0', 8, 'center'); }
