@@ -83,7 +83,7 @@ function dialDoor(col) {
     const d = g.getImageData(0, 0, c.width, c.height); hueRecolorData(d.data, parts, c.width); g.putImageData(d, 0, 0); dialDoor.k = key; return dialDoor.c = c; } catch (e) { return DIAL_IMG; } }
 function dialStart() {
   const C = pxCanvas(120, 150); if (!C) return; const { g, px, txt } = C, LV = (LP_T && LP_T.lv) || 0, S = C.cv.width / 120;
-  const N = 40, CX = 60, CY = 66, R = 21, HINT = Math.max(1, 3 - LV), LEN = Math.max(30, 50 - LV * 6), DIRS = [-1, 1, -1];   // -1 = 왼쪽(시계 반대)
+  const DS = 120 / 128, DY0 = (150 - 152 * DS) / 2, N = 40, CX = 64 * DS, CY = DY0 + 69 * DS, R = 21.2, HINT = Math.max(1, 3 - LV), LEN = Math.max(30, 50 - LV * 6), DIRS = [-1, 1, -1];   // -1 = 왼쪽(시계 반대)
   const dDoor = dialDoor(LP_T && LP_T.col), dTint = dDoor && dDoor !== DIAL_IMG, dCol = dTint && LP_T.col.c ? LP_T.col.c : '#d8a848', dBody = dTint && LP_T.col.a ? LP_T.col.a : '#46584c', sh = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   const code = []; while (code.length < 3) { const v = Math.floor(Math.random() * N); if (!code.some(c => Math.abs(c - v) < 5 || Math.abs(c - v) > N - 5)) code.push(v); }
   let ang = 0, step = 0, drag = null, net = 0, lastNum = 0, glow = 0, msg = '', msgT = 0, raf = 0, over = false, done = [];
@@ -105,7 +105,7 @@ function dialStart() {
     if (!over && left <= 0) { over = true; stopGame(); return lockEnd('⏰ 시간 초과', `숫자 ${step}개까지 맞춤`, step * 3); }
     glow = Math.max(0, glow - .03);
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#1a1612'; g.fillRect(0, 0, C.cv.width, C.cv.height);
-    const door = dialDoor(LP_T && LP_T.col); if (door) g.drawImage(door, 0, 0, C.cv.width, C.cv.height); else { px(4, 4, 112, 142, '#2e4436'); }
+    const door = dialDoor(LP_T && LP_T.col); if (door) g.drawImage(door, 0, DY0 * S, 128 * DS * S, 152 * DS * S); else { px(4, 4, 112, 142, '#2e4436'); }
     // 다이얼 (화면 해상도로 돌림)
     g.save(); g.translate(CX * S, CY * S); g.rotate(ang);
     const rr = R * S; g.fillStyle = '#141a16'; g.beginPath(); g.arc(0, 0, rr + S, 0, 7); g.fill();
