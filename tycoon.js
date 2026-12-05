@@ -41,6 +41,7 @@ function tyPen(g) {
 }
 /* 찻잔 (x,y = 왼쪽 위, 16×14) */
 function tyCup(p, x, y, cup, t) {
+  if (tyCupPic(p, x + 1.25, y + 1, cup, t)) return;
   const { c, o, el } = p;
   el(x + 8, y + 12, 8, 2, '#d8d0c0'); el(x + 8, y + 12, 6, 1, '#f4f0e8');
   o(x + 2, y + 3, 12, 9, '#f8f4ec', '#8a8478'); c(x + 13, y + 5, 3, 1, '#8a8478'); c(x + 15, y + 5, 1, 4, '#8a8478'); c(x + 13, y + 8, 3, 1, '#8a8478');
@@ -61,6 +62,7 @@ function tyCup(p, x, y, cup, t) {
 function tyIcon(p, k, x, y, t) {   // 재료·디저트 아이콘 (약 14×14)
   const { c, o, el } = p;
   if (k === 'cup') return tyCup(p, x - 1, y, null);
+  if (TYI[k]) { tyFit(p, k, x + 7, y + 15, 15, 15, 1); if (k === 'burnt') { tyQ(p, x + 6, y - (t >> 3) % 2, .5, 2.5, 'rgba(140,140,140,.6)'); } return; }
   if (k === 'black' || k === 'green' || k === 'herb') {
     o(x + 1, y + 3, 12, 11, k === 'black' ? '#7a4a2a' : k === 'green' ? '#3f6b3a' : '#6a4a8a'); c(x + 2, y + 4, 10, 2, k === 'black' ? '#9a6a3a' : k === 'green' ? '#5f8a55' : '#8a6aa8');
     o(x + 3, y + 1, 8, 3, '#e8dcc0'); c(x + 4, y + 8, 6, 3, '#f4f0e8');
@@ -75,10 +77,57 @@ function tyIcon(p, k, x, y, t) {   // 재료·디저트 아이콘 (약 14×14)
   if (k === 'cake') { o(x + 1, y + 5, 13, 9, '#fff4e4', '#a08a6a'); c(x + 2, y + 8, 11, 2, '#f08ab0'); c(x + 2, y + 11, 11, 1, '#e8c890'); c(x + 2, y + 5, 11, 2, '#ffffff'); o(x + 6, y + 1, 4, 4, '#d8303a', '#8a1a20'); c(x + 7, y + 1, 1, 1, '#4f8a55'); return; }
   if (k === 'burnt') { el(x + 7, y + 9, 6, 4, '#1a1210'); el(x + 7, y + 8, 5, 3, '#2e2420'); c(x + 5, y + 2 - (t >> 3) % 2, 1, 3, 'rgba(120,120,120,.7)'); c(x + 9, y + 1, 1, 3, 'rgba(120,120,120,.6)'); return; }
 }
+/* ---------- 도트 그림 (img/tycoon): 못 불러오면 아래 코드 그림 ---------- */
+const TYI = {};
+['bg', 'bg2', 'sky', 'kbg', 'cup', 'cupmask', 'black', 'green', 'herb', 'milk', 'honey', 'lemon', 'cream', 'trash', 'scone', 'macaron', 'cake', 'burnt', 'plant', 'chand', 'portrait', 'lamp', 'kettle', 'case', 'oven',
+ ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [`g${i}`, `g${i}a`])].forEach(n => { const im = new Image(); im.onload = () => { TYI[n] = im; if (n === 'cupmask') tyMaskPrep(im); }; im.src = `img/tycoon/${n}.png`; });
+const TY_GN = 8;
+// k = 화면 픽셀 / 그림 픽셀 (정수라 도트가 고르게 보임). 1 = 1칸의 1/4
+function tyImg(p, n, x, y, k, flip) { const im = TYI[n]; if (!im) return false; const w = im.width * k / TY_S, h = im.height * k / TY_S, X = Math.round(x * TY_S) / TY_S, Y = Math.round(y * TY_S) / TY_S;
+  if (flip) { p.g.save(); p.g.translate(X + w, Y); p.g.scale(-1, 1); p.g.drawImage(im, 0, 0, w, h); p.g.restore(); } else p.g.drawImage(im, X, Y, w, h); return true; }
+function tyFit(p, n, cx, by, w, h, kmax) { const im = TYI[n]; if (!im) return null; const k = Math.max(1, Math.min(kmax || 9, Math.floor(Math.min(w * TY_S / im.width, h * TY_S / im.height))));
+  const W = im.width * k / TY_S, H = im.height * k / TY_S, x = cx - W / 2, y = by - H; tyImg(p, n, x, y, k); return { x, y, w: W, h: H, k }; }
+// 찻잔 속 차 색: 그림의 차 부분 밝기를 살려 색만 바꿈
+let TY_MASK = null; const TY_TINT = {};
+function tyMaskPrep(im) { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height); let s = 0, n = 0; for (let i = 0; i < d.data.length; i += 4) if (d.data[i + 3]) { s += d.data[i]; n++; } TY_MASK = { d, avg: s / Math.max(1, n), w: c.width, h: c.height }; } catch (e) { TY_MASK = null; } }
+function tyTint(col) {
+  if (!TY_MASK) return null; if (TY_TINT[col]) return TY_TINT[col];
+  const n = parseInt(col.slice(1), 16), R = n >> 16, G = (n >> 8) & 255, B = n & 255, c = document.createElement('canvas'); c.width = TY_MASK.w; c.height = TY_MASK.h;
+  const g = c.getContext('2d'), o = g.createImageData(c.width, c.height), s = TY_MASK.d.data;
+  for (let i = 0; i < s.length; i += 4) if (s[i + 3]) { const k = Math.max(.55, Math.min(1.5, s[i] / TY_MASK.avg)); o.data[i] = Math.min(255, R * k); o.data[i + 1] = Math.min(255, G * k); o.data[i + 2] = Math.min(255, B * k); o.data[i + 3] = 255; }
+  g.putImageData(o, 0, 0); return TY_TINT[col] = c;
+}
+// 4분의 1 칸 붓 (그림 위 덧칠용)
+const tyQ = (p, x, y, w, h, col) => { const Q = v => Math.round(v * 4) / 4; p.g.fillStyle = col; p.g.fillRect(Q(x), Q(y), Math.max(.25, Q(w)), Math.max(.25, Q(h))); };
+// 찻잔 그림 (x, y = 그림 왼쪽 위, 1:1 = 13.5×12칸)
+function tyCupPic(p, x, y, cup, t) {
+  if (!tyImg(p, 'cup', x, y, 1)) return false;
+  const mx = x, my = y, L = cup && cup.leaf ? TY_LEAF[cup.leaf] : null, milky = cup && cup.adds && cup.adds.includes('milk');
+  let col = '#efe9de';
+  if (L) { col = cup.water ? (milky ? L.m : L.c) : '#efe9de'; if (cup.water && cup.brew && cup.brew.q === 'bitter') col = '#3a1a0a'; if (cup.water && cup.brew && cup.brew.q === 'weak') col = '#d8c8a0'; }
+  const tc = tyTint(col); if (tc) p.g.drawImage(tc, mx, my, tc.width / TY_S, tc.height / TY_S);
+  if (L && !cup.water) { const lc = cup.leaf === 'green' ? '#4f8a55' : cup.leaf === 'herb' ? '#9a7ac8' : '#3a2010'; [[4, 2.5], [6.5, 3.25], [8, 2.25], [5.5, 3.75], [9, 3.25], [7, 2]].forEach(([a, b]) => tyQ(p, mx + a, my + b, .5, .5, lc)); }
+  if (cup && cup.adds) {
+    if (cup.adds.includes('honey')) { tyQ(p, mx + 4, my + 2.5, 4.5, .5, '#ffd060'); tyQ(p, mx + 5, my + 3, 3, .25, '#fff0a0'); }
+    if (cup.adds.includes('lemon')) { p.el(mx + 9.5, my + 2.25, 2, 1, '#e8c020'); tyQ(p, mx + 8.25, my + 1.75, 2.5, .75, '#fff6a0'); tyQ(p, mx + 9.25, my + 1.5, .5, 1.25, '#e8c020'); }
+    if (cup.adds.includes('cream')) { p.el(mx + 6.5, my + 2, 4, 1.5, '#ffffff'); p.el(mx + 6.5, my + .5, 2.5, 1.25, '#ffffff'); tyQ(p, mx + 6, my - 1, 1, 1, '#ffffff'); tyQ(p, mx + 5, my + 2.75, 3, .25, '#e4dcd4'); }
+  }
+  if (cup && cup.water && (!cup.brew || !cup.brew.done) && t != null) { const s = (t >> 3) % 3; tyQ(p, mx + 4 + s, my - 2 - s, .5, 2.5, 'rgba(255,255,255,.55)'); tyQ(p, mx + 9 - s, my - 3 + s, .5, 2.5, 'rgba(255,255,255,.4)'); }
+  return true;
+}
 /* 손님 (가운데 아래 기준, 20×30) */
 const TY_SKIN = ['#f0c8a0', '#d8a878', '#a8784e', '#f6dcc4'], TY_HAIR = ['#2a1a10', '#6a4020', '#c89040', '#e8e0d0', '#8a2a2a', '#3a3a5a'];
 const TY_CLOTH = ['#3a5a8a', '#7e2236', '#3f6b3a', '#5a3a7a', '#2a2a32', '#a8603a', '#6a8a9a'];
 function tyGuest(p, g, cx, by, mood, t) {
+  const ty = g.ty != null ? g.ty : ((g.sk || 0) * 3 + (g.hr || 0) + (g.cl || 0)) % TY_GN, nm = `g${ty}${mood === 'angry' ? 'a' : ''}`;
+  if (TYI[nm] || TYI[`g${ty}`]) {   // 도트 손님 (2배)
+    const im = TYI[nm] || TYI[`g${ty}`], bob = (t >> 4) % 2 * .5, w = im.width / 2, h = im.height / 2, x = cx - w / 2, y = by + 4 - h + bob;
+    tyImg(p, TYI[nm] ? nm : `g${ty}`, x, y, 2, g.flip);
+    if (g.vip) { const q = (a, b, ww, hh, col) => tyQ(p, cx + a, y + b, ww, hh, col); q(-3, -3.5, 6, 1.5, '#ffe27a'); q(-3, -2.25, 6, .5, '#c8a040'); q(-3, -5, 1, 1.5, '#ffe27a'); q(-.5, -6, 1, 2.5, '#ffe27a'); q(2, -5, 1, 1.5, '#ffe27a'); q(-.25, -5.5, .5, .5, '#fff'); q(-2.75, -3.25, .5, .5, '#e04a5a'); q(2.25, -3.25, .5, .5, '#4a8ae0'); }
+    if (mood === 'angry' && (t >> 3) % 2) { const ax = x + w - 3, ay = y + 2; tyQ(p, ax, ay, 3, 1, '#e83a3a'); tyQ(p, ax + 1, ay - 1, 1, 3, '#e83a3a'); tyQ(p, ax + .5, ay + .25, 2, .5, '#ff8a8a'); }
+    if (mood === 'happy') { const hx = x + w - 2, hy = y + 3 - ((t >> 2) % 6) * .5, H = '#f06a8a'; tyQ(p, hx, hy, 1, 1, H); tyQ(p, hx + 1.5, hy, 1, 1, H); tyQ(p, hx - .25, hy + .5, 3, 1, H); tyQ(p, hx + .5, hy + 1.5, 1.5, .75, H); tyQ(p, hx + 1, hy + 2.25, .5, .5, H); tyQ(p, hx + .25, hy + .25, .5, .5, '#ffd0dc'); }
+    return;
+  }
   const { c, o, el } = p, x = Math.round(cx - 10), y = by - 30, bob = (t >> 4) % 2 * .5;
   const sk = TY_SKIN[g.sk], hr = TY_HAIR[g.hr], cl = TY_CLOTH[g.cl], Y = y + bob;
   const dk = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
@@ -117,6 +166,8 @@ function tyGuest(p, g, cx, by, mood, t) {
 /* ---------- 장면 ---------- */
 function tyScene(p, st, t) {
   const { c, o, el, tx } = p, L = st.L, frac = st.t0 ? Math.min(1, st.elapsed / st.len) : .3;
+  const bgn = L.decor >= 3 && TYI.bg2 ? 'bg2' : 'bg';
+  if (TYI[bgn]) { tySceneArt(p, st, t, bgn, frac); return; }
   // 벽 (영업 시간에 따라 창밖이 아침 → 낮 → 저녁)
   c(0, 14, TY_W, 58, '#d2d5de'); for (let x = 0; x < TY_W; x += 10) { c(x, 14, 5, 58, '#c4c8d3'); c(x + 7, 14, 1, 58, '#e6e8ee'); }
   c(0, 14, TY_W, 2, 'rgba(0,0,0,.3)');
@@ -137,7 +188,12 @@ function tyScene(p, st, t) {
   // 바닥
   for (let y = 72; y < 100; y += 6) for (let x = 0; x < TY_W; x += 6) c(x, y, 6, 6, ((x + y) / 6) % 2 ? '#f2f2f4' : '#3a3a44');
   c(0, 72, TY_W, 2, 'rgba(0,0,0,.25)');
-  // 손님
+  tyGuests(p, st, t);
+  // 계산대
+  o(0, 98, TY_W, 16, '#b97a46', '#3e2414'); c(1, 99, TY_W - 2, 2, '#dca468'); c(0, 108, TY_W, 6, '#8a5530'); for (let x = 8; x < TY_W; x += 32) c(x, 109, 16, 4, '#9a6238');
+}
+function tyGuests(p, st, t) {
+  const { c, o } = p;
   st.guests.forEach((g, i) => { if (!g) return; const cx = TY_SPOT[i] + (g.walk || 0), mood = g.left ? (g.happy ? 'happy' : 'angry') : g.pat / g.max < .3 ? 'angry' : g.flash > 0 ? 'happy' : 'plain';
     tyGuest(p, g, cx, 100, mood, t + i * 7);
     if (!g.left && !g.walk) {   // 주문 말풍선
@@ -149,9 +205,27 @@ function tyScene(p, st, t) {
       if (st.selCup != null && st.cups[st.selCup] && st.cups[st.selCup].brew && st.cups[st.selCup].brew.done) { c(bx - 1, by - 1, bw + 2, 1, '#ffe27a'); }
     }
   });
-  // 계산대
-  o(0, 98, TY_W, 16, '#b97a46', '#3e2414'); c(1, 99, TY_W - 2, 2, '#dca468'); c(0, 108, TY_W, 6, '#8a5530'); for (let x = 8; x < TY_W; x += 32) c(x, 109, 16, 4, '#9a6238');
 }
+// 도트 배경: 벽·창·문·바닥·계산대 한 장 (3배) + 인테리어 단계별 그림
+function tySceneArt(p, st, t, bgn, frac) {
+  const { c, tx } = p, L = st.L, g = p.g, im = TYI[bgn], K = 3 / TY_S;   // 그림 1픽셀 = 0.75칸
+  g.drawImage(im, 0, 0, im.width, im.height, 0, 14, im.width * K, im.height * K);
+  // 창밖 하늘: 아침 → 낮 → 저녁
+  if (TYI.sky) { const tint = frac < .3 ? 'rgba(255,170,110,' + (.45 * (1 - frac / .3)) + ')' : frac > .7 ? 'rgba(200,80,70,' + Math.min(.55, (frac - .7) * 1.8) + ')' : null;
+    if (tint) { if (!tySceneArt.cv) { tySceneArt.cv = document.createElement('canvas'); tySceneArt.cv.width = TYI.sky.width; tySceneArt.cv.height = TYI.sky.height; }
+      const cv = tySceneArt.cv, gg = cv.getContext('2d'); gg.globalCompositeOperation = 'copy'; gg.drawImage(TYI.sky, 0, 0); gg.globalCompositeOperation = 'source-in'; gg.fillStyle = tint; gg.fillRect(0, 0, cv.width, cv.height); gg.globalCompositeOperation = 'source-over';
+      g.drawImage(cv, 0, 14, cv.width * K, cv.height * K); } }
+  tx('TEA ROOM', TY_SIGN[0], TY_SIGN[1], '#ffe27a', 8, 'center', true);
+  if (L.decor >= 5) TY_LAMPS.forEach(x => { el(x + 3.5, 36, 6, 6, 'rgba(255,220,140,.14)'); tyFit(p, 'lamp', x + 3.5, 46, 8, 14, 1); });
+  if (L.decor >= 4) tyFit(p, 'portrait', TY_PORTRAIT[0], TY_PORTRAIT[1], 12, 17, 1);
+  if (L.decor >= 2) { tyFit(p, 'chand', TY_CHAND, 46, 30, 32, 2); if ((t >> 3) % 2) p.el(TY_CHAND, 34, 16, 6, 'rgba(255,230,150,.08)'); }
+  if (L.decor >= 1) TY_PLANTS.forEach((x, i) => tyFit(p, 'plant', x, 76, 30, 32, 2));
+  tyGuests(p, st, t);
+  // 계산대 (배경 그림의 아랫부분을 손님 앞에 다시 그림)
+  const cy = Math.round((98 - 14) / K); g.drawImage(im, 0, cy, im.width, im.height - cy, 0, 14 + cy * K, im.width * K, (im.height - cy) * K);
+  function el(a, b, rx, ry, col) { p.el(a, b, rx, ry, col); }
+}
+const TY_SIGN = [91, 27], TY_LAMPS = [47, 69, 110, 181], TY_PORTRAIT = [61, 52], TY_CHAND = 132, TY_PLANTS = [61, 115];
 const TY_SPOT = [34, 88, 142];
 
 /* ---------- 게임 ---------- */
@@ -181,11 +255,12 @@ function tyStart() {
   sfx('ok');
 }
 function tyQuit() { if (!TY) return; if (!confirm('오늘 영업을 그만둘까요? 지금까지 번 돈은 남음.')) return; tyEnd(true); }
+function tyPickTy(st) { const used = st.guests.filter(Boolean).map(g => g.ty); const ok = [...Array(TY_GN).keys()].filter(i => !used.includes(i)); return ok[rint(ok.length)]; }
 function tyNewGuest(i) {
   const st = TY, rec = st.recipes[rint(st.recipes.length)], vip = Math.random() < .08 + st.L.decor * .01;
   const dessert = st.desserts.length && Math.random() < .35 + st.day * .02 ? st.desserts[rint(st.desserts.length)].id : null;
   const max = Math.max(12, 24 - st.day * .5) + st.L.decor * 2.5;
-  st.guests[i] = { rec, dessert, pat: max, max, sk: rint(4), hr: rint(6), cl: rint(7), st: rint(3), hat: Math.random() < .3 ? 1 + rint(2) : 0, vip, walk: 40, flash: 0 };
+  st.guests[i] = { rec, dessert, pat: max, max, sk: rint(4), hr: rint(6), cl: rint(7), st: rint(3), hat: Math.random() < .3 ? 1 + rint(2) : 0, ty: tyPickTy(st), flip: Math.random() < .5, vip, walk: 40, flash: 0 };
   sfx('pop');
 }
 function tyStep(dt) {
@@ -234,10 +309,11 @@ function tyDraw(p) {
   tx(`£${st.cash}`, TY_W - 4, 3, '#bfe8a0', 8, 'right', true);
   if (st.combo >= 2) tx(`COMBO ×${st.combo}`, 96, 88, '#ffe27a', 8, 'center', true);
   // 작업대
-  c(0, 114, TY_W, 82, '#4a4c58'); for (let y = 114; y < 196; y += 8) for (let x = (y / 8) % 2 * 8; x < TY_W; x += 16) c(x, y, 8, 8, '#535663');
+  if (TYI.kbg) { const k = TYI.kbg; p.g.drawImage(k, 0, 0, k.width, k.height, 0, 114, TY_W, k.height * TY_W / k.width); }
+  else { c(0, 114, TY_W, 82, '#4a4c58'); for (let y = 114; y < 196; y += 8) for (let x = (y / 8) % 2 * 8; x < TY_W; x += 16) c(x, y, 8, 8, '#535663'); }
   c(0, 114, TY_W, 2, 'rgba(0,0,0,.35)');
   for (let i = 0; i < 4; i++) { const x = TY_SLOT_X(i), y = 120, cp = st.cups[i], locked = i >= st.nSlots;
-    o(x, y, 31, 36, locked ? '#34363e' : '#686c7a', '#1a1a20'); if (locked) { tx('🔒', x + 15, y + 12, '#888', 8, 'center'); continue; }
+    if (TYI.kbg) { c(x, y, 31, 36, 'rgba(20,14,10,.55)'); c(x + .5, y + .5, 30, 35, locked ? 'rgba(40,36,40,.75)' : 'rgba(120,96,70,.45)'); c(x + 2, y + 23, 27, 1, 'rgba(255,240,210,.18)'); } else o(x, y, 31, 36, locked ? '#34363e' : '#686c7a', '#1a1a20'); if (locked) { tx('🔒', x + 15, y + 12, '#888', 8, 'center'); continue; }
     if (st.selCup === i) { c(x, y, 31, 1, '#ffe27a'); c(x, y + 35, 31, 1, '#ffe27a'); c(x, y, 1, 36, '#ffe27a'); c(x + 30, y, 1, 36, '#ffe27a'); }
     if (cp) { tyCup(p, x + 7, y + 7, cp, t);
       if (cp.water && cp.brew) { const w = .1 + st.L.kettle * .03; o(x + 3, y + 25, 25, 6, '#1a1214', '#000'); const zx = x + 4 + Math.round(23 * (.85 - w) / 1.35), zw = Math.round(23 * 2 * w / 1.35);
@@ -247,17 +323,25 @@ function tyDraw(p) {
       else if (!cp.leaf) tx('찻잎?', x + 15, y + 26, '#a09a90', 8, 'center'); else if (!cp.water) tx('물!', x + 15, y + 26, '#8ac8f0', 8, 'center'); }
     else tx('빈 칸', x + 15, y + 15, '#6a5a60', 8, 'center'); }
   // 주전자
-  const kx = 138; o(kx, 118, 50, 40, '#4a4048', '#1a1214'); c(kx + 4, 150, 42, 5, '#2a2226'); el(kx + 25, 150, 12, 2, '#e05a2a');
+  const kx = 138; if (TYI.kettle) { c(kx, 118, 50, 40, 'rgba(20,14,10,.35)'); tyFit(p, 'kettle', kx + 25, 158, 48, 38, 2); c(kx + 37 + (t >> 3) % 2, 125 - (t >> 2) % 4, 1, 3, 'rgba(255,255,255,.5)'); if (st.L.kettle >= 2) tx('★', kx + 45, 150, '#ffe27a', 8, 'center'); }
+  else { o(kx, 118, 50, 40, '#4a4048', '#1a1214'); c(kx + 4, 150, 42, 5, '#2a2226'); el(kx + 25, 150, 12, 2, '#e05a2a');
   o(kx + 12, 128, 26, 20, '#c8c8d0', '#5a5a66'); c(kx + 14, 130, 22, 3, '#e8e8f0'); o(kx + 20, 124, 10, 5, '#a8a8b0', '#5a5a66'); c(kx + 37, 132, 7, 3, '#a8a8b0'); c(kx + 42, 129, 3, 3, '#a8a8b0'); c(kx + 8, 132, 4, 10, '#5a5a66');
   if (st.L.kettle >= 2) { c(kx + 14, 136, 22, 2, '#e0b050'); } c(kx + 42 + (t >> 3) % 2, 125 - (t >> 2) % 4, 1, 3, 'rgba(255,255,255,.5)');
+  }
   tx('뜨거운 물', kx + 25, 119, '#f4f0e8', 8, 'center');
   // 진열장
-  o(3, 160, 88, 34, '#6a4428', '#2a1a12'); c(5, 162, 84, 28, '#e8f0f4'); c(5, 162, 84, 2, '#ffffff'); c(5, 175, 84, 1, '#b8c8d0');
-  st.desserts.forEach((d, i) => { const x = 7 + i * 28; tyIcon(p, d.id, x + 6, 163, t); tx(`×${st.stock[d.id] || 0}`, x + 13, 179, '#3a2418', 8, 'center', true); });
+  const cs = TYI.case ? tyFit(p, 'case', 47, 195, 90, 36, 2) : null;
+  if (!cs) { o(3, 160, 88, 34, '#6a4428', '#2a1a12'); c(5, 162, 84, 28, '#e8f0f4'); c(5, 162, 84, 2, '#ffffff'); c(5, 175, 84, 1, '#b8c8d0'); }
+  st.desserts.forEach((d, i) => { const x = 7 + i * 28, cx = cs ? cs.x + 5 + (cs.w - 10) * (i + .5) / 3 : x + 13; tyIcon(p, d.id, cx - 7, cs ? 168 : 163, t); const n = `×${st.stock[d.id] || 0}`; if (cs) { tx(n, cx + .5, 184.5, '#140c06', 6, 'center', true); tx(n, cx, 184, '#ffe27a', 6, 'center', true); } else tx(n, x + 13, 179, '#3a2418', 8, 'center', true); });
   if (!st.desserts.length) tx('디저트 없음', 47, 172, '#8a8a90', 8, 'center');
   // 오븐
-  const ox = 95; o(ox, 160, 93, 34, '#3a3a42', '#141418'); c(ox + 2, 162, 89, 4, '#5a5a66');
-  st.oven.forEach((ov, i) => { const x = ox + 4 + i * 45, y = 168; o(x, y, 41, 24, '#1a1214', '#000'); c(x + 1, y + 19, 39, 4, ov ? '#e05a2a' : '#3a2a26');
+  const ox = 95, ovA = TYI.oven ? tyFit(p, 'oven', 141.5, 195, 93, 36, 2) : null;
+  if (!ovA) { o(ox, 160, 93, 34, '#3a3a42', '#141418'); c(ox + 2, 162, 89, 4, '#5a5a66'); }
+  st.oven.forEach((ov, i) => { const x = ox + 4 + i * 45, y = 168;
+    if (ovA) { const wx = ovA.x + (i ? 30 : 6), wy = ovA.y + 12; if (ov) { c(wx, wy, 16, 10, 'rgba(255,120,40,' + (.35 + .15 * ((t >> 3) % 2)) + ')'); }
+      if (ov) { tyIcon(p, ov.burnt ? 'burnt' : ov.k, wx + 1, wy - 6, t); if (!ov.ready) { c(wx, wy + 12, 16, 1.5, '#1a1214'); c(wx, wy + 12, Math.round(16 * Math.min(1, ov.p)), 1.5, '#ffe27a'); } else if (!ov.burnt && (t >> 3) % 2) { tx('꺼내기', wx + 8.5, ovA.y - 5.5, '#140c06', 6, 'center', true); tx('꺼내기', wx + 8, ovA.y - 6, '#ffe27a', 6, 'center', true); } else if (ov.burnt) tx('탐', wx + 8, ovA.y - 7, '#e8a0a0', 8, 'center', true); }
+      else tx('오븐', wx + 8, wy + 1, '#6a5a60', 8, 'center'); return; }
+    o(x, y, 41, 24, '#1a1214', '#000'); c(x + 1, y + 19, 39, 4, ov ? '#e05a2a' : '#3a2a26');
     if (ov) { tyIcon(p, ov.burnt ? 'burnt' : ov.k, x + 13, y + 3, t); if (!ov.ready) { c(x + 3, y + 17, Math.round(35 * Math.min(1, ov.p)), 2, '#ffe27a'); } else if (!ov.burnt && (t >> 3) % 2) { tx('꺼내기!', x + 20, y + 1, '#ffe27a', 8, 'center', true); } else if (ov.burnt) tx('탐', x + 20, y + 1, '#e8a0a0', 8, 'center'); }
     else tx('오븐', x + 20, y + 8, '#6a5a60', 8, 'center'); });
   // 재료 버튼
