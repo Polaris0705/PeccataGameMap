@@ -64,9 +64,9 @@ async function dioExport(kind) {
     const man = { app: 'peccata-dots', v: 1, at: Date.now(), items: items.map(it => ({ path: dioPath(it), kind: it.kind, key: it.key, dir: it.dir, name: it.name, n: it.n, ms: it.ms, fms: it.fms, changed: it.changed })) };
     if (kind === 'json') { man.items.forEach((m, i) => m.png = items[i].url); dioDown(new Blob([JSON.stringify(man)], { type: 'application/json' }), `저택도트_백업_${dioStamp()}.json`); }
     else { const files = items.map((it, i) => [man.items[i].path, dioUrlBytes(it.url)]); files.unshift(['manifest.json', new TextEncoder().encode(JSON.stringify(man, null, 1))]);
-      files.push(['읽어주세요.txt', new TextEncoder().encode('가구 · 토큰 그림 묶음.\n파일 이름 끝 _0앞 _1옆(왼쪽 보기) _2뒤 _9닫힘(커튼 친 모습) _8토끼없음(데이베드 토끼를 안고 간 모습).\n움직이는 그림은 세로로 장면이 이어져 있음 (manifest.json의 n = 장수).\nPNG를 고친 뒤 같은 이름 그대로 zip으로 묶어 앱에서 불러오면 바뀐 그림만 적용됨.\n파일 이름을 바꾸거나 지우면 그 그림은 건너뜀.\n')]);
+      files.push(['읽어주세요.txt', new TextEncoder().encode('가구 · 토큰 그림 묶음.\n파일 이름 끝 _0앞 _1옆(왼쪽 보기) _2뒤 _9닫힘(커튼 친 모습) _8토끼없음(데이베드 토끼를 안고 간 모습).\n움직이는 그림은 세로로 장면이 이어져 있어요 (manifest.json의 n = 장수).\nPNG를 고친 뒤 같은 이름 그대로 zip으로 묶어 앱에서 불러오면 바뀐 그림만 적용돼요.\n파일 이름을 바꾸거나 지우면 그 그림은 건너뛰어요.\n')]);
       dioDown(dioZip(files), `저택도트_${dioStamp()}.zip`); }
-    toast(`내보내기 완료 · 그림 ${items.length}장`);
+    toast(`내보냈어요 · 그림 ${items.length}장`);
   } catch (e) { toast('실패: ' + e.message); } finally { DIO.busy = false; }
 }
 
@@ -115,7 +115,7 @@ async function dioImport(file) {
           x.del.forEach(d => { delete pics[d]; delete n[d]; delete ms[d]; delete fms[d]; }); Object.entries(x.set).forEach(([d, s]) => { pics[d] = s.url; n[d] = s.n; ms[d] = s.ms; if (s.fms) fms[d] = s.fms; else delete fms[d]; });
           if (!Object.keys(pics).length) await B.del('avOv/' + avOvId(x.key)); else { if (JSON.stringify(pics).length > 900000) throw new Error('큼'); await B.set('avOv/' + avOvId(x.key), { key: x.key, pics, n, ms, fms, at: Date.now() }); } }
         ok++; } catch (e) { bad++; console.warn('dio', x.key, e); } }
-    toast(`불러오기 완료 ${ok}개${bad ? ' · 실패 ' + bad : ''}`); closeModal(); render();
+    toast(`불러왔어요 ${ok}개${bad ? ' · 실패 ' + bad : ''}`); closeModal(); render();
   } catch (e) { toast('실패: ' + e.message); } finally { DIO.busy = false; }
 }
 
@@ -123,7 +123,7 @@ async function dioImport(file) {
 function dioOpen() {
   const lab = dioLabOk();
   modal(`<h2 style="color:var(--gold2);margin-top:0">📦 도트 한번에 내보내기 · 불러오기</h2>
-    <p class="muted" style="font-size:.84rem;margin:0 0 8px">지금 보이는 그림 기준 (안 고친 것은 원래 그림).<br>불러오면 바뀐 그림만 적용, 같은 그림은 건너뜀.</p>
+    <p class="muted" style="font-size:.84rem;margin:0 0 8px">지금 보이는 그림 기준 (안 고친 것은 원래 그림).<br>불러오면 바뀐 그림만 적용, 같은 그림은 건너뛰어요.</p>
     <div class="toggles"><label class="chip ${DIO.furn ? 'on' : ''}"><input type="checkbox" ${DIO.furn ? 'checked' : ''} onchange="DIO.furn=this.checked;this.parentNode.classList.toggle('on',this.checked)" style="display:none">🪑 가구</label>
     ${lab ? `<label class="chip ${DIO.tok ? 'on' : ''}"><input type="checkbox" ${DIO.tok ? 'checked' : ''} onchange="DIO.tok=this.checked;this.parentNode.classList.toggle('on',this.checked)" style="display:none">🎎 토큰</label>` : ''}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px"><button class="primary" onclick="dioExport('zip')">🗜 PNG 묶음(zip)</button><button onclick="dioExport('json')">💾 백업(json)</button></div>

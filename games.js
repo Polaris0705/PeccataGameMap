@@ -25,7 +25,7 @@ const gbox = () => $('#gbox');
 const SIN_EMB = { wrath: '🔥', greed: '💰', sloth: '💤', gluttony: '🍗', pride: '👑', envy: '👁', lust: '🌹' };
 
 /* ================= 카드 짝맞추기 ================= */
-VIEWS.memory = () => `<div class="panel"><h2>🃏 카드 짝맞추기</h2><p class="muted">같은 그림 짝 찾기. 적게 뒤집을수록 은화 ↑ · ${capTxt('memory')}</p>
+VIEWS.memory = () => `<div class="panel"><h2>🃏 카드 짝맞추기</h2><p class="muted">같은 그림끼리 짝을 찾아요. 적게 뒤집을수록 은화 ↑ · ${capTxt('memory')}</p>
   <div id="gbox"><button class="primary" style="width:100%" onclick="memStart()">시작</button></div></div>`;
 const MEM_PIC = { '🗝️': 'key', '🕯️': 'candle', '🌹': 'rose', '🍷': 'wine', '📜': 'scroll', '🦉': 'owl', '🔮': 'ball', '⌛': 'glass' };
 const memPic = v => MEM_PIC[v] ? `<img src="img/games/m_${MEM_PIC[v]}.png" alt="${v}" onerror="this.replaceWith('${v}')">` : v;
@@ -39,7 +39,7 @@ function memStart() {
     if (first < 0) { first = i; draw(); return; }
     moves++; const a = cards[first];
     if (a.v === c.v) { a.done = c.done = true; a.open = c.open = false; first = -1; pairs++; draw();
-      if (pairs === 8) { const coins = Math.max(3, 18 - (moves - 8)), r = reward('memory', coins); finishGame(`<h2 style="color:var(--gold2);margin-top:0">🃏 다 찾음!</h2><p>${moves}번 뒤집어 완성</p><p class="muted">${r}</p><div class="row"><button class="primary" onclick="closeModal();memStart()">다시</button><button onclick="closeModal()">닫기</button></div>`); }
+      if (pairs === 8) { const coins = Math.max(3, 18 - (moves - 8)), r = reward('memory', coins); finishGame(`<h2 style="color:var(--gold2);margin-top:0">🃏 다 찾았어요!</h2><p>${moves}번 뒤집어 완성</p><p class="muted">${r}</p><div class="row"><button class="primary" onclick="closeModal();memStart()">다시</button><button onclick="closeModal()">닫기</button></div>`); }
     } else { lock = true; draw(); tos.push(setTimeout(() => { a.open = c.open = false; first = -1; lock = false; draw(); }, 750)); }
   };
   lockGame(() => tos.forEach(clearTimeout)); draw();
@@ -70,7 +70,7 @@ const refund = n => { P.coins += n; saveP(); };
 async function bjJoin(bet) {
   if (!spend(bet)) return;
   const ok = await bjTx(s => { if (s.phase !== 'bet' || s.seats[ME.uid]) return undefined; s.seats[ME.uid] = { name: myHo() ? cname(myHo()) : PROF.name, bet, hand: [], st: 'wait', res: '' }; return s; });
-  if (!ok) { refund(bet); toast('지금은 앉을 수 없음 (판이 진행 중)'); }
+  if (!ok) { refund(bet); toast('지금은 앉을 수 없어요 (판이 진행 중)'); }
 }
 async function bjLeave() {
   const mine = BJ && BJ.seats && BJ.seats[ME.uid]; if (!mine || BJ.phase !== 'bet') return;
@@ -112,7 +112,7 @@ VIEWS.blackjack = () => {
   const dealerHtml = (s.dealer || []).map((c, i) => cardHtml(c, playing && i === 1)).join('') || '<span class="muted">-</span>';
   return `<div class="panel"><h2>♠️ 살롱 블랙잭</h2><p class="muted">딜러보다 21에 가까우면 승리(2배), 블랙잭은 2.5배.</p>
    <div class="card"><b>딜러</b> ${playing ? '' : s.dealer.length ? `<span class="muted">(${bjVal(s.dealer)})</span>` : ''}<div style="margin-top:4px">${dealerHtml}</div></div>
-   ${seats.map(([u, p]) => `<div class="card" style="${u === turnU ? 'border-color:var(--gold)' : ''}"><div class="h"><b>${esc(p.name)}${u === ME.uid ? ' (나)' : ''}</b><span class="muted">걸음 ${p.bet}${p.hand.length ? ' · ' + bjVal(p.hand) : ''}${p.st === 'bust' ? ' · 버스트' : p.st === 'bj' ? ' · 블랙잭' : ''}${s.phase === 'done' && p.res ? ' · <b>' + BJ_RES[p.res] + '</b>' : u === turnU ? ' · 차례' : ''}</span></div><div>${p.hand.map(c => cardHtml(c)).join('')}</div></div>`).join('') || '<p class="muted">아직 아무도 앉지 않음.</p>'}
+   ${seats.map(([u, p]) => `<div class="card" style="${u === turnU ? 'border-color:var(--gold)' : ''}"><div class="h"><b>${esc(p.name)}${u === ME.uid ? ' (나)' : ''}</b><span class="muted">걸음 ${p.bet}${p.hand.length ? ' · ' + bjVal(p.hand) : ''}${p.st === 'bust' ? ' · 버스트' : p.st === 'bj' ? ' · 블랙잭' : ''}${s.phase === 'done' && p.res ? ' · <b>' + BJ_RES[p.res] + '</b>' : u === turnU ? ' · 차례' : ''}</span></div><div>${p.hand.map(c => cardHtml(c)).join('')}</div></div>`).join('') || '<p class="muted">아직 아무도 앉지 않아요.</p>'}
    <div style="margin-top:10px">
    ${s.phase === 'bet' ? (me ? `<div class="row"><button class="primary" onclick="bjDeal()">카드 나누기</button><button onclick="bjLeave()">일어나기 (돌려받기)</button></div><p class="muted">다른 사람이 앉기를 기다렸다가 아무나 "카드 나누기"를 누르면 시작.</p>`
      : `<div class="row">${[5, 10, 20, 50].map(b => `<button onclick="bjJoin(${b})" ${P.coins < b ? 'disabled' : ''}>${b} 은화 걸고 앉기</button>`).join('')}</div>`) : ''}

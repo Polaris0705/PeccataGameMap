@@ -26,7 +26,7 @@ function botDel() {
 function botBar(r) {
   if (!r || r.host !== ME.uid || r.status !== 'lobby' || !BOT_TYPES.includes(r.type)) return '';
   const n = botsOf(r).length;
-  return `<div class="row" style="gap:6px;margin:6px 0"><button class="sm" onclick="botAdd()" ${n >= BOT_NAMES.length ? 'disabled' : ''}>🤖 봇 추가</button>${n ? `<button class="sm" onclick="botDel()">봇 빼기</button>` : ''}<span class="muted" style="font-size:.8rem">봇 ${n}명 · 방장 화면이 대신 움직임</span></div>`;
+  return `<div class="row" style="gap:6px;margin:6px 0"><button class="sm" onclick="botAdd()" ${n >= BOT_NAMES.length ? 'disabled' : ''}>🤖 봇 추가</button>${n ? `<button class="sm" onclick="botDel()">봇 빼기</button>` : ''}<span class="muted" style="font-size:.8rem">봇 ${n}명 · 방장 화면이 대신 움직여요</span></div>`;
 }
 const BOT = { t: {}, said: {} };   // 봇별 다음 행동 시각
 const botWait = (key, a, b) => { const now = Date.now(); if (!BOT.t[key]) BOT.t[key] = now + a + Math.random() * (b - a); return now >= BOT.t[key]; };
@@ -59,7 +59,7 @@ function botAuction(r) {
 }
 
 /* ---------- 라이어 ---------- */
-const BOT_HINT = ['자주 보는 거', '생각보다 흔함', '분위기 있음', '좋아하는 사람 많음', '옛날부터 있었음', '손이 많이 감', '보면 바로 앎', '여럿이 같이 쓰기도 함', '크기는 그때그때 다름', '이름은 다들 앎', '은근히 무서울 때도 있음', '저택에도 있을 법함'];
+const BOT_HINT = ['자주 보는 거', '생각보다 흔해요', '분위기 있어요', '좋아하는 사람 많아요', '옛날부터 있었어요', '손이 많이 가요', '보면 바로 알아요', '여럿이 같이 쓰기도 해요', '크기는 그때그때 달라요', '이름은 다들 알아요', '은근히 무서울 때도 있어요', '저택에도 있을 법해요'];
 function botLiar(r) {
   const S = r.state || {}; if (r.status !== 'play') return; const bots = botsOf(r), A = PANSWER && PANSWER.round === S.round ? PANSWER : null;
   if (S.phase === 'hint') { const cur = (S.order || [])[S.turn]; if (!isBot(cur) || !botWait(`l_${S.round}_${S.turn}`, 1800, 4200)) return;
@@ -75,7 +75,7 @@ function botLiar(r) {
 
 /* ---------- 인랑 ---------- */
 const BOT_WW_ACT = {};   // `${round}_${n}_${bot}` → 대상 (방장 기기에만)
-const BOT_WW_SAY = ['음… 아직 모르겠음', '어젯밤 조용했던 사람이 수상함', '나는 마을 사람임', '말이 적은 사람부터 보자', '투표는 신중하게', '그 말 좀 이상한데?', '일단 믿어 봄'];
+const BOT_WW_SAY = ['음… 아직 모르겠어요', '어젯밤 조용했던 사람이 수상해요', '나는 마을 사람이에요', '말이 적은 사람부터 보자', '투표는 신중하게', '그 말 좀 이상한데?', '일단 믿어 봐요'];
 function botWerewolf(r) {
   const S = r.state || {}; if (r.status !== 'play' || !WWA || WWA.round !== S.round) return; const R = WWA.roles, alive = S.alive || [];
   botsOf(r).filter(b => alive.includes(b)).forEach(b => {

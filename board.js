@@ -71,12 +71,12 @@ function bdPin(c) { return { x: c.x + (BD_W[c.t] || 140) / 2, y: c.y + 7 }; }
 /* ---------- 화면 ---------- */
 VIEWS.board = () => {
   const uid = bdCurId();
-  if (!uid) return `<div class="panel"><h2>🧵 추리 보드</h2><p class="muted">아직 만든 추리 보드 없음.<br>PL이 단서를 붙이기 시작하면 여기서 볼 수 있음.</p></div>`;
+  if (!uid) return `<div class="panel"><h2>🧵 추리 보드</h2><p class="muted">아직 만든 추리 보드 없음.<br>PL이 단서를 붙이기 시작하면 여기서 볼 수 있어요.</p></div>`;
   const d = bdDoc(uid), ed = bdCanEdit(uid), own = uid === ME.uid, l = bdList(), cards = bdCards(d).sort((a, b) => (a.z || 0) - (b.z || 0));
   const who = (d.who || []).filter(u => userOf(u));
   const z = BD.z;
   return `<div class="panel${BD.full ? ' bdfull' : ''}" id="bdBox">
-  ${BD.full ? '' : `<h2 style="margin-bottom:4px">🧵 추리 보드</h2><p class="muted" style="margin:0 0 8px;word-break:keep-all">세션에서 얻은 단서를 붙이고 붉은 실로 잇는 조사판.<br>카드를 끌어 옮기고, 눌러서 고침.</p>`}
+  ${BD.full ? '' : `<h2 style="margin-bottom:4px">🧵 추리 보드</h2><p class="muted" style="margin:0 0 8px;word-break:keep-all">세션에서 얻은 단서를 붙이고 붉은 실로 잇는 조사판.<br>카드를 끌어 옮기고, 눌러서 고쳐요.</p>`}
   ${l.length > 1 ? `<div class="bdbar">${l.map(k => `<button class="sm ${k === uid ? 'primary' : ''}" onclick="BD.cur='${k}';BD.la=null;BD.sx=BD.sy=0;render()">${k === ME.uid ? '📌 ' : '👥 '}${esc(bdOwnName(k))}</button>`).join('')}</div>` : ''}
   <div class="bdbar">
     ${ed ? `<button class="sm" onclick="bdNew('memo')">＋ 메모</button><button class="sm" onclick="bdNew('photo')">📷 사진</button><button class="sm" onclick="bdNew('person')">👤 인물</button><button class="sm" onclick="bdNew('item')">🎒 소지품</button>
@@ -96,7 +96,7 @@ VIEWS.board = () => {
       <svg class="bdsv" id="bdSv" width="${BW}" height="${BH}" style="z-index:${cards.length + 5}">${bdSvg(d, null, 'p')}</svg>
     </div></div>
   </div>
-  ${cards.length ? '' : `<p class="muted" style="font-size:.85rem;margin:6px 0 0">${ed ? '위 버튼으로 첫 단서를 붙여 보기.' : '아직 붙은 단서 없음.'}</p>`}
+  ${cards.length ? '' : `<p class="muted" style="font-size:.85rem;margin:6px 0 0">${ed ? '위 버튼으로 첫 단서를 붙여 보세요.' : '아직 붙은 단서 없어요.'}</p>`}
   </div>`;
 };
 function bdCardHtml(c, zi, uid) {
@@ -192,10 +192,10 @@ function bdModal() {
     <label class="f">한 줄 설명 (선택)</label><input id="bdCap" maxlength="60" value="${esc(e.cap || '')}" placeholder="예: 2층 복도의 초상화">`;
   else if (e.t === 'person') f = `<label class="f">누구</label><div class="toggles" id="bdHo">${HO_CODES.map(c => `<span class="chip ${e.ho === c ? 'on' : ''}" onclick="bdHoPick('${c}',this)">${esc(cname(c))}</span>`).join('')}<span class="chip ${!e.ho ? 'on' : ''}" onclick="bdHoPick('',this)">✍ 직접 쓰기</span></div>
     <div id="bdNmB" style="${e.ho ? 'display:none' : ''}"><label class="f">이름</label><input id="bdNm" maxlength="20" value="${esc(e.name || '')}" placeholder="예: 집사, 수상한 손님"></div>
-    <label class="f">메모 (선택)</label><textarea id="bdSub" rows="2" maxlength="80" placeholder="예: 그날 밤 서재에 있었다고 함">${esc(e.sub || '')}</textarea>`;
+    <label class="f">메모 (선택)</label><textarea id="bdSub" rows="2" maxlength="80" placeholder="예: 그날 밤 서재에 있었다고 해요">${esc(e.sub || '')}</textarea>`;
   else if (e.t === 'item') { const mine = ITEMS.filter(i => i.owner === ME.uid || i.id === e.itemId);
     f = `<label class="f">물건 <span class="muted">(내 소지품에서)</span></label>${mine.length ? `<div class="bdchips" id="bdIt">${mine.map(i => `<span class="chip ${e.itemId === i.id ? 'on' : ''}" onclick="BD.ed.itemId='${i.id}';BD.ed.iname=${esc(JSON.stringify(i.name || ''))};document.querySelectorAll('#bdIt .chip').forEach(x=>x.classList.remove('on'));this.classList.add('on')">${i.img ? `<img src="${i.img}" style="width:20px;height:20px;object-fit:contain;vertical-align:middle;image-rendering:pixelated"> ` : '📦 '}${esc(i.name)}</span>`).join('')}</div>` : '<p class="muted">가진 소지품 없음</p>'}
-    <label class="f">메모 (선택)</label><textarea id="bdSub" rows="2" maxlength="60" placeholder="예: 열쇠 구멍 모양이 이상함">${esc(e.sub || '')}</textarea>`; }
+    <label class="f">메모 (선택)</label><textarea id="bdSub" rows="2" maxlength="60" placeholder="예: 열쇠 구멍 모양이 이상해요">${esc(e.sub || '')}</textarea>`; }
   modal(`<h2 style="color:var(--gold2);margin-top:0">${T} ${e.id ? '카드' : '붙이기'}</h2>${f}
     <div class="row" style="margin-top:12px">${e.id ? `<button class="danger" onclick="bdDel('${e.id}')">🗑 떼기</button>` : ''}<button onclick="closeModal()">취소</button><button class="primary" onclick="bdSave()">${e.id ? '저장' : '붙이기'}</button></div>`);
 }
@@ -206,12 +206,12 @@ function bdImg() { const inp = document.createElement('input'); inp.type = 'file
 async function bdSave() {
   const e = BD.ed, uid = BD.cur, d = bdDoc(uid), v = s => ($(s) || {}).value;
   const c = { t: e.t };
-  if (e.t === 'memo') { c.text = (v('#bdTx') || '').trim(); c.col = e.col || BD_COLS[0][0]; if (!c.text) return toast('내용을 적기'); }
-  else if (e.t === 'photo') { c.img = e.img || ''; c.cap = (v('#bdCap') || '').trim(); if (!c.img) return toast('사진을 고르기');
+  if (e.t === 'memo') { c.text = (v('#bdTx') || '').trim(); c.col = e.col || BD_COLS[0][0]; if (!c.text) return toast('내용을 적어 주세요'); }
+  else if (e.t === 'photo') { c.img = e.img || ''; c.cap = (v('#bdCap') || '').trim(); if (!c.img) return toast('사진을 골라 주세요');
     if (!e.id && bdCards(d).filter(x => x.t === 'photo').length >= BD_MAXPH) return toast(`사진은 ${BD_MAXPH}장까지`); }
-  else if (e.t === 'person') { c.ho = e.ho || ''; c.name = c.ho ? '' : (v('#bdNm') || '').trim(); c.sub = (v('#bdSub') || '').trim(); if (!c.ho && !c.name) return toast('누구인지 고르거나 적기'); }
-  else if (e.t === 'item') { c.itemId = e.itemId || ''; c.iname = e.iname || ''; c.sub = (v('#bdSub') || '').trim(); if (!c.itemId) return toast('물건을 고르기'); }
-  if (bdTooBig(d, JSON.stringify(c).length - (e.id ? JSON.stringify((d.cards || {})[e.id] || {}).length : 0))) return toast('보드가 가득 참 · 사진 몇 장을 떼기');
+  else if (e.t === 'person') { c.ho = e.ho || ''; c.name = c.ho ? '' : (v('#bdNm') || '').trim(); c.sub = (v('#bdSub') || '').trim(); if (!c.ho && !c.name) return toast('누구인지 고르거나 적어 주세요'); }
+  else if (e.t === 'item') { c.itemId = e.itemId || ''; c.iname = e.iname || ''; c.sub = (v('#bdSub') || '').trim(); if (!c.itemId) return toast('물건을 골라 주세요'); }
+  if (bdTooBig(d, JSON.stringify(c).length - (e.id ? JSON.stringify((d.cards || {})[e.id] || {}).length : 0))) return toast('보드가 가득 찼어요 · 사진 몇 장을 떼어 주세요');
   try {
     if (e.id) { const old = (d.cards || {})[e.id] || {}; await bdPut(uid, { [`cards.${e.id}`]: Object.assign({}, old, c) }); }
     else { const p = bdCenter(BD_W[e.t] || 140); Object.assign(c, p, { z: Date.now(), by: ME.uid, at: Date.now() }); await bdPut(uid, { [`cards.${bdRid()}`]: c }); }
@@ -221,7 +221,7 @@ async function bdSave() {
 async function bdDel(id) {
   if (!confirm('이 카드를 뗄까요? 이어진 실도 같이 끊어져요.')) return; const uid = BD.cur, d = bdDoc(uid), upd = { [`cards.${id}`]: null };
   bdLinks(d).filter(l => l.a === id || l.b === id).forEach(l => upd[`links.${l.id}`] = null);
-  try { await bdPut(uid, upd); closeModal(); toast('떼기 완료'); render(); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+  try { await bdPut(uid, upd); closeModal(); toast('뗐어요'); render(); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 
 /* ---------- 실 ---------- */
@@ -239,21 +239,21 @@ function bdLinkEdit(lid) {
     <div class="row" style="margin-top:12px"><button class="danger" onclick="bdLinkDel('${lid}')">✂ 끊기</button><button onclick="closeModal()">취소</button><button class="primary" onclick="bdLinkSave('${lid}')">저장</button></div>`);
 }
 async function bdLinkSave(lid) { try { await bdPut(BD.cur, { [`links.${lid}.label`]: ($('#bdLl').value || '').trim() }); closeModal(); render(); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
-async function bdLinkDel(lid) { if (!confirm('이 실을 끊을까요?')) return; try { await bdPut(BD.cur, { [`links.${lid}`]: null }); closeModal(); toast('끊기 완료'); render(); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
+async function bdLinkDel(lid) { if (!confirm('이 실을 끊을까요?')) return; try { await bdPut(BD.cur, { [`links.${lid}`]: null }); closeModal(); toast('끊었어요'); render(); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
 
 /* ---------- 같이 쓰기 ---------- */
 function bdShare() {
   const d = bdDoc(ME.uid); window._bdWho = (d.who || []).slice();
   const us = USERS.filter(u => u.id !== ME.uid && !isAdminUser(u)).sort((a, b) => String(a.ho || 'z').localeCompare(String(b.ho || 'z')));
-  modal(`<h2 style="color:var(--gold2);margin-top:0">👥 같이 쓰기</h2><p class="muted" style="font-size:.85rem">고른 사람은 이 보드를 보고 카드·실을 붙이거나 고칠 수 있음. KP는 늘 볼 수 있음.</p>
+  modal(`<h2 style="color:var(--gold2);margin-top:0">👥 같이 쓰기</h2><p class="muted" style="font-size:.85rem">고른 사람은 이 보드를 보고 카드·실을 붙이거나 고칠 수 있어요. KP는 늘 볼 수 있어요.</p>
     ${us.length ? `<div class="toggles" id="bdWho">${us.map(u => `<span class="chip ${window._bdWho.includes(u.id) ? 'on' : ''}" onclick="bdWhoTog('${u.id}',this)">${esc((u.ho ? hoName(u.ho) + ' · ' : '') + uname(u))}</span>`).join('')}</div>` : '<p class="muted">아직 다른 PL 없음</p>'}
     <div class="row" style="margin-top:12px"><button onclick="closeModal()">취소</button><button class="primary" onclick="bdShareSave()">저장</button></div>`);
 }
 function bdWhoTog(u, el) { const w = new Set(window._bdWho || []); w.has(u) ? w.delete(u) : w.add(u); window._bdWho = [...w]; el.classList.toggle('on', w.has(u)); }
 async function bdShareSave() {
   const d = bdDoc(ME.uid), old = d.who || [], nw = (window._bdWho || []).filter(u => userOf(u));
-  try { await bdEnsure(ME.uid); await B.update('boards/' + ME.uid, { who: nw, at: Date.now() }); closeModal(); toast('저장 완료'); render();
-    const add = nw.filter(u => !old.includes(u)); if (add.length && typeof sPing === 'function') sPing(add, '🧵 추리 보드 초대', `${PROF && PROF.ho ? hoName(PROF.ho) : uname(userOf(ME.uid))}의 추리 보드를 같이 쓸 수 있게 됨`, 'board');
+  try { await bdEnsure(ME.uid); await B.update('boards/' + ME.uid, { who: nw, at: Date.now() }); closeModal(); toast('저장했어요'); render();
+    const add = nw.filter(u => !old.includes(u)); if (add.length && typeof sPing === 'function') sPing(add, '🧵 추리 보드 초대', `${PROF && PROF.ho ? hoName(PROF.ho) : uname(userOf(ME.uid))}의 추리 보드를 같이 쓸 수 있게 돼요`, 'board');
   } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 

@@ -587,7 +587,7 @@ function avColor(slot, v) {
   const ck = AVCOLKEY[slot]; if (slot !== 'hair' && slot !== 'eye' && slot !== 'face') { const room = myRoom(); if ((room.dye || 0) < 1) { toast('염료 부족'); avEditDraw(); return; } room.dye--; saveP(); }
   AVE.cfg[ck] = v; avEditDraw();
 }
-function avSave() { const home = P.avatar && P.avatar.home; P.avatar = Object.assign({}, AVE.cfg, home ? { home } : {}); saveP(); closeModal(); toast('토큰 저장 완료'); render(); }
+function avSave() { const home = P.avatar && P.avatar.home; P.avatar = Object.assign({}, AVE.cfg, home ? { home } : {}); saveP(); closeModal(); toast('토큰을 저장했어요'); render(); }
 
 /* ---------- 직접 만든 옷 (도트 편집기) ---------- */
 let WFD = null;
@@ -619,7 +619,7 @@ async function wfSave() {
   wfRead(); const d = WFD; if (!d.name) return toast('이름 입력 필요'); if (!d.pics[0]) return toast('앞모습 필수');
   const doc = { name: d.name.slice(0, 20), slot: d.slot, kind: d.kind, by: d.by || ME.uid, byName: d.byName || PROF.name || '', pics: d.pics, at: d.at || Date.now() };
   if (d.kind === 'kp') Object.assign(doc, { cost: d.cost, sell: d.sell !== false });
-  try { const id = d.id || ('w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); await B.set('wear/' + id, clean(doc)); WFD = null; closeModal(); toast('옷 저장 완료'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+  try { const id = d.id || ('w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)); await B.set('wear/' + id, clean(doc)); WFD = null; closeModal(); toast('옷을 저장했어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 async function wfDel(id) { if (!confirm('이 옷을 삭제할까요? (착용자에게서도 삭제)')) return; try { await B.del('wear/' + id); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
 
@@ -672,7 +672,7 @@ async function avOvExport(keys) {
   const name = 'token_' + (keys.length === 1 ? keys[0].replace(/[:]/g, '_') : 'all') + '.png';
   out.toBlob(async blob => { const f = new File([blob], name, { type: 'image/png' });
     try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('내보내기 완료'); }, 'image/png');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('내보냈어요'); }, 'image/png');
 }
 function avMyRefCfg(key) { const my = typeof P !== 'undefined' && P ? avCfgOf(P) : null, o = avOvCfg(key); if (!my) return o;
   const [k, id] = key.split(':'), c = Object.assign({}, my), keepCol = (sl, ck) => { if (c[sl] !== id) c[ck] = o[ck]; c[sl] = id; };
@@ -726,13 +726,13 @@ const AV_LSRC = () => ({ views: ['앞', '옆', '뒤'], list: AV_OV_GROUPS().map(
     if (src) { const n = (o.n || {})[v] || 1; return { url: await avToFull(src, n), n }; } return { url: avLayerPng(key, v), n: 1 }; } });
 const avOvId = key => key.replace(':', '__');
 async function avOvSave(key) {
-  const pics = AVOD.pics; try { if (!Object.keys(pics).length) await B.del('avOv/' + avOvId(key)); else { const n = {}, ms = {}, fms = {}; Object.keys(pics).forEach(d => { n[d] = AVOD.n[d] || 1; ms[d] = AVOD.ms[d] || 220; if (AVOD.fms[d]) fms[d] = AVOD.fms[d]; }); await B.set('avOv/' + avOvId(key), { key, pics, n, ms, fms, at: Date.now() }); } AVOD = null; closeModal(); toast(Object.keys(pics).length ? '저장 완료! 모든 토큰에 적용됨' : '원래 그림으로 돌림'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+  const pics = AVOD.pics; try { if (!Object.keys(pics).length) await B.del('avOv/' + avOvId(key)); else { const n = {}, ms = {}, fms = {}; Object.keys(pics).forEach(d => { n[d] = AVOD.n[d] || 1; ms[d] = AVOD.ms[d] || 220; if (AVOD.fms[d]) fms[d] = AVOD.fms[d]; }); await B.set('avOv/' + avOvId(key), { key, pics, n, ms, fms, at: Date.now() }); } AVOD = null; closeModal(); toast(Object.keys(pics).length ? '저장 완료! 모든 토큰에 적용돼요' : '원래 그림으로 돌려요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 function avItemInfo(sl, id) { const it = id ? AV_ITEMS[sl][id] : null, added = !id || (it && it[3]), sn = AV_SLOTS.find(x => x[0] === sl)[1];
   modal(`<h2 style="color:var(--gold2);margin-top:0">🏷 ${id ? esc(it[0]) : '새 ' + sn}</h2>
     <label class="f">이름</label><input id="aiN" maxlength="20" value="${esc(it ? it[0] : '')}" placeholder="예: 땋은 머리">
     <label class="f">가격 (은화 · 0이면 공짜)</label><input id="aiC" type="number" min="0" value="${it ? it[1] : 0}">
-    ${added ? `<label class="f">색 바꾸기 기준색</label><div class="row" style="gap:8px;align-items:center"><input id="aiK" type="color" value="${it ? it[2] : '#888888'}" style="width:60px"><span class="muted" style="font-size:.78rem">이 색과 그 밝기 단계로 그린 부분이 토큰 색에 따라 바뀜 · 도트 편집기 색 줄 맨 앞에 나옴</span></div>`
+    ${added ? `<label class="f">색 바꾸기 기준색</label><div class="row" style="gap:8px;align-items:center"><input id="aiK" type="color" value="${it ? it[2] : '#888888'}" style="width:60px"><span class="muted" style="font-size:.78rem">이 색과 그 밝기 단계로 그린 부분이 토큰 색에 따라 바뀌어요 · 도트 편집기 색 줄 맨 앞에 나와요</span></div>`
       : `<p class="muted" style="font-size:.78rem">원래 이름: ${esc(AV_ITEMS_BASE[sl][id][0])}</p>`}
     <div class="row" style="margin-top:10px"><button onclick="closeModal()">취소</button>${id && added ? `<button class="danger" onclick="avItemDel('${sl}','${id}')">🗑 지우기</button>` : ''}<button class="primary" onclick="avItemSave('${sl}','${id}')">저장</button></div>`);
 }
@@ -740,11 +740,11 @@ async function avItemSave(sl, id) { const nm = $('#aiN').value.trim().slice(0, 2
   const X = { add: JSON.parse(JSON.stringify(AVX.add || {})), names: JSON.parse(JSON.stringify(AVX.names || {})), cost: JSON.parse(JSON.stringify(AVX.cost || {})) };
   if (!id || (AV_ITEMS[sl][id] || [])[3]) { id = id || ('x' + Date.now().toString(36)); X.add[sl] = X.add[sl] || {}; X.add[sl][id] = { name: nm, cost, col: k ? k.value : '#888888' }; }
   else { const b = AV_ITEMS_BASE[sl][id]; X.names[sl] = X.names[sl] || {}; X.cost[sl] = X.cost[sl] || {}; if (nm === b[0]) delete X.names[sl][id]; else X.names[sl][id] = nm; if (cost === b[1]) delete X.cost[sl][id]; else X.cost[sl][id] = cost; }
-  try { await B.set('avOv/_items', Object.assign(X, { at: Date.now() })); closeModal(); toast('저장 완료'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
-async function avItemDel(sl, id) { if (!confirm('이 템을 지울까요? 입고 있던 토큰에서는 사라짐.')) return;
+  try { await B.set('avOv/_items', Object.assign(X, { at: Date.now() })); closeModal(); toast('저장했어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
+async function avItemDel(sl, id) { if (!confirm('이 템을 지울까요? 입고 있던 토큰에서는 사라져요.')) return;
   const X = { add: JSON.parse(JSON.stringify(AVX.add || {})), names: AVX.names || {}, cost: AVX.cost || {} }; if (X.add[sl]) delete X.add[sl][id];
   const keys = sl === 'hair' ? ['hairF:' + id, 'hairB:' + id] : sl === 'outer' ? ['outer:' + id, 'outerD:' + id] : [sl + ':' + id];
-  try { await B.set('avOv/_items', Object.assign(X, { at: Date.now() })); for (const k of keys) if (AVOV[k]) await B.del('avOv/' + avOvId(k)); closeModal(); toast('지우기 완료'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
+  try { await B.set('avOv/_items', Object.assign(X, { at: Date.now() })); for (const k of keys) if (AVOV[k]) await B.del('avOv/' + avOvId(k)); closeModal(); toast('지웠어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
 /* 프리셋: 같은 종류 층의 원래 그림(원본 데이터) + 고친 그림. 이 층 기준색으로 맞춰서 */
 const avKind = k => k === 'outerD' ? 'outer' : k;
 function avPresetList(key) { const [k] = key.split(':'), groups = AV_OV_GROUPS().filter(([, l]) => l.some(([kk]) => avKind(kk.split(':')[0]) === avKind(k)));
@@ -756,7 +756,7 @@ async function avPresetPic(pk, key, d) { const [src, kk] = pk.split('|'), to = a
   const o = AVOV[kk], u = o && o.pics && o.pics[d]; if (!u) return null; await avLoadUrls([u]); const from = avLayerCol(kk, avOvCfg(kk))[0], im = avRecolor(u, from, to); if (!im) return null;
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); const n = (o.n || {})[d] || 1; return { url: await avToFull(c.toDataURL('image/png'), n), n, ms: (o.ms || {})[d] }; }
 function avPresetPick(key) { const L = avPresetList(key);
-  modal(`<h2 style="color:var(--gold2);margin-top:0">📂 프리셋 불러오기</h2><p class="muted" style="font-size:.82rem;margin:0 0 6px">고른 그림으로 이 층을 바꿈 · 저장해야 적용</p>
+  modal(`<h2 style="color:var(--gold2);margin-top:0">📂 프리셋 불러오기</h2><p class="muted" style="font-size:.82rem;margin:0 0 6px">고른 그림으로 이 층을 바꿔요 · 저장해야 적용</p>
     <select id="apK" style="width:100%">${L.map(([g, it]) => `<optgroup label="${g}">${it.map(([v, n]) => `<option value="${v}" ${v === 'o|' + key ? 'selected' : ''}>${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>
     <label class="f">방향</label><select id="apD"><option value="a">앞·옆·뒤 전부</option><option value="0">앞모습만</option><option value="1">옆모습만</option><option value="2">뒷모습만</option></select>
     <div class="row" style="margin-top:10px"><button onclick="avOvEdit('${key}')">취소</button><button class="primary" onclick="avPresetGo('${key}')">불러오기</button></div>`); }
@@ -764,9 +764,9 @@ async function avPresetGo(key) { const pk = $('#apK').value, dv = $('#apD').valu
   for (const d of ds) { if (pk === 'o|' + key) { delete AVOD.pics[d]; delete AVOD.n[d]; delete AVOD.ms[d]; delete AVOD.fms[d]; continue; }   // 이 템 원본 = 원래대로
     const r = await avPresetPic(pk, key, d); if (!r) continue; AVOD.pics[d] = r.url; AVOD.n[d] = r.n || 1; if (r.ms) AVOD.ms[d] = r.ms; delete AVOD.fms[d]; }
   toast('프리셋 불러옴 · 저장해야 적용'); avOvEdit(key); }
-async function avOvReset(key) { if (!confirm('원래 그림으로 되돌릴까요?')) return; try { await B.del('avOv/' + avOvId(key)); toast('복구 완료'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
+async function avOvReset(key) { if (!confirm('원래 그림으로 되돌릴까요?')) return; try { await B.del('avOv/' + avOvId(key)); toast('복구했어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
 VIEWS.kavatar = () => {
-  if (!IS_ADMIN) return '<div class="panel">KP만 볼 수 있음.</div>';
+  if (!IS_ADMIN) return '<div class="panel">KP만 볼 수 있어요.</div>';
   let ok = false; try { ok = sessionStorage.getItem('peccata_avpw') === '1'; } catch (e) {}
   if (!ok) return `<div class="panel" style="max-width:360px;margin:30px auto;text-align:center"><h2>🔒 토큰 시험실</h2><p class="muted">비밀번호 입력</p><input id="avPw" type="password" inputmode="numeric" maxlength="12" style="text-align:center;font-size:1.2rem" onkeydown="if(event.key==='Enter')avPwTry()"><button class="primary" style="width:100%;margin-top:8px" onclick="avPwTry()">들어가기</button></div>`;
   const mine = avCfgOf(P), kpW = WEAR.filter(w => w.kind === 'kp'), plW = WEAR.filter(w => w.kind === 'pl');
@@ -774,14 +774,14 @@ VIEWS.kavatar = () => {
     <div class="row" style="gap:6px;flex-wrap:wrap"><button class="primary" onclick="avEdit()">${mine ? '✏ 내 토큰 꾸미기' : '＋ 내 토큰 만들기'}</button><button onclick="avFake(${AVFAKE.length ? 0 : 2})">${AVFAKE.length ? '손님 없애기' : '👥 시험용 손님 2명'}</button><button onclick="avFake(2)">🎲 손님 다시 뽑기</button>
     <button class="${AVCFG.open ? 'danger' : ''}" onclick="avOpenToggle()">${AVCFG.open ? '🔒 다시 KP만 보기' : '🌐 모두에게 공개'}</button></div>
     <div class="row" style="gap:6px;align-items:center;margin:8px 0 4px"><span class="muted" style="font-size:.8rem;flex:0 0 auto">시험할 방</span><select onchange="AVTEST_SRC=this.value;AVLOCAL[ME.uid]&&(AVLOCAL[ME.uid].pose=null);AVFAKE.forEach(f=>f.pose=null)">${avTestRooms().map(([v, n]) => `<option value="${v}" ${AVTEST_SRC === v ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
-    <p class="muted" style="font-size:.8rem;margin:0 0 4px">바닥 터치 → 이동 · PL 방은 가구 배치만 빌려와서 보기만 함 (그 방엔 아무것도 안 남음)</p>
+    <p class="muted" style="font-size:.8rem;margin:0 0 4px">바닥 터치 → 이동 · PL 방은 가구 배치만 빌려와서 보기만 해요 (그 방엔 아무것도 안 남아요)</p>
     ${roomCvHtml(AVTEST_SRC && PROGS.some(p => p.id === AVTEST_SRC) ? hoRoom(AVTEST_SRC) : PROF.ho ? myRoom() : hoRoom('__avtest'), 'roomcv', 'avTestCv')}</div>
    <div class="panel"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">🧥 KP가 만든 옷</h2><button class="primary" style="flex:0 0 auto" onclick="wfNew('one','kp')">＋ 새 옷</button></div>
     ${kpW.map(w => `<div class="item" style="margin:4px 0"><div style="display:flex;align-items:center;gap:8px"><img src="${(w.pics || {})[0] || ''}" style="height:48px;image-rendering:pixelated;background:#2a2420"><div><b>${esc(w.name)}</b><div class="muted" style="font-size:.78rem">${esc((AV_SLOTS.find(s => s[0] === w.slot) || [, ''])[1])} · ${w.cost || 0} 은화${w.sell === false ? ' · 판매 안 함' : ''}</div></div></div><div class="row" style="flex:0 0 auto;gap:4px"><button class="sm" onclick="wfEdit('${w.id}')">고치기</button><button class="sm danger" onclick="wfDel('${w.id}')">지우기</button></div></div>`).join('') || '<p class="muted">없음</p>'}</div>
    ${avOvSection()}
    ${plW.length ? `<div class="panel"><h2>🎨 PL이 만든 옷 (${plW.length})</h2>${plW.map(w => `<div class="item" style="margin:4px 0"><div style="display:flex;align-items:center;gap:8px"><img src="${(w.pics || {})[0] || ''}" style="height:40px;image-rendering:pixelated;background:#2a2420"><b>${esc(w.name)}</b> <span class="muted">${esc(w.byName || '')}</span></div><button class="sm danger" onclick="wfDel('${w.id}')">지우기</button></div>`).join('')}</div>` : ''}`;
 };
-async function avOpenToggle() { const v = !AVCFG.open; if (v && !confirm('전체 PL에게 공개할까요?')) return; try { await B.set('settings/avatar', { open: v }, true); toast(v ? '모두에게 공개 완료' : 'KP만 보이게 함'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
+async function avOpenToggle() { const v = !AVCFG.open; if (v && !confirm('전체 PL에게 공개할까요?')) return; try { await B.set('settings/avatar', { open: v }, true); toast(v ? '모두에게 공개 완료' : 'KP만 보이게 해요'); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
 const AVTEST = { items: [], invc: [], wall: 'plain', floor: 'plank', cols: { frame: null }, arc: {}, ow: [], dye: 0 };
 let AVTEST_SRC = '';   // 시험실 방: '' = 내 방(없으면 빈 방) · uid = 그 PL 방 가구 배치
 function avTestRooms() { const nm = id => { const u = (typeof USERS !== 'undefined' ? USERS : []).find(x => x.id === id); return u ? (u.name || u.email || id) : id; };
@@ -792,7 +792,7 @@ function avTestPaint() {
   if (AVTEST_SRC && PROGS.some(p => p.id === AVTEST_SRC)) { const p = PROGS.find(x => x.id === AVTEST_SRC); if (!AVTEST_RC || AVTEST_RC.src !== AVTEST_SRC || AVTEST_RC.at !== p.room) AVTEST_RC = { src: AVTEST_SRC, at: p.room, room: hoRoom(AVTEST_SRC) }; room = AVTEST_RC.room; }
   else room = PROF.ho ? myRoom() : hoRoom('__avtest');
   AV_PAINT_OWNER = AVTEST_ROOM; paintRoomLazy(cv, room, {}); AV_PAINT_OWNER = null;
-  cv.onclick = ev => { if (!avCfgOf(P)) return toast('토큰 먼저 만들기'); const p = cvPos(cv, ev), it = itemAt(room, p.x, p.y); if (it && avHangTap(AVTEST_ROOM, it)) return; if (it && avSeatTap(AVTEST_ROOM, it, room, p)) return; avWalkTo(AVTEST_ROOM, p.x, p.y); };
+  cv.onclick = ev => { if (!avCfgOf(P)) return toast('토큰 먼저 만들어 주세요'); const p = cvPos(cv, ev), it = itemAt(room, p.x, p.y); if (it && avHangTap(AVTEST_ROOM, it)) return; if (it && avSeatTap(AVTEST_ROOM, it, room, p)) return; avWalkTo(AVTEST_ROOM, p.x, p.y); };
 }
 let AV_PAINT_OWNER = null;
 /* 눈 깜빡임·움직이는 그림은 짧은 장면(예: 80ms)도 편집기와 같은 빠르기로 — 40ms마다 장면이 바뀌었는지만 보고 바뀌면 다시 그림 (방은 원래 140ms 간격) */
@@ -813,4 +813,4 @@ function avOnAuth(sub) {
 }
 /* 처음 공개됐을 때 PL에게 만들기 권하기 */
 setInterval(() => { try { if (!ME || !AVCFG.open || IS_ADMIN || !PROF || !PROF.ho || !P || avCfgOf(P) || tab !== 'room' || document.querySelector('#modal[style*="flex"]')) return; if (sessionStorage.getItem('peccata_avask')) return; sessionStorage.setItem('peccata_avask', '1');
-  modal(`<h2 style="color:var(--gold2);margin-top:0">🎎 토큰이 생김!</h2><p>방 안을 걸어 다니고, 옷을 갈아입을 수 있음.</p><div class="row"><button onclick="closeModal()">나중에</button><button class="primary" onclick="avEdit()">만들러 가기</button></div>`); } catch (e) {} }, 3000);
+  modal(`<h2 style="color:var(--gold2);margin-top:0">🎎 토큰이 생겨요!</h2><p>방 안을 걸어 다니고, 옷을 갈아입을 수 있어요.</p><div class="row"><button onclick="closeModal()">나중에</button><button class="primary" onclick="avEdit()">만들러 가기</button></div>`); } catch (e) {} }, 3000);

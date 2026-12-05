@@ -169,7 +169,7 @@ const FURN = {
   teacart: { name: '티 카트', cat: 'living', cost: 65, hi: true, dims: () => ({ w: 2, d: 1, h: 54 }), parts: { c: ['metal', '#e0b050'], a: ['glass', '#f8f4ec'] }, drawHi(p, t, C) { TEACARTHI(p, t, C); } },
   lamp: { name: '스탠드', cat: 'living', cost: 25, hi: true, dims: () => ({ w: 1, d: 1, h: 80 }), parts: { a: ['light', '#e2dcd2'], c: ['metal', '#9c9698'] }, drawHi(p, t, C) { LAMPHI(p, t, C); } },
   gclock: { name: '괘종시계', cat: 'living', cost: 300, eff: '혼자 하는 게임 하루 보상 +1회', hi: true, dims: () => ({ w: 1, d: 1, h: 92 }), parts: { b: ['wood', '#93592f'], c: ['metal', '#e0b050'] }, drawHi(p, t, C) { GCLOCKHI(p, t, C); } },
-  padlock: { name: '자물쇠', cat: 'small', cost: 60, max: 3, top: true, eff: '내 금고를 따기 어려워짐 (하나당 1단계, 최대 3)', hi: true, dims: () => ({ w: 1, d: 1, h: 30 }), parts: { a: ['metal', '#c9a036'], c: ['metal', '#b8bcc4'] }, drawHi(p, t, C) { PADLOCKHI(p, t, C); } },
+  padlock: { name: '자물쇠', cat: 'small', cost: 60, max: 3, top: true, eff: '내 금고를 따기 어려워져요 (하나당 1단계, 최대 3)', hi: true, dims: () => ({ w: 1, d: 1, h: 30 }), parts: { a: ['metal', '#c9a036'], c: ['metal', '#b8bcc4'] }, drawHi(p, t, C) { PADLOCKHI(p, t, C); } },
   safe: { name: '금고', cat: 'small', cost: 200, eff: '출석 보상 +3 (최대 2개)', max: 2, hi: true, dims: () => ({ w: 1, d: 1, h: 38 }), parts: { a: ['body', '#5a606a'], c: ['metal', '#e0b050'] }, drawHi(p, t, C) { SAFEHI(p, t, C); } },
   globe: { name: '지구본', cat: 'living', cost: 55, hi: true, dims: () => ({ w: 1, d: 1, h: 50 }), parts: { a: ['body', '#3a6a9a'], c: ['metal', '#e0b050'] }, drawHi(p, t, C) { GLOBEHI(p, t, C); } },
   telescope: { name: '망원경', cat: 'living', cost: 90, hi: true, dims: () => ({ w: 1, d: 1, h: 60 }), parts: { c: ['metal', '#e0b050'], b: ['wood', '#5a3a24'] }, drawHi(p, t, C) { TELESCOPEHI(p, t, C); } },
@@ -184,13 +184,13 @@ const FURN = {
   rosedome: { name: '유리돔 장미', cat: 'gothic', cost: 90, hi: true, dims: () => ({ w: 1, d: 1, h: 48 }), parts: { a: ['rose', '#d8303a'], b: ['wood', '#3a2418'], c: ['glass', '#cfe6ee'] }, drawHi(p, t, C) { ROSEDOMEHI(p, t, C); } },
   raven: { name: '까마귀 횃대', cat: 'gothic', cost: 60, hi: true, dims: () => ({ w: 1, d: 1, h: 72 }), parts: { b: ['wood', '#5a3a24'], a: ['fur', '#1e1e26'] }, drawHi(p, t, C) { RAVENHI(p, t, C); } },
   /* ===== 식물 · 소품 ===== */
-  plant: { name: '화분', cat: 'plant', cost: 80, plant: true, eff: '온실 성장 5% 빨라짐 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 48 }), parts: { a: ['leaf', '#4f8a55'], b: ['pot', '#ece8e0'] }, drawHi(p, t, C) { PLANTHI(p, t, C); } },
-  bigplant: { name: '큰 야자 화분', cat: 'plant', cost: 110, plant: true, eff: '온실 성장 5% 빨라짐 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 80 }), parts: { a: ['leaf', '#8ab04a'], b: ['pot', '#ece8e0'] }, drawHi(p, t, C) { BIGPLANTHI(p, t, C); } },
-  monstera: { name: '몬스테라', cat: 'plant', cost: 95, plant: true, eff: '온실 성장 5% 빨라짐 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 62 }), parts: { a: ['leaf', '#3a7a4a'], b: ['pot', '#3a3a44'] }, drawHi(p, t, C) { MONSTERAHI(p, t, C); } },
-  cactus: { name: '선인장', cat: 'plant', cost: 35, plant: true, eff: '온실 성장 5% 빨라짐 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 44 }), parts: { a: ['leaf', '#5f9a50'], b: ['pot', '#c87a4a'] }, drawHi(p, t, C) { CACTUSHI(p, t, C); } },
-  fern: { name: '고사리 바구니', cat: 'plant', cost: 45, plant: true, eff: '온실 성장 5% 빨라짐 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 40 }), parts: { a: ['leaf', '#6aa050'], b: ['wood', '#c8a060'] }, drawHi(p, t, C) { FERNHI(p, t, C); } },
+  plant: { name: '화분', cat: 'plant', cost: 80, plant: true, eff: '온실 성장 5% 빨라져요 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 48 }), parts: { a: ['leaf', '#4f8a55'], b: ['pot', '#ece8e0'] }, drawHi(p, t, C) { PLANTHI(p, t, C); } },
+  bigplant: { name: '큰 야자 화분', cat: 'plant', cost: 110, plant: true, eff: '온실 성장 5% 빨라져요 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 80 }), parts: { a: ['leaf', '#8ab04a'], b: ['pot', '#ece8e0'] }, drawHi(p, t, C) { BIGPLANTHI(p, t, C); } },
+  monstera: { name: '몬스테라', cat: 'plant', cost: 95, plant: true, eff: '온실 성장 5% 빨라져요 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 62 }), parts: { a: ['leaf', '#3a7a4a'], b: ['pot', '#3a3a44'] }, drawHi(p, t, C) { MONSTERAHI(p, t, C); } },
+  cactus: { name: '선인장', cat: 'plant', cost: 35, plant: true, eff: '온실 성장 5% 빨라져요 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 44 }), parts: { a: ['leaf', '#5f9a50'], b: ['pot', '#c87a4a'] }, drawHi(p, t, C) { CACTUSHI(p, t, C); } },
+  fern: { name: '고사리 바구니', cat: 'plant', cost: 45, plant: true, eff: '온실 성장 5% 빨라져요 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 40 }), parts: { a: ['leaf', '#6aa050'], b: ['wood', '#c8a060'] }, drawHi(p, t, C) { FERNHI(p, t, C); } },
   flowers: { name: '꽃병', cat: 'plant', cost: 40, hi: true, dims: () => ({ w: 1, d: 1, h: 52 }), parts: { a: ['cloth', '#f08ab0'], b: ['glass', '#5a9ad8'], c: ['leaf', '#4f8a55'] }, drawHi(p, t, C) { FLOWERSHI(p, t, C); } },
-  rosebush: { name: '장미 덤불', cat: 'plant', cost: 75, plant: true, eff: '온실 성장 5% 빨라짐 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 50 }), parts: { a: ['rose', '#d8303a'], c: ['leaf', '#3f6b3a'], b: ['pot', '#9a6234'] }, drawHi(p, t, C) { ROSEBUSHHI(p, t, C); } },
+  rosebush: { name: '장미 덤불', cat: 'plant', cost: 75, plant: true, eff: '온실 성장 5% 빨라져요 (화분류 최대 3개)', hi: true, dims: () => ({ w: 1, d: 1, h: 50 }), parts: { a: ['rose', '#d8303a'], c: ['leaf', '#3f6b3a'], b: ['pot', '#9a6234'] }, drawHi(p, t, C) { ROSEBUSHHI(p, t, C); } },
   cushion: { name: '장식 쿠션', cat: 'small', cost: 12, hi: true, top: true, dims: () => ({ w: 1, d: 1, h: 24 }), parts: { a: ['cloth', '#4f8a55'] },
     drawHi(p, t, C) { const A = C.a; p.el(32, 43, 21, 4, 'rgba(30,15,5,.18)'); hpillow(p, 9, 10, 46, 34, A, 4.6); p.c(12, 12, 3, 3, A.f); p.c(49, 12, 3, 3, A.f); p.c(12, 40, 3, 3, A.d); p.c(49, 40, 3, 3, A.d); } },
   books: { name: '책 더미', cat: 'small', cost: 15, hi: true, dims: () => ({ w: 1, d: 1, h: 30 }), parts: { a: ['paper', '#a8344a'], c: ['pattern', '#3a5a8a'] }, drawHi(p, t, C) { BOOKSHI(p, t, C); } },
@@ -200,7 +200,7 @@ const FURN = {
   sheep: { name: '양 인형', cat: 'small', cost: 30, hi: true, dims: () => ({ w: 1, d: 1, h: 32 }), parts: { a: ['fur', '#f4f0e8'], b: ['face', '#3a3034'], c: ['metal', '#e0b050'] }, drawHi(p, t, C) { SHEEPHI(p, t, C); } },
   owl: { name: '부엉이 인형', cat: 'small', cost: 40, hi: true, dims: () => ({ w: 1, d: 1, h: 36 }), parts: { a: ['fur', '#9a6a44'], c: ['cloth', '#2a2a3a'] }, drawHi(p, t, C) { OWLHI(p, t, C); } },
   birdcage: { name: '새장', cat: 'small', cost: 70, hi: true, dims: () => ({ w: 1, d: 1, h: 66 }), parts: { c: ['metal', '#e0b050'], a: ['fur', '#ffd060'] }, drawHi(p, t, C) { BIRDCAGEHI(p, t, C); } },
-  cat: { name: '검은 고양이', cat: 'small', cost: 180, eff: '이스터에그 반짝임 범위 넓어짐', hi: true, dims: () => ({ w: 1, d: 1, h: 26 }), parts: { a: ['fur', '#24242c'], c: ['light', '#e8c77a'] }, drawHi(p, t, C) { CATHI(p, t, C); } },
+  cat: { name: '검은 고양이', cat: 'small', cost: 180, eff: '이스터에그 반짝임 범위 넓어져요', hi: true, dims: () => ({ w: 1, d: 1, h: 26 }), parts: { a: ['fur', '#24242c'], c: ['light', '#e8c77a'] }, drawHi(p, t, C) { CATHI(p, t, C); } },
   candle: { name: '촛대', cat: 'small', cost: 20, hi: true, dims: () => ({ w: 1, d: 1, h: 46 }), parts: { c: ['metal', '#e0b050'] }, drawHi(p, t, C) { CANDLEHI(p, t, C); } },
   /* ===== 취미·생활 (v58) ===== */
   clawtub: { name: '다리 욕조', cat: 'hobby', cost: 160, hi: true, dims: () => ({ w: 2, d: 1, h: 40 }), parts: { a: ['body', '#f4f0ea'], c: ['metal', '#e0b050'] }, drawHi(p, t, C) { CLAWTUBHI(p, t, C); } },
@@ -238,7 +238,7 @@ const FURN = {
   sconce: { name: '벽촛대', cat: 'deco', wall: true, cost: 30, w: 1, h: 40, wy: 26, parts: { c: ['metal', '#e0b050'] }, hi: true, drawHi(p, t, C) { SCONCEHI(p, t, C); } },
   wclock: { name: '벽시계', cat: 'deco', wall: true, cost: 45, w: 1, h: 32, wy: 18, parts: { b: ['wood', '#93592f'] }, hi: true, drawHi(p, t, C) { WCLOCKHI(p, t, C); } },
   wallshelf: { name: '벽 선반', cat: 'deco', wall: true, cost: 35, w: 2, h: 36, wy: 30, parts: { b: ['wood', '#c4864e'] }, hi: true, drawHi(p, t, C) { WALLSHELFHI(p, t, C); } },
-  hangplant: { name: '걸이 화분', cat: 'plant', wall: true, plant: true, eff: '온실 성장 5% 빨라짐 (화분류 최대 3개)', cost: 50, w: 1, h: 66, wy: 0, parts: { a: ['leaf', '#4f8a55'], b: ['pot', '#ece8e0'] }, hi: true, drawHi(p, t, C) { HANGPLANTHI(p, t, C); } },
+  hangplant: { name: '걸이 화분', cat: 'plant', wall: true, plant: true, eff: '온실 성장 5% 빨라져요 (화분류 최대 3개)', cost: 50, w: 1, h: 66, wy: 0, parts: { a: ['leaf', '#4f8a55'], b: ['pot', '#ece8e0'] }, hi: true, drawHi(p, t, C) { HANGPLANTHI(p, t, C); } },
 };
 function o3(p, x, y, w, h, R) { p.c(x, y, w, h, R.o); p.c(x + 1, y + 1, w - 2, h - 2, R.t); p.c(x + 1, y + 1, w - 2, 1, R.L); }
 function o4(p, x, y, w, h, R) { o3(p, x, y, w, h, R); p.c(x + 1, y + h - 2, w - 2, 1, R.d); }
@@ -1893,7 +1893,7 @@ let ROOM_SAVE_T = 0;
 const REMOVED_FURN = { gargoyle: 120, crystalball: 85, cauldron: 95, throne: 260, coffin: 90, tapestry: 80, batmirror: 75 };
 function refundRemoved(r) { let back = 0, n = 0; const keep = i => { if (REMOVED_FURN[i.k] == null) return true; back += REMOVED_FURN[i.k]; n++; return false; };
   r.items = (r.items || []).filter(keep); r.invc = (r.invc || []).filter(keep); if (!n) return false;
-  P.coins = (P.coins || 0) + back; setTimeout(() => toast(`분위기에 맞지 않아 빠진 가구 ${n}개의 값 ${back} 은화를 돌려줌`), 400); return true; }
+  P.coins = (P.coins || 0) + back; setTimeout(() => toast(`분위기에 맞지 않아 빠진 가구 ${n}개의 값 ${back} 은화를 돌려줬어요`), 400); return true; }
 function myRoom() {
   if (!P.room) P.room = defaultRoom(); const r = P.room; r.inv = r.inv || {}; r.items = r.items || []; r.ow = r.ow || ['plain', 'plank'];
   if (refundRemoved(r)) { ROOM_SAVE_T = 0; setTimeout(() => saveP(), 0); }
@@ -2128,13 +2128,13 @@ function gbHtml(owner) {
   return `<div class="panel"><h3 style="margin-top:0">📖 방명록 <span class="muted">${list.length}</span></h3>
    ${mine ? '' : `<div class="row"><input id="gbText" maxlength="300" placeholder="한마디 남기기…" onkeydown="if(event.key==='Enter'&&!event.isComposing)gbPost('${owner}')" style="flex:1"><button class="primary" onclick="gbPost('${owner}')">남기기</button></div>`}
    ${list.length ? list.map(g => `<div class="item" style="margin:6px 0"><div><b>${esc(g.code ? cname(g.code) : g.name)}</b> <span class="muted">${esc(g.name || '')} · ${ago(g.at)}</span><div class="utext" style="white-space:pre-wrap">${esc(g.text)}</div></div>
-     ${(g.uid === ME.uid || mine || IS_ADMIN) ? `<button class="sm" onclick="gbDel('${g.id}')">삭제</button>` : ''}</div>`).join('') : '<p class="muted">아직 아무도 다녀가지 않음.</p>'}</div>`;
+     ${(g.uid === ME.uid || mine || IS_ADMIN) ? `<button class="sm" onclick="gbDel('${g.id}')">삭제</button>` : ''}</div>`).join('') : '<p class="muted">아직 아무도 다녀가지 않아요.</p>'}</div>`;
 }
 function effectsHtml(room) {
   const seen = {}, out = [];
   room.items.forEach(i => { const f = FURN[i.k]; if (!f || !f.eff) return; const key = f.plant ? 'plant' : (i.k === 'tallshelf' ? 'shelf' : i.k); seen[key] = seen[key] || { n: 0, f, name: f.plant ? '화분류' : f.name }; seen[key].n++; });
   Object.values(seen).forEach(s => out.push(`<span class="chip on" style="cursor:default">${s.name}${s.n > 1 ? ' ×' + s.n : ''} · ${s.f.eff}</span>`));
-  return out.length ? `<div class="toggles">${out.join('')}</div>` : '<p class="muted" style="margin:4px 0">✨ 가구점의 일부 가구는 놓아두기만 해도 작은 효과가 있음.</p>';
+  return out.length ? `<div class="toggles">${out.join('')}</div>` : '<p class="muted" style="margin:4px 0">✨ 가구점의 일부 가구는 놓아두기만 해도 작은 효과가 있어요.</p>';
 }
 const fprev = (k, col, fit, dir) => { const dm = dimsOf(k, dir), W = dm.w * 32 + 4, H = Math.min(160, dm.h + 14), s = fit ? Math.min(fit / W, fit / H, 2) : 0;
   return `<canvas class="fprev" data-k="${k}" ${dir ? `data-dir="${dir}"` : ''} ${col ? `data-col='${esc(JSON.stringify(col))}'` : ''} width="${W * 2}" height="${H * 2}" ${s ? `style="width:${Math.round(W * s)}px;height:${Math.round(H * s)}px"` : ''}></canvas>`; };
@@ -2158,12 +2158,12 @@ VIEWS.room = () => {
      <button onclick="diaryOpen(ME.uid)">📔 일기장</button>
      <button onclick="go('map')">🚪 저택으로 나가기</button></div>
    ${RM.edit ? `<div class="roomedit">
-     ${selItem ? `<p style="margin:6px 0"><b>${FURN[selItem.k].name}</b> 선택됨 — 옮길 칸을 누르거나 끌어서 옮김.</p>
+     ${selItem ? `<p style="margin:6px 0"><b>${FURN[selItem.k].name}</b> 선택됨 — 옮길 칸을 누르거나 끌어서 옮겨요.</p>
         <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button><button class="sm" onclick="roomStore()">📦 보관함으로</button><button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
-      : selInv ? `<p style="margin:6px 0"><b>${FURN[selInv.k].name}</b> — 놓을 칸을 누름. ${FURN[selInv.k].wall ? '(벽 장식은 위쪽 벽에)' : ''}</p><div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selInv.k].dirs ? `<button class="sm" onclick="rotateItem('${selInv.id}',true)">↻ 돌리기 (${DIRN[selInv.dir || 0]})</button>` : ''}${Object.keys(FURN[selInv.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selInv.id}',true)">${recolorLabel(selInv.rc || 0, room.dye)}</button>` : ''}<button class="sm" onclick="RM.sel=null;RM.hover=null;render()">취소</button></div>`
-      : '<p class="muted" style="margin:6px 0">가구를 눌러 고르고, 원하는 칸을 누르거나 끌어서 옮김.</p>'}
+      : selInv ? `<p style="margin:6px 0"><b>${FURN[selInv.k].name}</b> — 놓을 칸을 눌러요. ${FURN[selInv.k].wall ? '(벽 장식은 위쪽 벽에)' : ''}</p><div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selInv.k].dirs ? `<button class="sm" onclick="rotateItem('${selInv.id}',true)">↻ 돌리기 (${DIRN[selInv.dir || 0]})</button>` : ''}${Object.keys(FURN[selInv.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selInv.id}',true)">${recolorLabel(selInv.rc || 0, room.dye)}</button>` : ''}<button class="sm" onclick="RM.sel=null;RM.hover=null;render()">취소</button></div>`
+      : '<p class="muted" style="margin:6px 0">가구를 눌러 고르고, 원하는 칸을 누르거나 끌어서 옮겨요.</p>'}
      <h4 style="margin:10px 0 4px">📦 보관함 <span class="muted">${room.invc.length}</span></h4>
-     ${room.invc.length ? `<div class="toggles">${Object.entries(group).map(([k, list]) => list.map(x => `<span class="chip ${selInv === x ? 'on' : ''}" onclick="RM.sel='inv:${x.id}';RM.hover=null;render()">${fprev(k, x.col, 0, x.dir)} ${FURN[k].name}</span>`).join('')).join('')}</div>` : '<p class="muted">비어 있음. 가구점에서 사 오기.</p>'}
+     ${room.invc.length ? `<div class="toggles">${Object.entries(group).map(([k, list]) => list.map(x => `<span class="chip ${selInv === x ? 'on' : ''}" onclick="RM.sel='inv:${x.id}';RM.hover=null;render()">${fprev(k, x.col, 0, x.dir)} ${FURN[k].name}</span>`).join('')).join('')}</div>` : '<p class="muted">비어 있어요. 가구점에서 사 오기.</p>'}
      <h4 style="margin:10px 0 4px">🧱 벽지 <button class="sm" onclick="recolorArea('wall')">${recolorLabel((room.arc.wall || {})[room.wall] || 0, room.dye).replace('색 바꾸기', '벽 색')}</button></h4><div class="toggles">${room.ow.filter(k => WALLS[k]).map(k => `<span class="chip ${room.wall === k ? 'on' : ''}" onclick="roomSet('wall','${k}')">${WALLS[k].name}</span>`).join('')}</div>
      <h4 style="margin:10px 0 4px">🪵 바닥 <button class="sm" onclick="recolorArea('floor')">${recolorLabel((room.arc.floor || {})[room.floor] || 0, room.dye).replace('색 바꾸기', '바닥 색')}</button></h4><div class="toggles">${room.ow.filter(k => FLOORS[k]).map(k => `<span class="chip ${room.floor === k ? 'on' : ''}" onclick="roomSet('floor','${k}')">${FLOORS[k].name}</span>`).join('')}</div>
      <h4 style="margin:10px 0 4px">🖼 방 테두리 <button class="sm" onclick="recolorArea('frame')">${recolorLabel(room.arc.frame || 0, room.dye).replace('색 바꾸기', '테두리 색')}</button></h4>
@@ -2186,7 +2186,7 @@ VIEWS.visit = () => {
    <div class="grid g2">${us.map(u => `<div class="item rcard" onclick="RV='${u.id}';render();window.scrollTo(0,0)" style="cursor:pointer;display:block">
      <canvas class="rthumb roomcv" data-uid="${u.id}" width="${RW * 2}" height="${RH * 2}"></canvas>
      <div class="row" style="justify-content:space-between;margin-top:4px"><b>${esc(roomTitle(u.id))}</b><span class="muted">❤ ${likesOf(u.id).length} · 📖 ${GUESTBOOK.filter(g => g.owner === u.id).length}</span></div>
-     <div class="muted">${esc(uname(u))}${u.id === ME.uid ? ' (나)' : ''}</div></div>`).join('') || '<p class="muted">아직 HO를 고른 손님이 없음.</p>'}</div></div>`;
+     <div class="muted">${esc(uname(u))}${u.id === ME.uid ? ' (나)' : ''}</div></div>`).join('') || '<p class="muted">아직 HO를 고른 손님이 없어요.</p>'}</div></div>`;
 };
 
 /* ---------- 렌더 후처리 · 애니메이션 ---------- */
@@ -2259,29 +2259,29 @@ function bindRoomCv(cv) {
   };
   cv.onpointercancel = () => { RM.drag = null; RM.hover = null; window.GAME_LOCK = false; render(); };
 }
-function moveItem(it, s) { const room = myRoom(); if (!fits(room, it.k, s.c, s.r, it.id, it.dir)) { sfx('bad'); toast('거기엔 이미 무언가 있음'); render(); return; } it.c = s.c; it.r = s.r; sfx('tap'); saveP(); render(); }
+function moveItem(it, s) { const room = myRoom(); if (!fits(room, it.k, s.c, s.r, it.id, it.dir)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); render(); return; } it.c = s.c; it.r = s.r; sfx('tap'); saveP(); render(); }
 function placeInv(x, s) {
   const room = myRoom(), f = FURN[x.k]; if (!s) return;
-  if (!fits(room, x.k, s.c, s.r, null, x.dir)) { sfx('bad'); toast('거기엔 이미 무언가 있음'); return; }
+  if (!fits(room, x.k, s.c, s.r, null, x.dir)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); return; }
   room.invc = room.invc.filter(y => y !== x); const it = { id: rmId(), k: x.k, c: s.c, r: s.r }; if (x.col) it.col = x.col; if (x.rc) it.rc = x.rc; if (x.dir) it.dir = x.dir; if (x.img) it.img = x.img; if (x.imgMs) it.imgMs = x.imgMs; room.items.push(it);
   const next = room.invc.find(y => y.k === x.k); RM.sel = next ? 'inv:' + next.id : null; RM.hover = null; sfx('pop'); saveP(); render();
-  if (f.eff && f.max && roomCnt(x.k) > f.max) toast(`효과는 ${f.max}개까지만 적용됨`);
+  if (f.eff && f.max && roomCnt(x.k) > f.max) toast(`효과는 ${f.max}개까지만 적용됐어요`);
 }
 function roomStore() {
   const room = myRoom(), it = room.items.find(i => 'id:' + i.id === RM.sel); if (!it) return;
   room.items = room.items.filter(i => i !== it); const sv = { id: rmId(), k: it.k, col: it.col || null, rc: it.rc || 0, dir: it.dir || 0 }; if (it.img) sv.img = it.img; if (it.imgMs) sv.imgMs = it.imgMs; room.invc.push(sv); RM.sel = null; sfx('tap'); saveP(); render();
 }
 const DIRN = ['앞', '왼쪽', '뒤', '오른쪽'];
-function zItem(id, d) { const it = myRoom().items.find(i => i.id === id); if (!it) return; const z = Math.max(-3, Math.min(3, (it.z || 0) + d)); if (z === (it.z || 0)) { toast(d > 0 ? '더 앞으로는 못 감' : '더 뒤로는 못 감'); return; } it.z = z; if (!it.z) delete it.z; sfx('tap'); saveP(); render(); }
+function zItem(id, d) { const it = myRoom().items.find(i => i.id === id); if (!it) return; const z = Math.max(-3, Math.min(3, (it.z || 0) + d)); if (z === (it.z || 0)) { toast(d > 0 ? '더 앞으로는 못 가요' : '더 뒤로는 못 가요'); return; } it.z = z; if (!it.z) delete it.z; sfx('tap'); saveP(); render(); }
 /* 그림 넣기: 고른 사진을 액자 비율로 잘라 작은 도트 그림으로 바꿔 저장 (방 구경하는 모두에게 보임) */
 function picPick(id) {
   const it = myRoom().items.find(i => i.id === id); if (!it || !FURN[it.k].pic) return;
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
   inp.onchange = async () => { const file = inp.files && inp.files[0]; if (!file) return;
-    if (typeof gifStrip === 'function') { try { const s = await gifStrip(file, FURN[it.k].pic, pixelize); if (s) { it.img = s.url; it.imgMs = s.ms; delete PIXC[it.img]; saveP(); sfx('ok'); toast(`움직이는 그림을 넣음! (${s.n}장면)`); render(); return; } } catch (e) {} }
+    if (typeof gifStrip === 'function') { try { const s = await gifStrip(file, FURN[it.k].pic, pixelize); if (s) { it.img = s.url; it.imgMs = s.ms; delete PIXC[it.img]; saveP(); sfx('ok'); toast(`움직이는 그림을 넣었어요! (${s.n}장면)`); render(); return; } } catch (e) {} }
     const url = URL.createObjectURL(file), im = new Image();
-    im.onload = () => { try { it.img = pixelize(im, FURN[it.k].pic); delete it.imgMs; delete PIXC[it.img]; saveP(); sfx('ok'); toast('그림을 넣음! 도트로 바꿔서 걺'); render(); } catch (e) { toast('그림을 바꾸지 못함'); } URL.revokeObjectURL(url); };
-    im.onerror = () => { toast('이 파일은 그림으로 열 수 없음'); URL.revokeObjectURL(url); }; im.src = url; };
+    im.onload = () => { try { it.img = pixelize(im, FURN[it.k].pic); delete it.imgMs; delete PIXC[it.img]; saveP(); sfx('ok'); toast('그림을 넣었어요! 도트로 바꿔서 걺'); render(); } catch (e) { toast('그림을 바꾸지 못했어요'); } URL.revokeObjectURL(url); };
+    im.onerror = () => { toast('이 파일은 그림으로 열 수 없어요'); URL.revokeObjectURL(url); }; im.src = url; };
   inp.click();
 }
 function pixelize(im, sz) {
@@ -2302,11 +2302,11 @@ function rotateItem(id, inInv) {
     if (inInv) { it.dir = nd; sfx('tap'); saveP(); render(); return; }
     if (fits(room, it.k, it.c, it.r, it.id, nd)) { it.dir = nd; sfx('tap'); saveP(); render(); return; }
     const s = nearFree(room, it.k, it.c, it.r, nd, it.id); if (s && Math.abs(s.c - it.c) + Math.abs(s.r - it.r) <= 3) { it.dir = nd; it.c = s.c; it.r = s.r; sfx('tap'); saveP(); render(); return; } }
-  sfx('bad'); toast('돌릴 자리가 없음');
+  sfx('bad'); toast('돌릴 자리가 없어요');
 }
-function roomSizeSet(lv) { const room = myRoom(); if (lv > (room.ext | 0)) return; if (!roomFitsLv(room, lv)) return toast('바깥쪽 가구를 먼저 안쪽으로 옮기기'); room.sz = lv; saveP(); render(); }
+function roomSizeSet(lv) { const room = myRoom(); if (lv > (room.ext | 0)) return; if (!roomFitsLv(room, lv)) return toast('바깥쪽 가구를 먼저 안쪽으로 옮겨 주세요'); room.sz = lv; saveP(); render(); }
 function roomExtBuy() { const room = myRoom(), nx = (room.ext | 0) + 1; if (nx >= ROOM_SIZES.length) return; const c = price(ROOM_EXT_COST[nx]); if (!confirm(`방을 ${ROOM_SIZES[nx].join('×')}칸으로 넓힐까요? (${c} 은화)`)) return; if (!spend(c)) return;
-  room.ext = nx; room.sz = nx; saveP(); sfx('ok'); toast('증축 완료 · ' + ROOM_SIZES[nx].join('×') + '칸'); openFurnShop(); render(); }
+  room.ext = nx; room.sz = nx; saveP(); sfx('ok'); toast('증축했어요 · ' + ROOM_SIZES[nx].join('×') + '칸'); openFurnShop(); render(); }
 function roomEdit(on) { RM.edit = on; RM.sel = null; RM.hover = null; render(); }
 function roomSet(slot, k) { const room = myRoom(); room[slot] = k; sfx('tap'); saveP(); render(); }
 
@@ -2335,11 +2335,11 @@ function furnColorModal(k, cols, title, okText, note, onOk, back) {
   colorModal({ title, okText, note, back, parts, defs, cols: shown, pw: dimsOf(k).w * 32 + 8, ph: Math.min(160, dimsOf(k).h + 16),
     preview: (g, col) => drawSprite(g, k, 4, Math.max(10, Math.min(160, dimsOf(k).h + 16) - dimsOf(k).h - 4), RM.t, null, col), onOk });
 }
-function useRecolor(rc) { const room = myRoom(); if ((rc || 0) < 1) return true; if (room.dye > 0) { room.dye--; return true; } toast('염료가 없음. 가구점 「염료」에서 살 수 있음'); sfx('bad'); return false; }
+function useRecolor(rc) { const room = myRoom(); if ((rc || 0) < 1) return true; if (room.dye > 0) { room.dye--; return true; } toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return false; }
 function recolorItem(id, inInv) {
   const room = myRoom(), it = inInv ? room.invc.find(x => x.id === id) : room.items.find(i => i.id === id); if (!it) return; const rc = it.rc || 0;
-  if (rc >= 1 && room.dye < 1) { toast('염료가 없음. 가구점 「염료」에서 살 수 있음'); sfx('bad'); return; }
-  furnColorModal(it.k, it.col, `${FURN[it.k].name} 색 바꾸기`, rc < 1 ? '무료로 바꾸기' : '염료 1개로 바꾸기', rc < 1 ? '살 때 고른 뒤 한 번은 무료로 바꿀 수 있음. 그다음부터는 염료가 듦.' : `염료 보유 ${room.dye}개`,
+  if (rc >= 1 && room.dye < 1) { toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return; }
+  furnColorModal(it.k, it.col, `${FURN[it.k].name} 색 바꾸기`, rc < 1 ? '무료로 바꾸기' : '염료 1개로 바꾸기', rc < 1 ? '살 때 고른 뒤 한 번은 무료로 바꿀 수 있어요. 그다음부터는 염료가 듦.' : `염료 보유 ${room.dye}개`,
     cols => { if (!useRecolor(rc)) return; it.col = cols; it.rc = rc + 1; saveP(); sfx('spark'); closeModal(); render(); });
 }
 function areaPreview(slot, style) { return (g, col) => { const tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH; const tg = tmp.getContext('2d');
@@ -2351,7 +2351,7 @@ function recolorArea(slot) {
   const cur = slot === 'wall' ? wallCol(room) : slot === 'floor' ? floorCol(room) : (room.cols.frame || ROOM_FRAME);
   const def = slot === 'wall' ? WALLS[style].col : slot === 'floor' ? FLOORS[style].col : ROOM_FRAME;
   const rc = slot === 'frame' ? (room.arc.frame || 0) : ((room.arc[slot] || {})[style] || 0);
-  if (rc >= 1 && room.dye < 1) { toast('염료가 없음. 가구점 「염료」에서 살 수 있음'); sfx('bad'); return; }
+  if (rc >= 1 && room.dye < 1) { toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return; }
   colorModal({ title: { wall: '벽 색', floor: '바닥 색', frame: '방 테두리 색' }[slot], okText: rc < 1 ? '무료로 바꾸기' : '염료 1개로 바꾸기', note: rc < 1 ? '처음 한 번은 무료.' : `염료 보유 ${room.dye}개`,
     parts: [['a', '색']], defs: { a: def }, cols: { a: cur }, pw: 120, ph: 96, preview: areaPreview(slot, style),
     onOk: cols => { if (!useRecolor(rc)) return; if (slot === 'frame') { room.cols.frame = cols.a; room.arc.frame = rc + 1; } else { room.cols[slot][style] = cols.a; room.arc[slot][style] = rc + 1; } saveP(); sfx('spark'); closeModal(); render(); } });
@@ -2368,9 +2368,9 @@ function openFurnShop() {
   let list = '';
   if (SHOPTAB === 'ext') { const lv = room.ext | 0;
     list = ROOM_SIZES.map(([c, r], i) => `<div class="item" style="margin:6px 0"><div style="flex:1"><b>${c}×${r}칸</b>${i === lv ? ' <span class="badge live">지금</span>' : i < lv ? ' <span class="muted">완료</span>' : ''}</div>${i === lv + 1 ? `<button onclick="roomExtBuy()" ${P.coins < price(ROOM_EXT_COST[i]) ? 'disabled' : ''}>${price(ROOM_EXT_COST[i])} 은화</button>` : i > lv + 1 ? `<span class="muted">${price(ROOM_EXT_COST[i])} 은화</span>` : ''}</div>`).join('')
-      + '<p class="muted" style="font-size:.82rem">한 단계씩 넓힘 · 넓힌 뒤에도 꾸미기에서 작은 크기로 돌릴 수 있음</p>';
+      + '<p class="muted" style="font-size:.82rem">한 단계씩 넓혀요 · 넓힌 뒤에도 꾸미기에서 작은 크기로 돌릴 수 있어요</p>';
   } else if (SHOPTAB === 'dye') {
-    list = `<div class="item" style="margin:6px 0"><div style="flex:1"><b>🎨 염료</b><div class="muted" style="font-size:.85rem">색을 다시 바꿀 때 1개씩 씀 (첫 한 번은 무료).</div><div>보유 <b>${room.dye}</b>개</div></div>
+    list = `<div class="item" style="margin:6px 0"><div style="flex:1"><b>🎨 염료</b><div class="muted" style="font-size:.85rem">색을 다시 바꿀 때 1개씩 써요 (첫 한 번은 무료).</div><div>보유 <b>${room.dye}</b>개</div></div>
       <div style="display:flex;flex-direction:column;gap:4px"><button onclick="buyDye(1)" ${P.coins < price(DYE_COST) ? 'disabled' : ''}>1개 · ${price(DYE_COST)} 은화</button><button onclick="buyDye(5)" ${P.coins < price(DYE5_COST) ? 'disabled' : ''}>5개 · ${price(DYE5_COST)} 은화</button></div></div>`;
   } else if (SHOPTAB === 'wp' || SHOPTAB === 'fl') {
     const TT = SHOPTAB === 'wp' ? WALLS : FLOORS, slot = SHOPTAB === 'wp' ? 'wall' : 'floor';
@@ -2392,16 +2392,16 @@ function openFurnShop() {
 }
 function buyFurn(k) {
   const f = FURN[k], c = price(f.cost); if (P.coins < c) return toast('은화가 부족');
-  if (!Object.keys(f.parts || {}).length) { if (!confirm(`${f.name}을(를) ${c} 은화에 살까요?`) || !spend(c)) return; const room = myRoom(); room.invc.push({ id: rmId(), k, col: null, rc: 0 }); saveP(); sfx('ok'); toast(`${f.name} 구입 완료! 꾸미기에서 놓아 보기`); openFurnShop(); return; }
-  furnColorModal(k, null, `${f.name} — 색 고르고 사기`, `${c} 은화로 사기`, '산 뒤에도 한 번은 무료로 색을 바꿀 수 있음.', cols => {
-    if (!spend(c)) return; const room = myRoom(); room.invc.push({ id: rmId(), k, col: cols, rc: 0 }); saveP(); sfx('ok'); toast(`${f.name} 구입 완료! 꾸미기에서 놓아 보기`); openFurnShop(); }, 'openFurnShop()');
+  if (!Object.keys(f.parts || {}).length) { if (!confirm(`${f.name}을(를) ${c} 은화에 살까요?`) || !spend(c)) return; const room = myRoom(); room.invc.push({ id: rmId(), k, col: null, rc: 0 }); saveP(); sfx('ok'); toast(`${f.name} 구입했어요! 꾸미기에서 놓아 보세요`); openFurnShop(); return; }
+  furnColorModal(k, null, `${f.name} — 색 고르고 사기`, `${c} 은화로 사기`, '산 뒤에도 한 번은 무료로 색을 바꿀 수 있어요.', cols => {
+    if (!spend(c)) return; const room = myRoom(); room.invc.push({ id: rmId(), k, col: cols, rc: 0 }); saveP(); sfx('ok'); toast(`${f.name} 구입했어요! 꾸미기에서 놓아 보세요`); openFurnShop(); }, 'openFurnShop()');
 }
 function buyDeco(slot, k) {
   const TT = slot === 'wall' ? WALLS : FLOORS, c = price(TT[k].cost); if (P.coins < c) return toast('은화가 부족');
-  colorModal({ title: `${TT[k].name} — 색 고르고 사기`, okText: `${c} 은화로 사기`, note: '산 뒤에도 한 번은 무료로 색을 바꿀 수 있음.', back: 'openFurnShop()', parts: [['a', '색']], defs: { a: TT[k].col }, cols: { a: TT[k].col }, pw: 120, ph: 96, preview: areaPreview(slot, k),
+  colorModal({ title: `${TT[k].name} — 색 고르고 사기`, okText: `${c} 은화로 사기`, note: '산 뒤에도 한 번은 무료로 색을 바꿀 수 있어요.', back: 'openFurnShop()', parts: [['a', '색']], defs: { a: TT[k].col }, cols: { a: TT[k].col }, pw: 120, ph: 96, preview: areaPreview(slot, k),
     onOk: cols => { if (!spend(c)) return; const room = myRoom(); if (!room.ow.includes(k)) room.ow.push(k); room[slot] = k; room.cols[slot][k] = cols.a; room.arc[slot][k] = 0; saveP(); sfx('ok'); openFurnShop(); } });
 }
-function buyDye(n) { const c = price(n === 5 ? DYE5_COST : DYE_COST); if (!spend(c)) return; const room = myRoom(); room.dye = (room.dye || 0) + n; saveP(); sfx('ok'); toast(`염료 ${n}개 구입 완료`); openFurnShop(); }
+function buyDye(n) { const c = price(n === 5 ? DYE5_COST : DYE_COST); if (!spend(c)) return; const room = myRoom(); room.dye = (room.dye || 0) + n; saveP(); sfx('ok'); toast(`염료 ${n}개 구입했어요`); openFurnShop(); }
 
 /* ---------- 좋아요 · 방명록 ---------- */
 async function roomLike(owner) {

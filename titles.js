@@ -78,7 +78,7 @@ function ktEquip(id) { if (!ktHas(P, id)) return; P.title = 'k_' + id; saveP(); 
 function ktShopHtml() {
   const mine = KT.filter(d => ktHas(P, d.id)), me = meU();
   if (!mine.length && !KT.length) return '';
-  return `<div class="panel"><h2>🎖 특별 칭호</h2>${mine.length ? `<div class="grid" style="gap:6px">${mine.map(d => `<div class="item"><div><b>「${esc(ktName(d.name, me))}」</b><div class="muted" style="font-size:.78rem">${esc(ktCondTxt(d.cond))}${d.limit > 0 ? ` · 한정 ${d.limit}명` : ''}</div></div>${P.title === 'k_' + d.id ? '<button disabled>착용 중</button>' : `<button onclick="ktEquip('${d.id}')">착용</button>`}</div>`).join('')}</div>` : '<p class="muted" style="margin:0">아직 없음. 특별한 일을 해내면 얻을 수 있음.</p>'}
+  return `<div class="panel"><h2>🎖 특별 칭호</h2>${mine.length ? `<div class="grid" style="gap:6px">${mine.map(d => `<div class="item"><div><b>「${esc(ktName(d.name, me))}」</b><div class="muted" style="font-size:.78rem">${esc(ktCondTxt(d.cond))}${d.limit > 0 ? ` · 한정 ${d.limit}명` : ''}</div></div>${P.title === 'k_' + d.id ? '<button disabled>착용 중</button>' : `<button onclick="ktEquip('${d.id}')">착용</button>`}</div>`).join('')}</div>` : '<p class="muted" style="margin:0">아직 없어요. 특별한 일을 해내면 얻을 수 있어요.</p>'}
    ${P.title ? `<button class="sm" style="margin-top:8px" onclick="P.title='';saveP();render()">칭호 벗기</button>` : ''}</div>`;
 }
 
@@ -95,7 +95,7 @@ function hoNamesApply(m) {
 
 /* ---------- KP 화면 ---------- */
 VIEWS.ktitle = () => {
-  if (!IS_ADMIN) return '<div class="panel">KP만 볼 수 있음.</div>';
+  if (!IS_ADMIN) return '<div class="panel">KP만 볼 수 있어요.</div>';
   const code = id => Object.keys(CONFIG.hoSins || {}).find(c => CONFIG.hoSins[c] === id) || '';
   return `<div class="panel"><h2>🏷 HO 죄 이름</h2><p class="muted" style="margin:0 0 8px">빈칸 = 기본 이름 · 화면·가구·칭호 전체 반영</p>
     ${HOS.map(h => `<div class="row" style="margin:4px 0;align-items:center"><span style="flex:0 0 5.5em" class="muted">${code(h.id)} · ${esc(h.base)}</span><input id="hon_${h.id}" placeholder="${esc(h.base)}" value="${h.name !== h.base ? esc(h.name) : ''}"></div>`).join('')}
@@ -109,11 +109,11 @@ function ktListHtml() {
       <div class="row" style="flex:0 0 auto;gap:4px"><button class="sm" onclick="ktEdit('${d.id}')">편집</button><button class="sm danger" onclick="ktDel('${d.id}')">삭제</button></div></div>
       ${hs.length ? `<div style="margin-top:6px">${hs.map(p => { const u = userOf(p.id) || { id: p.id }; return `<div class="item" style="margin:3px 0"><div>「${esc(ktName(d.name, u))}」 <span class="muted">${esc(uname(u))} · ${p.kt[d.id].by === 'kp' ? '직접 수여' : '자동'}</span></div><button class="sm" onclick="ktRevoke('${d.id}','${p.id}')">회수</button></div>`; }).join('')}</div>` : ''}
       ${ktFull(d) ? '' : `<div class="row" style="margin-top:6px"><select id="ktTo_${d.id}"><option value="">받을 사람</option>${players().filter(u => !ktHas(PROGS.find(p => p.id === u.id), d.id)).map(u => `<option value="${u.id}">${esc(u.ho ? cname(u.ho) + ' · ' : '')}${esc(uname(u))}</option>`).join('')}</select><button class="sm primary" style="flex:0 0 auto" onclick="ktGive('${d.id}')">수여</button></div>`}
-    </div>`; }).join('') || '<p class="muted">아직 칭호가 없음.</p>'}</div>`;
+    </div>`; }).join('') || '<p class="muted">아직 칭호가 없어요.</p>'}</div>`;
 }
 async function hoNamesSave() {
   const names = {}; HOS.forEach(h => { const v = ($('#hon_' + h.id).value || '').trim(); if (v && v !== h.base) names[h.id] = v; });
-  try { await B.set('settings/hos', { names }); toast('저장 완료'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
+  try { await B.set('settings/hos', { names }); toast('저장했어요'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
 }
 function ktEdit(id) {
   const d = ktDef(id) || { name: '', limit: 1, cond: null };
@@ -124,7 +124,7 @@ function ktEdit(id) {
     <label class="f">받을 수 있는 인원 (0 = 제한 없음)</label><input id="ktL" type="number" min="0" value="${d.limit || 0}">
     <label class="f">자동 지급 조건</label><select id="ktC" onchange="ktPrev()"><option value="">없음 (직접 수여만)</option>${Object.keys(KT_COND).map(k => `<option value="${k}" ${d.cond && d.cond.t === k ? 'selected' : ''}>${KT_COND[k].l}</option>`).join('')}</select>
     <div id="ktNw"><label class="f">기준 (이상)</label><input id="ktV" type="number" min="1" value="${(d.cond && d.cond.n) || 1}"></div>
-    ${typeof WEAR !== 'undefined' && WEAR.some(w => w.kind === 'kp') ? `<label class="f">보상 옷 (선택 · 칭호를 가진 동안 입을 수 있음)</label><select id="ktWear"><option value="">없음</option>${WEAR.filter(w => w.kind === 'kp').map(w => `<option value="${w.id}" ${d.wear === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>` : ''}
+    ${typeof WEAR !== 'undefined' && WEAR.some(w => w.kind === 'kp') ? `<label class="f">보상 옷 (선택 · 칭호를 가진 동안 입을 수 있어요)</label><select id="ktWear"><option value="">없음</option>${WEAR.filter(w => w.kind === 'kp').map(w => `<option value="${w.id}" ${d.wear === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>` : ''}
     <p class="muted" style="font-size:.8rem;margin:6px 0 0">조건 달성 시 자동 지급</p>
     <div class="row" style="margin-top:12px"><button onclick="closeModal()">취소</button><button class="primary" onclick="ktSave('${id || ''}')">저장</button></div>`);
   ktPrev();
@@ -136,27 +136,27 @@ function ktPrev() {
   const w = $('#ktNw'); if (w) w.style.display = c.value && !KT_COND[c.value].noN ? '' : 'none';
 }
 async function ktSave(id) {
-  const name = $('#ktN').value.trim(); if (!name) return toast('이름을 넣기');
+  const name = $('#ktN').value.trim(); if (!name) return toast('이름을 넣어 주세요');
   const t = $('#ktC').value, d = { id: id || Date.now().toString(36), name, limit: Math.max(0, parseInt($('#ktL').value) || 0), cond: t ? { t, n: Math.max(1, parseInt($('#ktV').value) || 1) } : null, wear: ($('#ktWear') || {}).value || null, at: (ktDef(id) || {}).at || Date.now() };
   const list = KT.filter(x => x.id !== d.id).concat(d).sort((a, b) => a.at - b.at);
-  try { await B.set('settings/titles', { list: clean(list) }); closeModal(); toast('저장 완료'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
+  try { await B.set('settings/titles', { list: clean(list) }); closeModal(); toast('저장했어요'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
 }
 async function ktDel(id) {
-  if (!confirm('이 칭호를 지울까요? 받은 사람에게서도 사라짐.')) return;
-  try { await B.set('settings/titles', { list: clean(KT.filter(x => x.id !== id)) }); toast('삭제 완료'); } catch (e) { toast('삭제 실패: ' + (e.code || e.message)); }
+  if (!confirm('이 칭호를 지울까요? 받은 사람에게서도 사라져요.')) return;
+  try { await B.set('settings/titles', { list: clean(KT.filter(x => x.id !== id)) }); toast('삭제했어요'); } catch (e) { toast('삭제 실패: ' + (e.code || e.message)); }
 }
 async function ktPatch(uid, id, v) {
   const cur = (await B.get('progress/' + uid)) || {}; const kt = Object.assign({}, cur.kt || {}); kt[id] = v;
   await B.set('progress/' + uid, { kt }, true);
 }
 async function ktGive(id) {
-  const d = ktDef(id), uid = ($('#ktTo_' + id) || {}).value; if (!d || !uid) return toast('받을 사람을 고르기');
+  const d = ktDef(id), uid = ($('#ktTo_' + id) || {}).value; if (!d || !uid) return toast('받을 사람을 골라 주세요');
   if (ktFull(d, uid)) return toast('한정 인원이 다 참');
-  try { await ktPatch(uid, id, { at: Date.now(), by: 'kp' }); toast('수여 완료'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+  try { await ktPatch(uid, id, { at: Date.now(), by: 'kp' }); toast('수여했어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 async function ktRevoke(id, uid) {
-  if (!confirm('이 사람에게서 칭호를 회수할까요? (조건을 다시 채워도 자동으로 다시 받지 않음)')) return;
-  try { await ktPatch(uid, id, { at: Date.now(), by: 'kp', off: true }); toast('회수 완료'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+  if (!confirm('이 사람에게서 칭호를 회수할까요? (조건을 다시 채워도 자동으로 다시 받지 않아요)')) return;
+  try { await ktPatch(uid, id, { at: Date.now(), by: 'kp', off: true }); toast('회수했어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 
 /* ================= 상점 칭호 · 테두리 관리 (KP 데이터 관리) =================
@@ -215,17 +215,17 @@ function shopEdit(id, kind) {
   modal(`<h2 style="color:var(--gold2);margin-top:0">${id ? (isT ? '칭호 편집' : '테두리 편집') : (isT ? '새 칭호' : '새 테두리')}</h2>
     ${base ? `<p class="muted" style="font-size:.8rem;margin:0">기본: ${esc(base.name)} · ${shopCostTxt(base)}</p>` : ''}
     <label class="f">이름</label><input id="shN" value="${esc(it.name)}">
-    <label class="row" style="margin:8px 0"><input type="checkbox" id="shSec" ${secret ? 'checked' : ''} style="width:auto" onchange="$('#shCw').style.display=this.checked?'none':''"> 비밀 (상점에서 팔지 않음 · 수여로만)</label>
+    <label class="row" style="margin:8px 0"><input type="checkbox" id="shSec" ${secret ? 'checked' : ''} style="width:auto" onchange="$('#shCw').style.display=this.checked?'none':''"> 비밀 (상점에서 팔지 않아요 · 수여로만)</label>
     <div id="shCw" style="${secret ? 'display:none' : ''}"><label class="f">가격 (은화, 0 = 무료)</label><input id="shC" type="number" min="0" value="${secret ? 100 : it.cost}"></div>
     ${isT ? '' : `<label class="f">테두리 색 ${it.base ? '(비워 두면 원래 모양)' : ''}</label><div class="row"><input id="shCol" type="color" value="${it.color || '#e2bd5c'}" style="flex:0 0 60px">${it.base ? `<label class="row" style="flex:1"><input type="checkbox" id="shColOn" ${it.color ? 'checked' : ''} style="width:auto"> 색 바꾸기</label>` : ''}</div>`}
-    <label class="row" style="margin:8px 0"><input type="checkbox" id="shH" ${it.hide ? 'checked' : ''} style="width:auto"> 상점에서 숨기기 (가진 사람만 보임)</label>
+    <label class="row" style="margin:8px 0"><input type="checkbox" id="shH" ${it.hide ? 'checked' : ''} style="width:auto"> 상점에서 숨기기 (가진 사람만 보여요)</label>
     <div class="row" style="margin-top:12px"><button onclick="closeModal()">취소</button><button class="primary" onclick="shopSave('${id || ''}','${it.kind}')">저장</button></div>`);
 }
 async function shopSaveCfg(cfg, msg) {
   try { await B.set('settings/shop', clean(cfg)); toast(msg || '저장 완료'); return true; } catch (e) { toast('저장 실패: ' + (e.code || e.message)); return false; }
 }
 async function shopSave(id, kind) {
-  const name = $('#shN').value.trim(); if (!name) return toast('이름을 넣기');
+  const name = $('#shN').value.trim(); if (!name) return toast('이름을 넣어 주세요');
   const cost = $('#shSec').checked ? -1 : Math.max(0, Math.round(+$('#shC').value || 0)), hide = $('#shH').checked;
   const colOn = $('#shCol') && (!$('#shColOn') || $('#shColOn').checked), color = colOn ? $('#shCol').value : '';
   const cfg = { over: Object.assign({}, SHOPCFG.over), add: SHOPCFG.add.slice() };
@@ -244,21 +244,21 @@ async function shopResetItem(id) {
   const over = Object.assign({}, SHOPCFG.over); delete over[id]; shopSaveCfg({ over, add: SHOPCFG.add }, '되돌리기 완료');
 }
 async function shopDelItem(id) {
-  if (!confirm('이 항목을 지울까요? 가진 사람에게서도 사라짐.')) return;
+  if (!confirm('이 항목을 지울까요? 가진 사람에게서도 사라져요.')) return;
   shopSaveCfg({ over: SHOPCFG.over, add: SHOPCFG.add.filter(x => x.id !== id) }, '삭제 완료');
 }
 async function shopGive(id) {
-  const uid = ($('#shTo_' + id) || {}).value; if (!uid) return toast('받을 사람을 고르기');
+  const uid = ($('#shTo_' + id) || {}).value; if (!uid) return toast('받을 사람을 골라 주세요');
   try {
     const cur = (await B.get('progress/' + uid)) || {}, owned = (cur.owned || ['t0']).filter(x => x !== id).concat(id);
-    await B.set('progress/' + uid, { owned, shopOff: (cur.shopOff || []).filter(x => x !== id) }, true); toast('수여 완료');
+    await B.set('progress/' + uid, { owned, shopOff: (cur.shopOff || []).filter(x => x !== id) }, true); toast('수여했어요');
   } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 async function shopRevoke(id, uid) {
-  if (!confirm('이 사람에게서 회수할까요? (착용 중이면 벗겨지고, 비밀 칭호 조건을 다시 채워도 자동으로 받지 않음)')) return;
+  if (!confirm('이 사람에게서 회수할까요? (착용 중이면 벗겨지고, 비밀 칭호 조건을 다시 채워도 자동으로 받지 않아요)')) return;
   try {
     const cur = (await B.get('progress/' + uid)) || {}, d = { owned: (cur.owned || []).filter(x => x !== id), shopOff: (cur.shopOff || []).filter(x => x !== id).concat(id) };
     if (cur.title === id) d.title = ''; if (cur.frame === id) d.frame = '';
-    await B.set('progress/' + uid, d, true); toast('회수 완료');
+    await B.set('progress/' + uid, d, true); toast('회수했어요');
   } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }

@@ -33,12 +33,12 @@ VIEWS.party = () => {
   if (PROOM && !r) { if (Date.now() - PROOM_AT < 5000) return '<div class="panel"><p class="muted">방에 들어가는 중…</p></div>'; PROOM = null; }
   if (r) return roomView(r);
   const open = PROOMS.filter(x => x.status !== 'closed' && Date.now() - (x.at || 0) < 6 * 36e5);
-  return `<div class="panel"><h2>🎉 파티 게임</h2><p class="muted">누구나 방을 열 수 있음. 연 사람이 방장.</p>
+  return `<div class="panel"><h2>🎉 파티 게임</h2><p class="muted">누구나 방을 열 수 있어요. 연 사람이 방장.</p>
     <div class="grid g3">${Object.entries(PARTY_TYPES).map(([k, t]) => `<button class="room sindoor" onclick="roomCreate('${k}')"><div class="semb">${t.ic}</div><div class="rn">${t.n} 방 열기</div><div class="muted" style="font-size:.8rem">${t.d} · ${t.min}명 이상</div></button>`).join('')}</div></div>
    <div class="panel"><h2>열려 있는 방</h2>${open.length ? open.map(x => { const t = PARTY_TYPES[x.type] || {}, n = Object.keys(x.players || {}).length, inRoom = !!(x.players || {})[ME.uid];
      return `<div class="card"><div class="h"><div><b>${t.ic || ''} ${esc(t.n || x.type)}</b> <span class="muted">· 방장 ${esc(x.hostName)} · ${n}명 · ${x.status === 'lobby' ? '모집 중' : x.status === 'play' ? '진행 중' : '끝남'}</span></div>
        <button class="sm ${inRoom ? '' : 'primary'}" onclick="roomJoin('${x.id}')">${inRoom ? '들어가기' : '참가'}</button></div>
-       <div class="muted" style="font-size:.8rem">${Object.values(x.players || {}).map(p => esc(p.name)).join(', ')}</div></div>`; }).join('') : '<p class="muted">열린 방이 없음. 위에서 하나 열어 보기!</p>'}</div>`;
+       <div class="muted" style="font-size:.8rem">${Object.values(x.players || {}).map(p => esc(p.name)).join(', ')}</div></div>`; }).join('') : '<p class="muted">열린 방이 없어요. 위에서 하나 열어 보세요!</p>'}</div>`;
 };
 async function roomCreate(type) {
   try {
@@ -49,7 +49,7 @@ async function roomCreate(type) {
 async function roomJoin(id) {
   const r = roomOf(id); if (!r) return;
   if (!(r.players || {})[ME.uid]) {
-    if (r.status === 'play' && r.type !== 'auction') return toast('이미 진행 중인 방. 다음 판에 참가하기');
+    if (r.status === 'play' && r.type !== 'auction') return toast('이미 진행 중인 방. 다음 판에 참가해 주세요');
     await rtx(id, x => { x.players = x.players || {}; if (x.players[ME.uid]) return undefined; x.players[ME.uid] = { name: myName(), at: Date.now() }; return x; });
   }
   PROOM = id; PROOM_AT = Date.now(); render();
@@ -66,14 +66,14 @@ async function roomLeave() {
 function roomClose() { if (confirm('방을 닫을까요?')) { B.del('rooms/' + PROOM).catch(() => {}); PROOM = null; render(); } }
 function roomView(r) {
   const t = PARTY_TYPES[r.type], host = r.host === ME.uid, ps = Object.entries(r.players || {}), inRoom = !!(r.players || {})[ME.uid];
-  const body = !inRoom ? `<p class="muted">이 방에 참가하지 않음.</p><button class="primary" onclick="roomJoin('${r.id}')">참가</button>`
+  const body = !inRoom ? `<p class="muted">이 방에 참가하지 않아요.</p><button class="primary" onclick="roomJoin('${r.id}')">참가</button>`
     : r.type === 'nunchi' ? nunchiView(r, host) : r.type === 'auction' ? auctionView(r, host) : r.type === 'werewolf' && typeof wwView === 'function' ? wwView(r, host) : liarView(r, host);
   return `<div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">${t.ic} ${t.n}</h2>
     <div class="row" style="flex:0 0 auto">${host ? '<button class="sm danger" onclick="roomClose()">방 닫기</button>' : ''}<button class="sm" onclick="roomLeave()">나가기</button><button class="sm" onclick="PROOM=null;render()">목록</button></div></div>
     <div class="toggles" style="margin:8px 0">${ps.map(([u, p]) => `<span class="chip ptchip ${u === ME.uid ? 'on' : ''}">${pxAva(u)}${u === r.host ? '👑 ' : ''}${esc(p.name)}</span>`).join('')}</div>${typeof botBar === 'function' ? botBar(r) : ''}
     <div class="pxstage">${body}</div></div>`;
 }
-const needMore = (r, t) => Object.keys(r.players || {}).length < t.min ? `<p class="muted">${t.min}명 이상 모이면 시작할 수 있음.</p>` : '';
+const needMore = (r, t) => Object.keys(r.players || {}).length < t.min ? `<p class="muted">${t.min}명 이상 모이면 시작할 수 있어요.</p>` : '';
 
 /* ---------- 눈치게임 ---------- */
 function nunchiView(r, host) {
@@ -85,7 +85,7 @@ function nunchiView(r, host) {
   if (r.status === 'play') return `<div class="tapzone ${called || wait ? '' : 'go'}" onpointerdown="nunchiCall(${S.n})"><div><div style="font-size:3.4rem;font-weight:800">${wait ? '준비…' : called ? '✓' : S.n + '!'}</div><div>${wait ? '곧 시작' : called ? '외침. 결과를 기다리는 중' : '눌러서 외치기'}</div></div></div><div style="margin-top:8px">${log}</div>
     ${host ? '<button class="sm" style="margin-top:8px" onclick="nunchiEnd()">끝내기</button>' : ''}`;
   const res = S.res || {}, lose = res.losers || [], me = lose.includes(ME.uid);
-  return `<div class="card" style="text-align:center"><div style="font-size:2.4rem">${me ? '💥' : '🎉'}</div><h3>${res.type === 'clash' ? `${res.num}에서 겹쳤다!` : '마지막까지 못 외친 사람이 있음'}</h3>
+  return `<div class="card" style="text-align:center"><div style="font-size:2.4rem">${me ? '💥' : '🎉'}</div><h3>${res.type === 'clash' ? `${res.num}에서 겹쳤다!` : '마지막까지 못 외친 사람이 있어요'}</h3>
     <p>탈락: ${lose.map(u => esc((r.players[u] || {}).name || '?')).join(', ') || '없음'}</p><p class="muted">${me ? '아쉬움…' : '살아남음! +3 은화'}</p></div>
     <div>${log}</div>${host ? '<button class="primary" style="margin-top:8px" onclick="nunchiStart()">한 판 더</button>' : ''}`;
 }
@@ -113,7 +113,7 @@ function auctionView(r, host) {
   if (r.status === 'lobby') {
     if (!host) return '<p class="muted">방장이 물건을 올리기를 기다리는 중…</p>';
     const mine = ITEMS.filter(i => i.owner === ME.uid);
-    return `<p class="muted">물건을 걸고 경매. 마지막 입찰 뒤 10초면 낙찰, 은화는 방장에게${IS_ADMIN ? ' (KP가 연 경매는 은화가 사라짐)' : ''}.</p>
+    return `<p class="muted">물건을 걸고 경매. 마지막 입찰 뒤 10초면 낙찰, 은화는 방장에게${IS_ADMIN ? ' (KP가 연 경매는 은화가 사라져요)' : ''}.</p>
      <label class="f">내 소지품에서 고르기 (선택)</label><select onchange="AF.item=this.value;const it=ITEMS.find(i=>i.id===this.value);if(it){AF.title=it.name;AF.desc=it.desc||'';render()}"><option value="">직접 적기</option>${mine.map(i => `<option value="${i.id}" ${AF.item === i.id ? 'selected' : ''}>${esc(i.name)}</option>`).join('')}</select>
      <label class="f">물건 이름</label><input maxlength="40" value="${esc(AF.title)}" oninput="AF.title=this.value" placeholder="예: 집사의 비밀 레시피">
      <label class="f">설명 (선택)</label><input maxlength="80" value="${esc(AF.desc)}" oninput="AF.desc=this.value">
@@ -127,10 +127,10 @@ function auctionView(r, host) {
   if (r.status === 'play') return head + `<p style="text-align:center"><b id="aucT">⏱ ${left}초</b></p>
     ${seller ? '<p class="muted" style="text-align:center">내가 올린 물건. 지켜봄!</p>' : `<div class="row" style="justify-content:center">${[1, 5, 10].map(d => `<button onclick="auctionBid(${cur + d})" ${P.coins < cur + d ? 'disabled' : ''}>${cur + d} (+${d})</button>`).join('')}</div>
     <div class="row" style="justify-content:center;margin-top:6px"><input id="aucIn" type="number" style="width:110px" placeholder="직접"><button onclick="auctionBid(+$('#aucIn').value)">입찰</button></div><p class="muted" style="text-align:center">내 은화 ${P.coins}</p>`}`;
-  return head + `<p style="text-align:center">${bid ? `🎉 <b>${esc(bid.name)}</b>님이 ${bid.amt}은화에 낙찰!` : '아무도 입찰하지 않음.'}</p>${host ? '<button class="primary" onclick="auctionNext()">다음 물건 올리기</button>' : ''}`;
+  return head + `<p style="text-align:center">${bid ? `🎉 <b>${esc(bid.name)}</b>님이 ${bid.amt}은화에 낙찰!` : '아무도 입찰하지 않아요.'}</p>${host ? '<button class="primary" onclick="auctionNext()">다음 물건 올리기</button>' : ''}`;
 }
 function auctionStart() {
-  const t = (AF.title || '').trim(); if (!t) return toast('물건 이름을 적기');
+  const t = (AF.title || '').trim(); if (!t) return toast('물건 이름을 적어 주세요');
   const it = AF.item && ITEMS.find(i => i.id === AF.item && i.owner === ME.uid);
   rtx(PROOM, x => { if (x.host !== ME.uid) return undefined; x.status = 'play';
     x.state = { lot: { title: t, desc: (AF.desc || '').trim(), img: it ? it.img || '' : '', itemId: it ? it.id : '' }, bid: null, min: Math.max(1, AF.start | 0), endAt: Date.now() + 30000, seller: ME.uid, sellerName: myName(), sellerAdmin: IS_ADMIN, round: rid() }; return x; });
@@ -159,7 +159,7 @@ function auctionSettle(r) {
     if (b && b.bot) toast(`🤖 ${b.name} 낙찰 (봇이라 거래 없음)`);
     else if (b) { if (!S.sellerAdmin) { P.coins += b.amt; P.earned += b.amt; }
       if (S.lot.itemId) { const w = userOf(b.uid); B.update('items/' + S.lot.itemId, { owner: b.uid, ownerName: w ? uname(w) : b.name, fromName: PROF.name, seen: false }).catch(() => {}); }
-      toast(`🔨 ${b.name}님에게 판매 완료${S.sellerAdmin ? '' : ' +' + b.amt + ' 은화'}`); }
+      toast(`🔨 ${b.name}님에게 판매했어요${S.sellerAdmin ? '' : ' +' + b.amt + ' 은화'}`); }
     saveP();
   }
 }
@@ -182,12 +182,12 @@ function liarView(r, host) {
     act = `<h3>라이어는 누구일까? (${Object.keys(S.votes || {}).length}/${order.length})</h3><div class="toggles">${order.filter(u => u !== ME.uid).map(u => `<button class="${my === u ? 'on' : ''}" onclick="liarVote('${u}')">${esc((ps[u] || {}).name)}</button>`).join('')}</div>`;
   } else if (r.status === 'play' && S.phase === 'guess') {
     act = S.accused === ME.uid && sec && !sec.word ? `<p>들킴! 하지만 제시어를 맞히면 역전승.</p><div class="row" style="flex-wrap:nowrap"><input id="lguess" maxlength="20" placeholder="제시어는?"><button class="primary" onclick="liarGuess()">정답!</button></div>`
-      : `<p class="muted">${esc((ps[S.accused] || {}).name || '')}님이 지목됨. 제시어를 맞히는 중…</p>`;
+      : `<p class="muted">${esc((ps[S.accused] || {}).name || '')}님이 지목됐어요. 제시어를 맞히는 중…</p>`;
   } else if (r.status === 'play') act = '<p class="muted">결과를 계산하는 중…</p>';
   else if (r.status === 'done' && S.result) {
     const R = S.result, liarName = esc((ps[R.liar] || {}).name || '?');
     act = `<div class="card" style="text-align:center"><div style="font-size:2.4rem">${R.liarWin ? '🤥' : '🎉'}</div><h3>${R.liarWin ? '라이어 승리!' : '시민 승리!'}</h3><p>라이어는 <b>${liarName}</b>, 제시어는 <b>${esc(R.word)}</b></p>
-      <p class="muted">${R.caught ? (R.guess ? `라이어의 추측: "${esc(R.guess)}" ${R.guessed ? '→ 정답!' : '→ 땡!'}` : '') : '라이어를 찾지 못함'}</p></div>${host ? '<button class="primary" onclick="liarAgain()">한 판 더</button>' : ''}`;
+      <p class="muted">${R.caught ? (R.guess ? `라이어의 추측: "${esc(R.guess)}" ${R.guessed ? '→ 정답!' : '→ 땡!'}` : '') : '라이어를 찾지 못해요'}</p></div>${host ? '<button class="primary" onclick="liarAgain()">한 판 더</button>' : ''}`;
   }
   return card + (hints ? `<h3>설명</h3>${hints}` : '') + act;
 }

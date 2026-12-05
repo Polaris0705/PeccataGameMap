@@ -34,8 +34,8 @@ function safeTry(owner, it) {
   const key = `${kstDate()}_${it.id}_${ME.uid}`;
   if (lpDay().done.includes(key)) { sfx('bad'); return toast('🔐 오늘은 이미 손댄 금고. 내일 다시 와 보기'); }
   modal(`<h2 style="color:var(--gold2);margin-top:0">🔐 ${esc(roomTitle(owner))} 금고</h2>
-   <p>단단히 잠겨 있다… 몰래 따 볼까?</p>${lockLv(owner) ? `<p style="color:var(--gold2)">${'🔒'.repeat(lockLv(owner))} 자물쇠 ${lockLv(owner)}개로 더 단단함 (핀이 늘고 빨라짐 · 은화도 더)</p>` : ''}
-   <p class="muted">성공하면 은화를 얻고, 주인은 그 절반을 잃음. 금고마다 하루 한 번.</p>
+   <p>단단히 잠겨 있다… 몰래 따 볼까?</p>${lockLv(owner) ? `<p style="color:var(--gold2)">${'🔒'.repeat(lockLv(owner))} 자물쇠 ${lockLv(owner)}개로 더 단단해요 (핀이 늘고 빨라져요 · 은화도 더)</p>` : ''}
+   <p class="muted">성공하면 은화를 얻고, 주인은 그 절반을 잃어요. 금고마다 하루 한 번.</p>
    <div class="row"><button class="primary" onclick="safeGo('${owner}','${it.id}')">따 보기</button><button onclick="closeModal()">그만두기</button></div>`);
 }
 function safeGo(owner, id) {
@@ -48,7 +48,7 @@ function lockEnd(title, line, total) {
   if (T && amt > 0) { P.stole = (P.stole || 0) + 1; saveP(); }
   if (T && amt > 0) B.set(`thefts/${T.owner}/log/${T.key}`, { owner: T.owner, thief: ME.uid, amt, at: Date.now(), done: false }).catch(e => console.warn('theft', e));
   LP_T = null;
-  finishGame(`<h2 style="color:var(--gold2);margin-top:0">${title}</h2><p>${line}</p><p class="muted">${r || '보상 없음'}${amt > 0 ? ` · 금고 주인의 은화 ${amt}닢이 사라짐` : ''}</p>
+  finishGame(`<h2 style="color:var(--gold2);margin-top:0">${title}</h2><p>${line}</p><p class="muted">${r || '보상 없음'}${amt > 0 ? ` · 금고 주인의 은화 ${amt}닢이 사라졌어요` : ''}</p>
    <div class="row"><button class="primary" onclick="closeModal();RV=${T && T.back ? `'${T.back}'` : 'null'};go('visit')">방으로 돌아가기</button><button onclick="closeModal()">닫기</button></div>`);
 }
 /* 금고 주인: 털린 기록을 받아 은화 차감 */
@@ -65,7 +65,7 @@ function theftWatch() {
       saveP(); if (typeof softRender === 'function') softRender(); };
     apply(); });
 }
-VIEWS.lockpick = () => !LP_T ? `<div class="panel"><h2>🔐 자물쇠 따기</h2><p class="muted">다른 손님 방의 금고를 눌러 시작.</p><button class="primary" onclick="RV=null;go('visit')">👀 놀러 가기</button></div>` : `<div class="panel"><h2>🔐 ${esc(roomTitle(LP_T.owner))} 금고</h2><p class="muted">${LP_T.mode === 'dial' ? '다이얼을 끌어 돌림. 맞는 숫자에 가까우면 딸깍이 커지고 불이 켜짐. 왼쪽 → 오른쪽 → 왼쪽으로 숫자 3개, 맞는 숫자에서 손을 뗌' : '빛나는 틈이 금색 선에 맞을 때 누름. 빗나가면 꼬챙이가 부러짐(3개)'} · ${capTxt('lockpick')}</p>
+VIEWS.lockpick = () => !LP_T ? `<div class="panel"><h2>🔐 자물쇠 따기</h2><p class="muted">다른 손님 방의 금고를 눌러 시작.</p><button class="primary" onclick="RV=null;go('visit')">👀 놀러 가기</button></div>` : `<div class="panel"><h2>🔐 ${esc(roomTitle(LP_T.owner))} 금고</h2><p class="muted">${LP_T.mode === 'dial' ? '다이얼을 끌어 돌려요. 맞는 숫자에 가까우면 딸깍이 커지고 불이 켜져요. 왼쪽 → 오른쪽 → 왼쪽으로 숫자 3개, 맞는 숫자에서 손을 뗌' : '빛나는 틈이 금색 선에 맞을 때 눌러요. 빗나가면 꼬챙이가 부러짐(3개)'} · ${capTxt('lockpick')}</p>
   <div id="gbox"></div></div>`;
 /* ================= 금고 다이얼 (자물쇠 따기의 다른 판) ================= */
 /* 끌어서 돌림 · 숫자 40칸 · 왼쪽(시계 반대) → 오른쪽(시계) → 왼쪽, 맞는 숫자에서 손을 떼면 한 자리 풀림
@@ -96,13 +96,13 @@ function dialStart() {
       if (k === 0) { sfx('tick2'); buzz(25); glow = 1; } else if (k <= HINT) { sfx('tick2'); buzz(8); glow = Math.max(glow, .5 - k * .1); } else sfx('tick'); } };
   C.cv.onpointerup = C.cv.onpointercancel = () => { if (drag == null || over) return; drag = null; const now = performance.now(), n = numAt(ang);
     if (Math.abs(net) < .2) return;
-    if (Math.sign(net) !== DIRS[step]) { say(DIRS[step] < 0 ? '↺ 왼쪽으로 돌려야 함' : '↻ 오른쪽으로 돌려야 함', now); sfx('bad'); net = 0; return; }
+    if (Math.sign(net) !== DIRS[step]) { say(DIRS[step] < 0 ? '↺ 왼쪽으로 돌려야 해요' : '↻ 오른쪽으로 돌려야 해요', now); sfx('bad'); net = 0; return; }
     if (n === code[step]) { done.push(n); step++; net = 0; sfx('ok'); buzz(40); say('철컥!', now);
       if (step >= 3) { over = true; const left = Math.max(0, LEN - (now - t0) / 1000), total = 10 + 3 * LV + Math.round(left / 4); sfx('win'); setTimeout(() => { stopGame(); lockEnd('🔓 금고가 열렸다!', `다이얼 ${done.join('-')} · ${Math.round(left)}초 남김`, total); }, 900); } }
     else { say('……', now); net = 0; } };
   const loop = now => {
     const left = Math.max(0, LEN - (now - t0) / 1000);
-    if (!over && left <= 0) { over = true; stopGame(); return lockEnd('⏰ 시간 초과', `숫자 ${step}개까지 맞춤`, step * 3); }
+    if (!over && left <= 0) { over = true; stopGame(); return lockEnd('⏰ 시간 초과', `숫자 ${step}개까지 맞췄어요`, step * 3); }
     glow = Math.max(0, glow - .03);
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#1a1612'; g.fillRect(0, 0, C.cv.width, C.cv.height);
     const door = dialDoor(LP_T && LP_T.col); if (door) g.drawImage(door, 0, DY0 * S, 128 * DS * S, 152 * DS * S); else { px(4, 4, 112, 142, '#2e4436'); }
@@ -140,7 +140,7 @@ function lockStart() {
   C.cv.onpointerdown = () => { if (over || open) return; const now = performance.now(), y = pinY(cur, now), d = Math.abs(y - SHEAR);
     if (d < TOL) { set[cur] = true; cur++; sfx('tap'); msg = d < 1.2 ? '딸깍!' : '찰칵'; msgT = now;
       if (cur >= LOCKS[li].pins) { open = now; total += LOCKS[li].prize + picks; sfx('win'); setTimeout(() => { if (over || !GAME) return; if (li >= LOCKS.length - 1) { over = true; stopGame(); lockEnd('🔐 금고를 엶!', `자물쇠 셋을 모두 열었다 · 남은 꼬챙이 ${picks}개`, total); return; } li++; newLock(); }, 1100); } }
-    else { picks--; sfx('bad'); msg = '뚝! 꼬챙이가 부러졌다'; msgT = now; if (picks <= 0) { over = true; stopGame(); lockEnd('🔐 꼬챙이가 다 부러짐', `자물쇠 ${li}개를 열었다`, total); } } };
+    else { picks--; sfx('bad'); msg = '뚝! 꼬챙이가 부러졌다'; msgT = now; if (picks <= 0) { over = true; stopGame(); lockEnd('🔐 꼬챙이가 다 부러졌어요', `자물쇠 ${li}개를 열었다`, total); } } };
   const loop = now => { const L = LOCKS[li], [t, l, d] = L.col, n = L.pins;
     px(0, 0, 120, 150, '#d6d9e1'); for (let y = 0; y < 150; y += 5) px(0, y, 120, .5, '#c8ccd6');
     // 자물쇠 몸통 (반 칸: 테두리 · 빗각 · 리벳)

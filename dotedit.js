@@ -93,7 +93,7 @@ function deClose(save) {
     if (lo.length && !confirm(`투명도가 100%가 아닌 레이어가 있습니다.\n${lo.map(L => `· ${L.name} (${Math.round(L.op * 100)}%)`).join('\n')}\n\n그대로 저장할까요?`)) return; }
   let url = null, meta = null;
   if (save) { if (DE.float) deCommitFloat(); deStop(); meta = { n: deN(), ms: DE.ms, fms: deFms() };
-    if (deIsEmpty()) { url = o.allowEmpty ? dePng() : null; if (url) { meta.empty = 1; toast('빈 그림으로 저장 · 이 층은 안 보임'); } } else if (DE.origPx && deN() === 1 && deSame(deComp(0), DE.origPx)) { url = null; toast('원래 그림과 같아서 원래대로 돌려 둠'); } else url = dePng(); }
+    if (deIsEmpty()) { url = o.allowEmpty ? dePng() : null; if (url) { meta.empty = 1; toast('빈 그림으로 저장 · 이 층은 안 보여요'); } } else if (DE.origPx && deN() === 1 && deSame(deComp(0), DE.origPx)) { url = null; toast('원래 그림과 같아서 원래대로 돌려 뒀어요'); } else url = dePng(); }
   if (save && url) deLayStore();
   clearInterval(DE.saveT); clearInterval(DE.roomT); deDraftDel(); deStop(); window.removeEventListener('keydown', deKey);
   const r = document.getElementById('dotEd'); if (r) r.remove(); document.body.style.overflow = ''; DE = null;
@@ -133,9 +133,9 @@ function deDecode(src, n) { return new Promise(res => { const im = new Image(); 
   res(fr); }; im.onerror = () => res(null); im.src = src; }); }
 function deLoadSrc(src) { deDecode(src, DE.o.n).then(fr => { if (!DE || !fr) return; DE.layers = [{ name: '레이어 1', vis: true, lock: false, op: 1, frames: fr }]; DE.li = 0; DE.fi = 0; deSync(); deUI(); deDraw(); deLayRestore(fr); }); }
 function deToOrig() {
-  if (!DE.origPx) return toast('원래 그림을 불러오는 중'); if (!confirm('원래 가구 도트로 되돌릴까요? 레이어와 장면이 하나로 정리됨.')) return;
+  if (!DE.origPx) return toast('원래 그림을 불러오는 중'); if (!confirm('원래 가구 도트로 되돌릴까요? 레이어와 장면이 하나로 정리돼요.')) return;
   deStop(); DE.float = null; DE.sel = null; DE.layers = [{ name: '원래 그림', vis: true, lock: false, op: 1, frames: [DE.origPx.slice()] }]; DE.li = 0; DE.fi = 0; deSync(); deStruct(); deUI(); deDraw(); deCols();
-  toast('원래 도트로 되돌림. 이대로 저장하면 「바꿈」 표시가 사라짐');
+  toast('원래 도트로 되돌렸어요. 이대로 저장하면 「바꿈」 표시가 사라졌어요');
 }
 
 /* ---------- 레이어째로 저장: 저장할 때 레이어 묶음도 deLayers/ 에 → 다시 열면 그림이 같을 때 레이어 그대로 ---------- */
@@ -143,14 +143,14 @@ const deLayId = () => { const k = deDraftKey(); let h = 0; for (let i = 0; i < k
 function deLayStore() { try { if (typeof B === 'undefined' || !DE) return; const id = deLayId();
     if (DE.layers.length <= 1) { B.del('deLayers/' + id).catch(() => {}); return; }
     const doc = { key: deDraftKey(), W: DE.W, H: DE.H, n: deN(), li: DE.li, at: Date.now(), layers: DE.layers.map(L => ({ name: L.name, vis: L.vis !== false, lock: !!L.lock, op: L.op == null ? 1 : L.op, ref: !!L.ref, clip: !!L.clip, alock: !!L.alock, blend: L.blend || '', png: deLayerPng(L) })) };
-    if (JSON.stringify(doc).length > 900000) return toast('레이어가 너무 커서 레이어 묶음은 저장 못 함 (그림은 저장됨)');
+    if (JSON.stringify(doc).length > 900000) return toast('레이어가 너무 커서 레이어 묶음은 저장 못 했어요 (그림은 저장됐어요)');
     B.set('deLayers/' + id, doc).catch(() => {}); } catch (e) {} }
 async function deLayRestore(fr) { try { if (typeof B === 'undefined' || !DE) return; const de0 = DE, d = await B.get('deLayers/' + deLayId()); if (!d || DE !== de0 || DE.dirty || !d.layers || d.W !== DE.W || d.H !== DE.H) return;
     const ls = []; for (const L of d.layers) { const f = await deDecode(L.png, d.n); if (DE !== de0) return; ls.push({ name: L.name, vis: L.vis !== false, lock: !!L.lock, op: L.op == null ? 1 : L.op, ref: !!L.ref, clip: !!L.clip, alock: !!L.alock, blend: L.blend || '', frames: f || [deNF()] }); }
     const n = Math.max(1, ...ls.map(L => L.frames.length)); if (n !== fr.length) return; ls.forEach(L => { while (L.frames.length < n) L.frames.push(deNF()); });
     const keep = DE.layers; DE.layers = ls; let same = true; for (let i = 0; i < n && same; i++) { const a = deComp(i), b = fr[i]; for (let j = 0; j < a.length; j += 4) { if (Math.abs(a[j + 3] - b[j + 3]) > 8 || (b[j + 3] > 8 && (Math.abs(a[j] - b[j]) > 8 || Math.abs(a[j + 1] - b[j + 1]) > 8 || Math.abs(a[j + 2] - b[j + 2]) > 8))) { same = false; break; } } }
     if (!same) { DE.layers = keep; return; }   // 그 뒤에 그림이 바뀌었으면 레이어는 버림
-    DE.li = Math.min(d.li || 0, ls.length - 1); DE.fi = 0; deSync(); deUI(); deDraw(); deCols(); toast(`레이어 ${ls.length}장 그대로 불러옴`); } catch (e) {} }
+    DE.li = Math.min(d.li || 0, ls.length - 1); DE.fi = 0; deSync(); deUI(); deDraw(); deCols(); toast(`레이어 ${ls.length}장 그대로 불러왔어요`); } catch (e) {} }
 
 /* ---------- 자동 임시저장 ---------- */
 const deDraftKey = () => 'peccata_dot_' + (DE.o.key || (DE.o.title || 'x')) + '_' + DE.W + 'x' + DE.H;
@@ -163,7 +163,7 @@ function deDraftSave() {
 async function deDraftLoad(d) {
   const ls = []; for (const L of d.layers) { const fr = await deDecode(L.png, d.n); if (!DE) return; ls.push({ name: L.name, vis: L.vis !== false, lock: !!L.lock, op: L.op == null ? 1 : L.op, ref: !!L.ref, clip: !!L.clip, alock: !!L.alock, blend: L.blend || '', frames: fr || [deNF()] }); }
   const n = Math.max(1, ...ls.map(L => L.frames.length)); ls.forEach(L => { while (L.frames.length < n) L.frames.push(deNF()); });
-  DE.layers = ls.length ? ls : [deNewLayer('레이어 1', 1)]; DE.li = Math.min(d.li || 0, DE.layers.length - 1); DE.fi = 0; DE.ms = d.ms || DE.ms; DE.dirty = true; deSync(); deUI(); deDraw(); deCols(); toast('임시저장한 그림을 불러옴');
+  DE.layers = ls.length ? ls : [deNewLayer('레이어 1', 1)]; DE.li = Math.min(d.li || 0, DE.layers.length - 1); DE.fi = 0; DE.ms = d.ms || DE.ms; DE.dirty = true; deSync(); deUI(); deDraw(); deCols(); toast('임시저장한 그림을 불러왔어요');
 }
 
 /* ---------- 장면 (모든 레이어가 같이) ---------- */
@@ -172,7 +172,7 @@ function deFrameGo(i) { if (DE.float) deCommitFloat(); deStop(); DE.fi = i; deSy
 function deFrameAdd(copy) { if (deN() >= DE_MAXF) return toast(`장면은 ${DE_MAXF}장까지`); deStop(); DE.fms.splice(DE.fi + 1, 0, copy ? DE.fms[DE.fi] || 0 : 0); DE.layers.forEach(L => L.frames.splice(DE.fi + 1, 0, copy ? L.frames[DE.fi].slice() : deNF())); deStruct(); deFrameGo(DE.fi + 1); }
 function deFrameDel() { if (deN() <= 1) return; if (!confirm(`${DE.fi + 1}번 장면을 지울까요?`)) return; deStop(); DE.fms.splice(DE.fi, 1); DE.layers.forEach(L => L.frames.splice(DE.fi, 1)); deStruct(); DE.fi = Math.min(DE.fi, deN() - 1); deSync(); deUI(); deDraw(); }
 function deFrameMove(d) { const j = DE.fi + d; if (j < 0 || j >= deN()) return; deStop(); [DE.fms[DE.fi], DE.fms[j]] = [DE.fms[j] || 0, DE.fms[DE.fi] || 0]; DE.layers.forEach(L => { [L.frames[DE.fi], L.frames[j]] = [L.frames[j], L.frames[DE.fi]]; }); deStruct(); DE.fi = j; deSync(); deUI(); deDraw(); }
-function dePlay() { if (DE.play) return deStop(); if (deN() < 2) return toast('장면이 2장 이상이어야 움직임'); DE.showFi = DE.fi;
+function dePlay() { if (DE.play) return deStop(); if (deN() < 2) return toast('장면이 2장 이상이어야 움직여요'); DE.showFi = DE.fi;
   const step = () => { if (!DE || !DE.play) return; DE.showFi = (DE.showFi + 1) % deN(); deDraw(); DE.play = setTimeout(step, DE.fms[DE.showFi] || DE.ms); };
   DE.play = setTimeout(step, DE.fms[DE.showFi] || DE.ms); deUI(); }
 const deFms = () => { const n = deN(), a = []; for (let i = 0; i < n; i++) a.push(DE.fms[i] || 0); return a.some(v => v) ? a : null; };
@@ -186,17 +186,17 @@ function deLayerAdd(copy) { if (DE.layers.length >= DE_MAXL) return toast(`레�
 async function deLayerFromUrl(url, n, name) { if (!DE) return; if (DE.layers.length >= DE_MAXL) return toast(`레이어는 ${DE_MAXL}장까지`); if (DE.float) deCommitFloat();
   const fr = await deDecode(url, n || 1); if (!DE || !fr) return toast('불러오기 실패'); const N = deN(), frames = [];
   for (let i = 0; i < N; i++) frames.push((fr.length === N ? fr[i] : fr[0]).slice());
-  DE.layers.splice(DE.li + 1, 0, { name: (name || '불러온 그림').slice(0, 20), vis: true, lock: false, op: 1, frames }); deStruct(); DE.sheet = ''; $('#deSheet').style.display = 'none'; deLayerGo(DE.li + 1); toast('새 레이어로 불러옴'); }
+  DE.layers.splice(DE.li + 1, 0, { name: (name || '불러온 그림').slice(0, 20), vis: true, lock: false, op: 1, frames }); deStruct(); DE.sheet = ''; $('#deSheet').style.display = 'none'; deLayerGo(DE.li + 1); toast('새 레이어로 불러왔어요'); }
 async function deLimpGo() { const S = DE.o.layerSrc; if (!S) return; const key = $('#deLiK').value, v = +$('#deLiV').value, nm = ($('#deLiK').selectedOptions[0] || {}).textContent || key;
   toast('불러오는 중'); try { const r = await S.get(key, v); if (!r || !r.url) return toast('그림 없음'); deLayerFromUrl(r.url, r.n, nm + ' · ' + S.views[v]); } catch (e) { toast('불러오기 실패'); } }
-async function dePreGo() { const S = DE.o.presets, pk = $('#dePreK').value; if (!S || !confirm('지금 그림을 이 프리셋으로 바꿀까요? 레이어와 장면이 하나로 정리됨.')) return;
+async function dePreGo() { const S = DE.o.presets, pk = $('#dePreK').value; if (!S || !confirm('지금 그림을 이 프리셋으로 바꿀까요? 레이어와 장면이 하나로 정리돼요.')) return;
   let r; try { r = await S.get(pk); } catch (e) {} if (!DE) return; if (!r || !r.url) return toast('그림 없음');
   const fr = await deDecode(r.url, r.n || 1); if (!DE || !fr) return toast('불러오기 실패');
   deStop(); DE.float = null; DE.sel = null; DE.layers = [{ name: '프리셋', vis: true, lock: false, op: 1, frames: fr }]; DE.li = 0; DE.fi = 0; if (r.n > 1 && r.ms) DE.ms = r.ms;
   deSync(); deStruct(); DE.sheet = ''; $('#deSheet').style.display = 'none'; deUI(); deDraw(); deCols(); toast('프리셋 불러옴'); }
 function deLimpFile() { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
   inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const n = Math.max(1, +(($('#deLiN') || {}).value || 1)); deLayerFromUrl(rd.result, n, f.name.replace(/\.[^.]+$/, '')); }; rd.readAsDataURL(f); }; inp.click(); }
-function deLayerDel() { if (DE.layers.length <= 1) return toast('레이어는 하나 이상 있어야 함'); if (!confirm(`「${deL().name}」 레이어를 지울까요?`)) return; DE.layers.splice(DE.li, 1); deStruct(); deLayerGo(Math.max(0, DE.li - 1)); }
+function deLayerDel() { if (DE.layers.length <= 1) return toast('레이어는 하나 이상 있어야 해요'); if (!confirm(`「${deL().name}」 레이어를 지울까요?`)) return; DE.layers.splice(DE.li, 1); deStruct(); deLayerGo(Math.max(0, DE.li - 1)); }
 function deLayerMove(d) { const j = DE.li + d; if (j < 0 || j >= DE.layers.length) return; [DE.layers[DE.li], DE.layers[j]] = [DE.layers[j], DE.layers[DE.li]]; deStruct(); deLayerGo(j); }
 function deLayerMerge() {
   if (DE.li === 0) return toast('맨 아래 레이어'); const up = deL(), dn = DE.layers[DE.li - 1]; if (!confirm(`「${up.name}」을(를) 「${dn.name}」에 합칠까요?`)) return;
@@ -289,17 +289,17 @@ function deSheetBody() {
       <div class="row" style="gap:6px;margin-top:4px"><span class="muted" style="font-size:.78rem;flex:1">처음 색 <span class="sw" style="background:${DE.hslBase || DE.col};width:16px;height:16px;vertical-align:middle;flex:0 0 16px"></span> <code>${DE.col}</code></span><button onclick="deSetCol(DE.hslBase||DE.col);deSheetBody();deCols()">처음 색으로</button>${close}</div>`;
     if (!DE.hslBase) DE.hslBase = DE.col; return; }
   if (k === 'lay') {
-    sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🗂 레이어</b><span class="muted" style="font-size:.78rem">위가 앞쪽 · 모든 장면이 같이 씀</span></div>
+    sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🗂 레이어</b><span class="muted" style="font-size:.78rem">위가 앞쪽 · 모든 장면이 같이 써요</span></div>
       ${DE.layers.map((L, i) => ({ L, i })).reverse().map(({ L, i }) => `<div class="lrow ${i === DE.li ? 'on' : ''}" onclick="deLayerGo(${i})"><canvas width="${DE.W}" height="${DE.H}" data-li="${i}"></canvas>
         <div style="flex:1;min-width:0;${L.clip ? 'padding-left:14px;border-left:3px solid var(--gold2)' : ''}"><b style="font-size:.9rem">${L.clip ? '↳ ' : ''}${esc(L.name)}</b> <span style="font-size:.72rem">${L.ref ? '📌참조 ' : ''}${L.alock ? '🔲알파잠금 ' : ''}${L.blend ? '◐' + DE_BLENDS.find(b => b[0] === L.blend)[1] : ''}</span>${i === DE.li ? `<div class="row" style="gap:4px;align-items:center" onclick="event.stopPropagation()"><span class="muted" style="font-size:.75rem">투명도</span><input type="range" min="0" max="100" value="${Math.round((L.op == null ? 1 : L.op) * 100)}" oninput="deL().op=this.value/100;DE.dirty=true;DE.editAt=Date.now();deDraw()" style="flex:1;width:auto"></div>` : `<div class="muted" style="font-size:.72rem">${Math.round((L.op == null ? 1 : L.op) * 100)}%</div>`}</div>
         <button class="sm ${L.vis ? '' : 'on'}" onclick="event.stopPropagation();DE.layers[${i}].vis=!DE.layers[${i}].vis;DE.editAt=Date.now();deSheetBody();deUI();deDraw()">${L.vis ? '👁' : '🙈'}</button>
         <button class="sm ${L.lock ? 'on' : ''}" onclick="event.stopPropagation();DE.layers[${i}].lock=!DE.layers[${i}].lock;deSheetBody();deUI()">${L.lock ? '🔒' : '🔓'}</button></div>`).join('')}
       <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px;align-items:center"><span class="muted" style="font-size:.78rem">지금 레이어</span>
         <button class="${deL().ref ? 'on' : ''}" onclick="deLayFlag('ref')" title="이 레이어 선을 경계로 다른 레이어에서 채우기">📌 참조</button>
-        <button class="${deL().clip ? 'on' : ''}" onclick="deLayFlag('clip')" ${DE.li === 0 ? 'disabled' : ''} title="아래 레이어에 그림 있는 곳에만 보임">↳ 클리핑</button>
+        <button class="${deL().clip ? 'on' : ''}" onclick="deLayFlag('clip')" ${DE.li === 0 ? 'disabled' : ''} title="아래 레이어에 그림 있는 곳에만 보여요">↳ 클리핑</button>
         <button class="${deL().alock ? 'on' : ''}" onclick="deLayFlag('alock')" title="이미 칠한 곳에만 덧칠">🔲 알파 잠금</button>
         <span class="muted" style="font-size:.78rem">혼합</span><select style="width:auto" onchange="deL().blend=this.value;DE.dirty=true;DE.editAt=Date.now();deSheetBody();deDraw()">${DE_BLENDS.map(([v, n]) => `<option value="${v}" ${(deL().blend || '') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
-      ${deRefLi() >= 0 && deRefLi() !== DE.li ? `<p class="muted" style="font-size:.76rem;margin:4px 0">📌 '${esc(DE.layers[deRefLi()].name)}'이 참조 레이어 → 🪣 채우기 · 그라데이션은 그 선을 경계로 이 레이어에 칠함 <label><input type="checkbox" ${DE.refGrow !== false ? 'checked' : ''} onchange="DE.refGrow=this.checked"> 선 아래로 1칸 더</label></p>` : ''}
+      ${deRefLi() >= 0 && deRefLi() !== DE.li ? `<p class="muted" style="font-size:.76rem;margin:4px 0">📌 '${esc(DE.layers[deRefLi()].name)}'이 참조 레이어 → 🪣 채우기 · 그라데이션은 그 선을 경계로 이 레이어에 칠해요 <label><input type="checkbox" ${DE.refGrow !== false ? 'checked' : ''} onchange="DE.refGrow=this.checked"> 선 아래로 1칸 더</label></p>` : ''}
       <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:6px"><button onclick="deLayerAdd(false)">＋ 새 레이어</button><button onclick="deLayerAdd(true)">⧉ 복제</button><button onclick="deLayerMove(1)">▲ 위로</button><button onclick="deLayerMove(-1)">▼ 아래로</button>
         <button onclick="deLayerMerge()">⤓ 아래로 합치기</button><button onclick="deLayerRename()">✏ 이름</button><button onclick="deSheet('limp')">📥 불러오기</button><button class="danger" onclick="deLayerDel()">🗑</button>${close}</div>`;
     sh.querySelectorAll('canvas[data-li]').forEach(c => { const L = DE.layers[+c.dataset.li]; c.getContext('2d').putImageData(new ImageData(L.frames[DE.fi].slice(), DE.W, DE.H), 0, 0); });
@@ -313,26 +313,26 @@ function deSheetBody() {
       <div class="row" style="gap:4px;margin-top:6px"><button class="primary" onclick="dePalNew()">＋ 지금 그림 색으로 새 팔레트</button>${close}</div>`;
   }
   if (k === 'fx') sh.innerHTML = `<b>✨ 외곽선 · 그림자</b>
-    <p class="muted" style="margin:6px 0 2px;font-size:.82rem"><b>외곽선</b> — 지금 레이어 그림 바깥에 주색으로 1도트 테두리를 두름.</p>
+    <p class="muted" style="margin:6px 0 2px;font-size:.82rem"><b>외곽선</b> — 지금 레이어 그림 바깥에 주색으로 1도트 테두리를 둘러요.</p>
     <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center"><button onclick="deOutline(false)">✒ 바깥 테두리</button><button onclick="deOutline(true)">✒ 대각선까지</button>${deN() > 1 ? `<label class="muted"><input type="checkbox" ${DE.scopeF ? 'checked' : ''} onchange="DE.scopeF=this.checked">모든 장면</label>` : ''}</div>
     <p class="muted" style="margin:10px 0 2px;font-size:.82rem"><b>그림자</b> — 맨 아래에 반투명 그림자 레이어를 새로 만듦 (투명도는 레이어에서 조절).</p>
     <div class="row" style="gap:4px;flex-wrap:wrap"><button onclick="deShadow('floor')">🌑 바닥 타원 그림자</button><button onclick="deShadow('drop')">🌘 오른쪽 아래 그림자</button></div>
-    <p class="muted" style="margin:10px 0 2px;font-size:.82rem"><b>명암 다듬기</b> — 이불 · 커튼 주름처럼 면 안쪽에 그은 짧은 검은 선을 지우고 그 자리를 그늘색으로 채움. 바깥 윤곽과 긴 선(베개 테두리 등)은 그대로. 명암 경계는 디더로 부드럽게.${DE.sel ? ' <b>선택 영역 안만</b>.' : ' 올가미 · 같은 색으로 이불만 골라 두면 그 안만.'}</p>
+    <p class="muted" style="margin:10px 0 2px;font-size:.82rem"><b>명암 다듬기</b> — 이불 · 커튼 주름처럼 면 안쪽에 그은 짧은 검은 선을 지우고 그 자리를 그늘색으로 채워요. 바깥 윤곽과 긴 선(베개 테두리 등)은 그대로. 명암 경계는 디더로 부드럽게.${DE.sel ? ' <b>선택 영역 안만</b>.' : ' 올가미 · 같은 색으로 이불만 골라 두면 그 안만.'}</p>
     <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center"><span class="muted">선 길이</span><select id="deInL"><option value="40">짧은 선만 (40점↓)</option><option value="90" selected>보통 (90점↓)</option><option value="200">긴 선도 (200점↓)</option><option value="99999">면 안 선 전부</option></select><button onclick="deInnerLines(+$('#deInL').value)">✂ 안쪽 선 지우기</button><button onclick="deShadeSoft()">▦ 명암 부드럽게</button>${deN() > 1 ? `<label class="muted"><input type="checkbox" ${DE.scopeF ? 'checked' : ''} onchange="DE.scopeF=this.checked">모든 장면</label>` : ''}</div>
-    <p class="muted" style="margin:10px 0 2px;font-size:.82rem"><b>반투명 점 지우기</b> — 지금 레이어에서 덜 진한 점만 지움 (흐리게 깔았다가 같이 저장된 밑그림 정리용).</p>
+    <p class="muted" style="margin:10px 0 2px;font-size:.82rem"><b>반투명 점 지우기</b> — 지금 레이어에서 덜 진한 점만 지워요 (흐리게 깔았다가 같이 저장된 밑그림 정리용).</p>
     <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center"><select id="deSemiT"><option value="255">100% 아닌 점 전부</option><option value="200">80% 미만</option><option value="128">50% 미만</option></select><button onclick="deClearSemi()">🧹 지우기</button>${close}</div>`;
   if (k === 'bg') { const cur = deBg(); sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🖼 배경색</b>${close}</div>
       <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${DE_BGS.map(([n, a, b]) => `<button class="${cur[0] === a && cur[1] === b ? 'on' : ''}" onclick="deBgSet('${a}','${b}')"><span class="sw" style="display:inline-block;width:16px;height:16px;vertical-align:-3px;margin-right:4px;background:repeating-conic-gradient(${a} 0 25%,${b} 0 50%) 0 0/8px 8px"></span>${n}</button>`).join('')}
         <label class="row" style="gap:4px;align-items:center;flex:0 0 auto"><span>직접</span><input type="color" value="${cur[0]}" style="width:50px" onchange="deBgSet(this.value,'')"></label></div>
-      <p class="muted" style="font-size:.78rem;margin:6px 0 0">보기만 바뀜 · 그림에는 안 들어감</p>`; return; }
+      <p class="muted" style="font-size:.78rem;margin:6px 0 0">보기만 바뀌어요 · 그림에는 안 들어가요</p>`; return; }
   if (k === 'room') { sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🏠 방에 놓인 모습</b>${close}</div><div style="display:flex;gap:10px;align-items:flex-end;overflow-x:auto;margin-top:6px"><div style="text-align:center"><canvas id="deRm1" style="image-rendering:pixelated"></canvas><div class="muted" style="font-size:.75rem">실제 크기</div></div><div style="text-align:center"><canvas id="deRm2" style="image-rendering:pixelated"></canvas><div class="muted" style="font-size:.75rem">2배</div></div></div>`;
     deRoomPrev(); DE.roomT = setInterval(deRoomPrev, Math.max(120, DE.ms)); }
-  if (k === 'conv') sh.innerHTML = `<b>🧩 밑그림을 도트로 바꾸기</b><p class="muted" style="margin:4px 0">밑그림 → 도트 변환 · 현재 레이어 덮어씀</p>
+  if (k === 'conv') sh.innerHTML = `<b>🧩 밑그림을 도트로 바꾸기</b><p class="muted" style="margin:4px 0">밑그림 → 도트 변환 · 현재 레이어 덮어써요</p>
     <div class="row" style="align-items:center;gap:6px;flex-wrap:wrap"><span>색 수</span><select id="deCn">${[4, 8, 12, 16, 24, 32].map(n => `<option ${n === 16 ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <label><input type="checkbox" id="deBg" checked> 배경 지우기</label><label><input type="checkbox" id="deOl"> 테두리 진하게</label></div>
     <div class="row" style="margin-top:8px">${close}<button class="primary" onclick="deConvert()">바꾸기</button></div>`;
   if (k === 'pre') { const S = DE.o.presets;
-    sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>📂 프리셋 불러오기</b>${close}</div><p class="muted" style="margin:4px 0;font-size:.8rem">지금 그림을 고른 그림으로 바꿈 (레이어·장면은 하나로 정리)</p>
+    sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>📂 프리셋 불러오기</b>${close}</div><p class="muted" style="margin:4px 0;font-size:.8rem">지금 그림을 고른 그림으로 바꿔요 (레이어·장면은 하나로 정리)</p>
       <select id="dePreK" style="width:100%">${S.list.map(([g, items]) => `<optgroup label="${esc(g)}">${items.map(([kk, n]) => `<option value="${kk}">${esc(n)}</option>`).join('')}</optgroup>`).join('')}</select>
       <div class="row" style="margin-top:6px"><button class="primary" onclick="dePreGo()">불러오기</button></div>`; return; }
   if (k === 'limp') { const S = DE.o.layerSrc;
@@ -341,7 +341,7 @@ function deSheetBody() {
       <div class="row" style="margin-top:6px;gap:6px"><select id="deLiV">${S.views.map((n, i) => `<option value="${i}">${n}</option>`).join('')}</select><button class="primary" onclick="deLimpGo()">불러오기</button></div>` : ''}
       <div class="row" style="margin-top:10px;gap:6px;align-items:center"><button onclick="deLimpFile()">📱 그림 파일에서</button><span class="muted" style="font-size:.78rem">세로 장면</span><input id="deLiN" type="number" min="1" max="${DE_MAXF}" value="1" style="width:56px"></div>`; return; }
   if (k === 'imp') { const ks = Object.keys(FURN).filter(x => FURN[x].hi || FURN[x].custom);
-    sh.innerHTML = `<b>🪑 가구 불러오기</b><p class="muted" style="margin:4px 0">위치 조정 후 「여기에 붙이기」</p>
+    sh.innerHTML = `<b>🪑 가구 불러오기</b><p class="muted" style="margin:4px 0">위치를 맞춘 뒤 「여기에 붙이기」를 눌러 주세요</p>
       <select id="deImpK" style="width:100%">${ks.map(x => `<option value="${x}">${esc(FURN[x].name)}${FURN[x].custom ? ' ✏' : ''}</option>`).join('')}</select>
       <div class="row" style="margin-top:6px;gap:6px"><select id="deImpD"><option value="0">앞</option><option value="1">왼쪽</option><option value="2">뒤</option><option value="3">오른쪽</option></select>${close}<button class="primary" onclick="deImport()">불러오기</button></div>`; }
 }
@@ -405,7 +405,7 @@ function deRoomPrev() {
 }
 
 /* ---------- 도트 쓰기 ---------- */
-function deEditable() { const L = deL(); if (L.lock) { toast('🔒 잠긴 레이어'); return false; } if (!L.vis) { toast('🙈 숨긴 레이어에는 그릴 수 없음'); return false; } return true; }
+function deEditable() { const L = deL(); if (L.lock) { toast('🔒 잠긴 레이어'); return false; } if (!L.vis) { toast('🙈 숨긴 레이어에는 그릴 수 없어요'); return false; } return true; }
 function dePatt(X, Y) { const d = DE.dith; return d === 1 ? (X % 2 === 0 && Y % 2 === 0) : d === 2 ? Y % 2 === 0 : (X + Y) % 2 === 0; }
 function deSet(px, x, y, rgb, mir) {
   const { W, H } = DE, s = DE.size || 1, o = Math.floor((s - 1) / 2);
@@ -507,7 +507,7 @@ function deSwap(x, y) {
   const k = (y * DE.W + x) * 4, p = DE.scopeL ? deComp(DE.fi) : DE.px; if (!p[k + 3]) return toast('빈 칸'); const from = [p[k], p[k + 1], p[k + 2]], to = deHex(DE.col);
   const tg = deTargets(DE.scopeL, DE.scopeF); if (!tg.length) return toast('🔒 잠긴 레이어'); dePush(tg); let n = 0;
   tg.forEach(({ li, fi }) => { const a = DE.layers[li].frames[fi]; for (let i = 0; i < a.length; i += 4) if (a[i + 3] && a[i] === from[0] && a[i + 1] === from[1] && a[i + 2] === from[2]) { a[i] = to[0]; a[i + 1] = to[1]; a[i + 2] = to[2]; n++; } });
-  deDraw(); deCols(); toast(n ? `${n}도트 변경 완료` : '바꿀 도트가 없음');
+  deDraw(); deCols(); toast(n ? `${n}도트 변경 완료` : '바꿀 도트가 없어요');
 }
 function deOutline(diag) {
   if (!deEditable()) return; const tg = deTargets(false, DE.scopeF), c = deHex(DE.col), { W, H } = DE; dePush(tg);
@@ -595,21 +595,21 @@ function deWandMask(x, y) { const { W, H, px } = DE, k0 = (y * W + x) * 4, M = n
   const st = [y * W + x]; while (st.length) { const i = st.pop(); if (M[i] || !same(i * 4)) continue; M[i] = 1; const cx = i % W, cy = (i / W) | 0; if (cx > 0) st.push(i - 1); if (cx < W - 1) st.push(i + 1); if (cy > 0) st.push(i - W); if (cy < H - 1) st.push(i + W); } return M; }
 /* 고른 곳 색 바꾸기: 밝고 어두운 차이는 그대로, 색조 · 채도는 주색으로 */
 function deRecolorSel() { const s = DE.sel; if (!s || !deEditable()) return; const sm = deSelM(), px = DE.px, N = DE.W * DE.H; let sl = 0, ss = 0, n = 0;
-  for (let i = 0; i < N; i++) { if (!sm[i] || !px[i * 4 + 3]) continue; const [, sa, l] = deHsl(deToHex(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])); sl += l; ss += sa; n++; } if (!n) return toast('고른 곳이 비어 있음');
+  for (let i = 0; i < N; i++) { if (!sm[i] || !px[i * 4 + 3]) continue; const [, sa, l] = deHsl(deToHex(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])); sl += l; ss += sa; n++; } if (!n) return toast('고른 곳이 비어 있어요');
   const [ch, cs, cl] = deHsl(DE.col), al = sl / n, as = ss / n || 1; dePush();
   for (let i = 0; i < N; i++) { if (!sm[i] || !px[i * 4 + 3]) continue; const [, sa, l] = deHsl(deToHex(px[i * 4], px[i * 4 + 1], px[i * 4 + 2])), nl = Math.max(0, Math.min(100, l + (cl - al))), ns = Math.max(0, Math.min(100, cs * (as > 3 ? sa / as : 1))), c = deHex(deHslHex(ch, ns, nl)); px[i * 4] = c[0]; px[i * 4 + 1] = c[1]; px[i * 4 + 2] = c[2]; }
-  deDraw(); deCols(); toast('색 바꾸기 완료'); }
+  deDraw(); deCols(); toast('색을 바꿨어요'); }
 const deXfHandles = f => f.q ? f.q.map(([x, y], qi) => ({ qi, x, y })) : [[0, 0], [.5, 0], [1, 0], [0, .5], [1, .5], [0, 1], [.5, 1], [1, 1]].map(([u, v]) => ({ u, v, x: f.x + f.w * u, y: f.y + f.h * v }));
 function deFloatX(m) {
   const f = DE.float; if (!f) return; let w = f.w, h = f.h, d;
   const get = (x, y) => (y * f.w + x) * 4;
   if (m === 'h' || m === 'v') { d = new Uint8ClampedArray(f.d.length); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = get(x, y), b = m === 'h' ? get(w - 1 - x, y) : get(x, h - 1 - y); for (let k = 0; k < 4; k++) d[b + k] = f.d[a + k]; } }
   else if (m === 'r') { w = f.h; h = f.w; d = new Uint8ClampedArray(f.d.length); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const a = get(x, y), b = (x * w + (f.h - 1 - y)) * 4; for (let k = 0; k < 4; k++) d[b + k] = f.d[a + k]; } }
-  else if (m === '2') { if (f.w * 2 > 512 || f.h * 2 > 512) return toast('너무 큼'); w = f.w * 2; h = f.h * 2; d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = get(x >> 1, y >> 1), b = (y * w + x) * 4; for (let k = 0; k < 4; k++) d[b + k] = f.d[a + k]; } }
+  else if (m === '2') { if (f.w * 2 > 512 || f.h * 2 > 512) return toast('너무 커요'); w = f.w * 2; h = f.h * 2; d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = get(x >> 1, y >> 1), b = (y * w + x) * 4; for (let k = 0; k < 4; k++) d[b + k] = f.d[a + k]; } }
   else if (m === 'h2') { if (f.w < 2 || f.h < 2) return; w = f.w >> 1; h = f.h >> 1; d = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const a = get(x * 2, y * 2), b = (y * w + x) * 4; for (let k = 0; k < 4; k++) d[b + k] = f.d[a + k]; } }
   const cx = f.x + f.w / 2, cy = f.y + f.h / 2; Object.assign(f, { w, h, d, x: Math.round(cx - w / 2), y: Math.round(cy - h / 2) }); f.src = null; f.q = null; f.rq = null; f.rot = 0; DE.xfFree = false; deUI(); deDraw();
 }
-function deCommitFloat() { const f = DE.float; if (!f) return; if (deL().lock) { toast('🔒 잠긴 레이어라 붙일 수 없음'); return; } dePush(); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const X = f.x + x, Y = f.y + y; if (X < 0 || Y < 0 || X >= DE.W || Y >= DE.H) continue; const a = (y * f.w + x) * 4; if (!f.d[a + 3]) continue; const b = (Y * DE.W + X) * 4; for (let k = 0; k < 3; k++) DE.px[b + k] = f.d[a + k]; DE.px[b + 3] = 255; }
+function deCommitFloat() { const f = DE.float; if (!f) return; if (deL().lock) { toast('🔒 잠긴 레이어라 붙일 수 없어요'); return; } dePush(); for (let y = 0; y < f.h; y++) for (let x = 0; x < f.w; x++) { const X = f.x + x, Y = f.y + y; if (X < 0 || Y < 0 || X >= DE.W || Y >= DE.H) continue; const a = (y * f.w + x) * 4; if (!f.d[a + 3]) continue; const b = (Y * DE.W + X) * 4; for (let k = 0; k < 3; k++) DE.px[b + k] = f.d[a + k]; DE.px[b + 3] = 255; }
   DE.float = null; DE.xf = false; DE.xfFree = false; deUI(); deDraw(); deCols(); }
 function deFlipAll() { const tg = deTargets(true, false); if (!tg.length) return; dePush(tg); const { W, H } = DE; tg.forEach(({ li, fi }) => { const a = DE.layers[li].frames[fi], d = a.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const s = (y * W + x) * 4, t = (y * W + W - 1 - x) * 4; for (let k = 0; k < 4; k++) a[t + k] = d[s + k]; } }); deDraw(); }
 function deClearAll() { if (!deEditable()) return; if (!confirm(`「${deL().name}」 레이어의 이 장면을 전부 지울까요? (되돌리기 가능)`)) return; dePush(); DE.px.fill(0); deDraw(); deCols(); }
@@ -625,7 +625,7 @@ function deImport() {
 /* ---------- 내 팔레트 (내 기록에 저장 · 다른 기기·다른 가구에서도) ---------- */
 function dePals() { try { if (typeof P !== 'undefined' && P && P.pals) return P.pals; return JSON.parse(localStorage.getItem('peccata_pals') || '[]'); } catch (e) { return []; } }
 function dePalsSave(l) { l = l.slice(0, 12); if (typeof P !== 'undefined' && P && typeof saveP === 'function') { P.pals = l; saveP(); } else try { localStorage.setItem('peccata_pals', JSON.stringify(l)); } catch (e) {} }
-function dePalNew() { const cols = deUsed().slice(0, 32); if (!cols.length) return toast('아직 쓴 색이 없음'); const l = dePals().slice(); if (l.length >= 12) return toast('팔레트는 12개까지'); const nm = prompt('팔레트 이름', '팔레트 ' + (l.length + 1)); if (!nm) return; l.push({ name: nm.trim().slice(0, 16), cols }); dePalsSave(l); DE.pal = l.length - 1; deSheetBody(); deCols(); }
+function dePalNew() { const cols = deUsed().slice(0, 32); if (!cols.length) return toast('아직 쓴 색이 없어요'); const l = dePals().slice(); if (l.length >= 12) return toast('팔레트는 12개까지'); const nm = prompt('팔레트 이름', '팔레트 ' + (l.length + 1)); if (!nm) return; l.push({ name: nm.trim().slice(0, 16), cols }); dePalsSave(l); DE.pal = l.length - 1; deSheetBody(); deCols(); }
 function dePalAdd(i) { const l = dePals().slice(), p = l[i]; if (!p) return; if (p.cols.includes(DE.col)) return toast('이미 있는 색'); if (p.cols.length >= 32) return toast('32색까지'); l[i] = { name: p.name, cols: [...p.cols, DE.col] }; dePalsSave(l); deSheetBody(); deCols(); }
 function dePalDel(i) { const l = dePals().slice(); if (!confirm(`「${l[i].name}」 팔레트를 지울까요?`)) return; l.splice(i, 1); dePalsSave(l); DE.pal = -1; deSheetBody(); deCols(); }
 
@@ -644,12 +644,12 @@ function deRefLoadSaved() { let v = null; try { v = JSON.parse(localStorage.getI
     if (!v && DE.W % 2 === 0 && DE.H % 2 === 0) { const ok = deRefKey().replace(new RegExp('_' + DE.W + 'x' + DE.H + '$'), '_' + DE.W / 2 + 'x' + DE.H / 2), o = JSON.parse(localStorage.getItem(ok) || 'null');   // 캔버스가 2배가 되기 전에 올린 밑그림
       if (o && o.url) v = Object.assign(o, { x: (o.x || 0) * 2, y: (o.y || 0) * 2, s: (o.s || 1) * 2 }); } } catch (e) {} if (!v || !v.url) return; DE.userRef = true; const o = DE.o, im = new Image();
   im.onload = () => { if (!DE || DE.o !== o) return; DE.ref = { img: im, url: v.url, user: true, data: null, a: v.a || .45, on: v.on !== false, x: v.x || 0, y: v.y || 0, s: v.s || 1, crisp: !!v.crisp }; deUI(); deDraw(); }; im.src = v.url; }
-function deRefForget() { if (!DE) return; if (DE.ref && DE.ref.user) { try { localStorage.removeItem(deRefKey()); } catch (e) {} DE.userRef = false; toast('밑그림 지움 · 기억도 지움'); } DE.ref = null; deUI(); deDraw(); }
+function deRefForget() { if (!DE) return; if (DE.ref && DE.ref.user) { try { localStorage.removeItem(deRefKey()); } catch (e) {} DE.userRef = false; toast('밑그림 지움 · 기억도 지웠어요'); } DE.ref = null; deUI(); deDraw(); }
 function deRefPick() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
   inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => {
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); let data = null; try { data = g.getImageData(0, 0, im.width, im.height).data; } catch (e) {}
-    const sm = deRefShrink(im); DE.userRef = true; DE.ref = { img: sm.img, url: sm.url, user: true, data: null, a: .45, on: true, x: 0, y: 0, s: 1 }; deRefFit(); deRefSave(); DE.tool = 'ref'; deUI(); toast('밑그림을 깖 · 이 층에 기억됨'); }; im.src = rd.result; }; rd.readAsDataURL(f); };
+    const sm = deRefShrink(im); DE.userRef = true; DE.ref = { img: sm.img, url: sm.url, user: true, data: null, a: .45, on: true, x: 0, y: 0, s: 1 }; deRefFit(); deRefSave(); DE.tool = 'ref'; deUI(); toast('밑그림을 깖 · 이 층에 기억됐어요'); }; im.src = rd.result; }; rd.readAsDataURL(f); };
   inp.click();
 }
 function deRefFit() { const R = DE.ref; if (!R) return; R.s = Math.min(DE.W / R.img.width, DE.H / R.img.height); R.x = (DE.W - R.img.width * R.s) / 2; R.y = DE.H - R.img.height * R.s; deRefSave(); deUI(); deDraw(); }
@@ -662,7 +662,7 @@ function deConvert() {
     for (let x = 0; x < W; x++) st.push([x, 0], [x, H - 1]); for (let y = 0; y < H; y++) st.push([0, y], [W - 1, y]);
     while (st.length) { const [x, y] = st.pop(); if (x < 0 || y < 0 || x >= W || y >= H) continue; const i = y * W + x; if (seen[i]) continue; seen[i] = 1; const j = i * 4; if (d[j + 3] < 128 || near(j)) { d[j + 3] = 0; st.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]); } } }
   const pts = []; for (let i = 0; i < d.length; i += 4) if (d[i + 3] >= 128) pts.push(i);
-  if (!pts.length) return toast('바꿀 그림이 없음 (밑그림이 칸 밖에 있음)');
+  if (!pts.length) return toast('바꿀 그림이 없어요 (밑그림이 칸 밖에 있어요)');
   let cen = []; const step = Math.max(1, Math.floor(pts.length / n)); for (let k = 0; k < n; k++) { const i = pts[Math.min(pts.length - 1, k * step + (step >> 1))]; cen.push([d[i], d[i + 1], d[i + 2]]); }
   const lab = new Int16Array(pts.length);
   for (let it = 0; it < 8; it++) { const sum = cen.map(() => [0, 0, 0, 0]);
@@ -671,7 +671,7 @@ function deConvert() {
   dePush(); DE.px.fill(0); pts.forEach((i, pi) => { const c = cen[lab[pi]]; DE.px[i] = c[0]; DE.px[i + 1] = c[1]; DE.px[i + 2] = c[2]; DE.px[i + 3] = 255; });
   if (ol) { const src = DE.px.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const k = (y * W + x) * 4; if (!src[k + 3]) continue; const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => { const X = x + a, Y = y + b; return X < 0 || Y < 0 || X >= W || Y >= H || !src[(Y * W + X) * 4 + 3]; });
     if (edge) { DE.px[k] = Math.round(src[k] * .35); DE.px[k + 1] = Math.round(src[k + 1] * .3); DE.px[k + 2] = Math.round(src[k + 2] * .3); } } }
-  R.on = false; deSheet(''); deUI(); deDraw(); toast('도트로 변경 완료! 마음에 안 들면 ↶');
+  R.on = false; deSheet(''); deUI(); deDraw(); toast('도트로 바꿨어요! 마음에 안 들면 ↶');
 }
 
 /* ---------- 입력 ---------- */
@@ -708,8 +708,8 @@ function deBind() {
     if (DE.ptr.size > 2) return;
     const p = deAt(e), t = (e.button === 1 || e.button === 2) ? 'hand' : DE.tool;
     if (t === 'hand') { DE.drag = { pan: true, sx: e.clientX, sy: e.clientY, ox: DE.ox, oy: DE.oy }; return; }
-    if (t === 'ref') { if (!DE.ref) return toast('먼저 밑그림을 올리기'); DE.drag = { ref: true, fx: p.fx, fy: p.fy, rx: DE.ref.x, ry: DE.ref.y }; return; }
-    if (t === 'pick') { if (!deIn(p)) return; const c = dePickAt(p.x, p.y); if (c) { DE.col = c; DE.recent = [c, ...DE.recent.filter(x => x !== c)].slice(0, 8); DE.tool = 'pen'; deUI(); toast('색 선택 완료'); } return; }
+    if (t === 'ref') { if (!DE.ref) return toast('먼저 밑그림을 올려 주세요'); DE.drag = { ref: true, fx: p.fx, fy: p.fy, rx: DE.ref.x, ry: DE.ref.y }; return; }
+    if (t === 'pick') { if (!deIn(p)) return; const c = dePickAt(p.x, p.y); if (c) { DE.col = c; DE.recent = [c, ...DE.recent.filter(x => x !== c)].slice(0, 8); DE.tool = 'pen'; deUI(); toast('색을 선택했어요'); } return; }
     if (t === 'sel' && DE.float && DE.xf) { const f = DE.float, r = 12 / DE.z, hd = deXfHandles(f).find(h => Math.abs(p.fx - h.x) <= r && Math.abs(p.fy - h.y) <= r);
       if (hd) { deXfSrc(f); DE.drag = { xf: hd, r0: { x: f.x, y: f.y, w: f.w, h: f.h }, q0: f.q ? f.q.map(q => q.slice()) : null, fx: p.fx, fy: p.fy }; return; } }
     if (t === 'sel') { const f = DE.float; if (f && p.fx >= f.x && p.fy >= f.y && p.fx < f.x + f.w && p.fy < f.y + f.h) { DE.drag = { flt: true, fx: p.fx, fy: p.fy, x: f.x, y: f.y, mx: 0, my: 0 }; return; }

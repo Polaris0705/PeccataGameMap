@@ -12,7 +12,7 @@ const FORT = {
   greed: [{ bonus: 20, msg: '손을 뻗으면 닿는 곳에 반짝이는 것이 있다. 오늘은 줍는 날.', fx: '바로 은화 +20' },
           { shop: 1.1, bonus: 6, msg: '움켜쥘수록 새어 나간다. 지갑 끈을 단단히 묶어라.', fx: '상점·가구점 +10% · 위로금 6' }],
   sloth: [{ grow: .7, msg: '서두르지 않아도 꽃은 핀다. 기다리는 동안 저절로 자라는 것이 있다.', fx: '온실 30% 빨리 자람' },
-          { grow: 1.15, bonus: 6, msg: '미뤄 둔 일이 발목을 잡는다. 작은 것부터 하나씩.', fx: '온실 15% 느림 · 위로금 6' }],
+          { grow: 1.15, bonus: 6, msg: '미뤄 둔 일이 발목을 잡는다. 작은 것부터 하나씩.', fx: '온실 15% 느려요 · 위로금 6' }],
   gluttony: [{ coin: 1.15, grow: .9, bonus: 5, msg: '식탁이 풍성하다. 나누면 더 넘친다.', fx: '게임 보상 +15% · 온실 10% 빨리 · 은화 5' },
              { coin: .9, bonus: 6, msg: '배는 부른데 허기가 가시지 않는다. 정말 원하는 것은 무엇인가.', fx: '게임 보상 -10% · 위로금 6' }],
   pride: [{ shop: .8, msg: '당당하게 고개를 들어라. 오늘은 상인들도 당신에게 고개를 숙인다.', fx: '상점·가구점 20% 할인' },
@@ -78,7 +78,7 @@ VIEWS.tarot = () => {
       <p class="muted" style="font-size:.8rem">효과: 오늘 자정까지</p></div></div>`; }
   return `<style>.fortpick{display:flex;justify-content:center;gap:10px;margin:14px 0}.fortflip{perspective:600px;display:inline-block;cursor:pointer;transition:transform .2s}.fortflip:hover{transform:translateY(-6px)}
     .fortflip.go canvas{animation:fortspin .7s ease-in-out forwards}@keyframes fortspin{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) scale(1.08)}100%{transform:rotateY(0) scale(1.08)}}</style>
-   <div class="panel"><h2>🔮 오늘의 운세</h2><p class="muted">칠죄종 카드 7장 중 1장 선택<br>정방향이면 좋은 효과, 역방향이면 조심해야 하지만 위로금이 있음.</p>
+   <div class="panel"><h2>🔮 오늘의 운세</h2><p class="muted">칠죄종 카드 7장 중 1장 선택<br>정방향이면 좋은 효과, 역방향이면 조심해야 하지만 위로금이 있어요.</p>
    <div class="fortpick">${[0, 1, 2].map(i => `<div class="fortflip" id="fp${i}" onclick="tarotPick(${i})">${fortCardHtml(null, 90)}</div>`).join('')}</div></div>`;
 };
 function tarotPick(i) {
@@ -89,13 +89,13 @@ function tarotPick(i) {
 }
 /* 내 정보 · 방에 붙는 작은 표시 */
 function fortBadge(p, own) {
-  const t = fortToday(p); if (!t) return own ? `<span class="chip" onclick="${typeof featOpen === 'function' && featOpen('tarot') ? "goFeat('tarot')" : "toast('점술 방을 찾으면 운세를 뽑을 수 있음')"}" style="cursor:pointer">🔮 오늘의 운세 뽑기</span>` : '';
+  const t = fortToday(p); if (!t) return own ? `<span class="chip" onclick="${typeof featOpen === 'function' && featOpen('tarot') ? "goFeat('tarot')" : "toast('점술 방을 찾으면 운세를 뽑을 수 있어요')"}" style="cursor:pointer">🔮 오늘의 운세 뽑기</span>` : '';
   const f = FORT[FORT_SINS[t.card]][t.rev ? 1 : 0];
   return `<span class="chip" title="${esc(f.msg)}" style="cursor:help;${t.rev ? 'border-color:var(--wine2)' : 'border-color:var(--gold)'}">🔮 ${esc(fortName(t))}${own ? ` · ${esc(f.fx)}` : ''}</span>`;
 }
 function fortPanel() {
   const t = fortToday(), f = t && FORT[FORT_SINS[t.card]][t.rev ? 1 : 0];
   return `<div class="panel" style="margin:0"><h2>🔮 오늘의 운세</h2>${t ? `<div style="display:flex;gap:10px;align-items:center">${fortCardHtml(t, 54)}<div><b>${esc(fortName(t))}</b><div class="muted" style="font-size:.82rem">${esc(f.msg)}</div><div style="font-size:.85rem;color:${t.rev ? 'var(--wine2)' : 'var(--gold2)'}">${esc(f.fx)}</div></div></div>`
-    : (typeof featOpen === 'function' && featOpen('tarot') ? '<p>아직 오늘의 카드를 뽑지 않음.</p><button onclick="goFeat(\'tarot\')">카드 뽑으러 가기</button>' : '<p class="muted">🔒 아직 점술 방을 찾지 못함</p>')}</div>`;
+    : (typeof featOpen === 'function' && featOpen('tarot') ? '<p>아직 오늘의 카드를 뽑지 않아요.</p><button onclick="goFeat(\'tarot\')">카드 뽑으러 가기</button>' : '<p class="muted">🔒 아직 점술 방을 찾지 못해요</p>')}</div>`;
 }
 (function () { const _ra = typeof roomAfter === 'function' ? roomAfter : null; if (!_ra) return; roomAfter = function () { _ra.apply(this, arguments); fortPaintAll(); }; })();

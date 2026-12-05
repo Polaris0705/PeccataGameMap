@@ -235,7 +235,7 @@ function renderChatLog() {
   const l = CH.msgs[CH.cur] || [];
   const fresh = !el.dataset.init; el.dataset.init = '1';
   const wasBottom = fresh ? CH.atBottom !== false : (el.scrollHeight - el.scrollTop - el.clientHeight < 80);
-  el.innerHTML = l.length ? l.map((m, i) => msgHtml(m, l[i - 1])).join('') : '<p class="muted" style="text-align:center;margin-top:30px">아직 대화가 없음.</p>';
+  el.innerHTML = l.length ? l.map((m, i) => msgHtml(m, l[i - 1])).join('') : '<p class="muted" style="text-align:center;margin-top:30px">아직 대화가 없어요.</p>';
   const toBottom = () => { el.scrollTop = el.scrollHeight; };
   if (wasBottom || CH.stick) { toBottom(); el.querySelectorAll('img').forEach(i => i.addEventListener('load', () => { if (CH.atBottom) toBottom(); }, { once: true })); }
   else if (fresh) el.scrollTop = CH.scroll || 0;
@@ -276,8 +276,8 @@ function mentionInsert(name) { const t = $('#chatText'); if (!t) return; t.value
 async function chatImg(inp) {
   const f = inp.files[0]; if (!f) return;
   const d = (typeof gifMaybe === 'function' && await gifMaybe(f, 480, 560000)) || await compressImage(await readFile(f), 1000, .72);
-  if (!d) return toast('이미지를 읽지 못함');
-  if (d.length > 900000) return toast('이미지가 너무 큼');
+  if (!d) return toast('이미지를 읽지 못했어요');
+  if (d.length > 900000) return toast('이미지가 너무 커요');
   CH.pendingImg = d; refreshInput();
 }
 function cancelEdit() { CH.edit = null; const ta = $('#chatText'); if (ta) ta.value = ''; CH.draft[CH.cur] = ''; refreshInput(); }
@@ -323,7 +323,7 @@ function rollDice(expr) {
   return d;
 }
 function quickRoll(expr) { sendMsg({ dice: rollDice(expr), text: '' }); }
-function skillRoll() { const v = +(($('#skillIn') || {}).value || 0); if (!v || v < 1 || v > 200) return toast('기능치를 입력하기'); const t = $('#chatText'); const note = t ? t.value.trim() : ''; if (t) t.value = ''; CH.draft[CH.cur] = ''; sendMsg({ dice: rollDice('1d100<=' + v), text: note }); }
+function skillRoll() { const v = +(($('#skillIn') || {}).value || 0); if (!v || v < 1 || v > 200) return toast('기능치를 입력해 주세요'); const t = $('#chatText'); const note = t ? t.value.trim() : ''; if (t) t.value = ''; CH.draft[CH.cur] = ''; sendMsg({ dice: rollDice('1d100<=' + v), text: note }); }
 
 /* ---------- 보내기 ---------- */
 function baseMsg() {
@@ -369,7 +369,7 @@ async function chatSend() {
   const ta = $('#chatText'); const t = ta ? ta.value.trim() : '';
   const ch = CH.cur;
   if (CH.edit) {
-    if (!t) return toast('내용을 입력하기');
+    if (!t) return toast('내용을 입력해 주세요');
     try { await B.update(`channels/${ch}/msgs/${CH.edit}`, { text: t, edited: true }); } catch (e) { return toast('수정 실패: ' + (e.code || e.message)); }
     CH.edit = null; CH.draft[ch] = ''; if (ta) ta.value = ''; refreshInput(); return;
   }
@@ -400,7 +400,7 @@ async function exportLog() {
    <textarea readonly style="min-height:260px;font-size:.8rem">${esc(window._logTxt)}</textarea>
    <div class="row" style="margin-top:8px"><button onclick="copyLog()">복사</button><button onclick="saveLog()">파일로 저장</button><button onclick="closeModal()">닫기</button></div>`);
 }
-function copyLog() { try { navigator.clipboard.writeText(window._logTxt).then(() => toast('복사 완료'), () => toast('복사가 막혀 있음. 위 글을 길게 눌러 복사하기')); } catch (e) { toast('복사가 막혀 있음'); } }
+function copyLog() { try { navigator.clipboard.writeText(window._logTxt).then(() => toast('복사했어요'), () => toast('복사가 막혀 있음. 위 글을 길게 눌러 복사해 주세요')); } catch (e) { toast('복사가 막혀 있음'); } }
 function saveLog() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([window._logTxt], { type: 'text/plain;charset=utf-8' })); a.download = window._logName; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 
 /* ---------- KP: 채널 관리 ---------- */
@@ -418,19 +418,19 @@ async function syncChatIndex() {
   await Promise.all(HO_CODES.map(ho => B.set('chatIndex/' + ho, { ids: l.filter(c => (c.members || []).includes(ho)).map(c => c.id) })));
 }
 async function chanSave() {
-  const name = (CE.name || '').trim(); if (!name) return toast('채널 이름을 적기');
-  if (!CE.members.length) return toast('참여할 HO를 고르기');
+  const name = (CE.name || '').trim(); if (!name) return toast('채널 이름을 적어 주세요');
+  if (!CE.members.length) return toast('참여할 HO를 골라 주세요');
   let id = CE.id;
   try {
     if (id) await B.set('channels/' + id, { name, members: CE.members, locked: CE.locked }, true);
     else id = await B.add('channels', { name, type: 'secret', members: CE.members, locked: CE.locked, at: Date.now() });
     await syncChatIndex();
   } catch (e) { return toast('저장 실패: ' + (e.code || e.message)); }
-  closeModal(); toast('저장 완료');
+  closeModal(); toast('저장했어요');
   if (!CE.id) { CH.meta[id] = CH.meta[id] || { id, name, type: 'secret', members: CE.members, locked: CE.locked, at: Date.now() }; chanSub(id); openChan(id); }
 }
 async function chanDelete() {
-  if (!confirm('이 비밀 채널을 삭제할까요? 참여자 목록에서 사라짐.')) return;
+  if (!confirm('이 비밀 채널을 삭제할까요? 참여자 목록에서 사라져요.')) return;
   await B.del('channels/' + CE.id); await syncChatIndex();
   closeModal(); if (CH.cur === CE.id) openChan('rp');
 }

@@ -136,7 +136,7 @@ async function gifMaybe(file, maxSide, maxBytes) {
     if (t % 2) step++; else sc *= .78;
     await new Promise(r => setTimeout(r, 0));
   }
-  if (typeof toast === 'function') toast('움직이는 그림이 너무 커서 멈춘 그림으로 넣음');
+  if (typeof toast === 'function') toast('움직이는 그림이 너무 커서 멈춘 그림으로 넣었어요');
   return null;
 }
 /* 방 액자용: 프레임을 140ms 간격으로 골라 도트로 바꾼 뒤 세로로 이어 붙인 PNG (최대 24장) */
