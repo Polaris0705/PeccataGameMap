@@ -6,6 +6,13 @@
    ========================================================= */
 FEATS.books = { n: '서재 선반 정리', ic: '📚', d: '같은 물건 셋을 한 칸에' };
 const SH_ITEMS = ['빨간 책', '파란 책', '초록 책', '보라 책', '두루마리', '잉크와 깃펜', '촛대', '모래시계', '지구본', '편지', '열쇠', '회중시계'];
+/* 도트 그림 (img/games/s_*.png): 물건 12종 · 칸 · 벽. 뒷줄은 미리 어둡게 만든 그림. 못 불러오면 코드 그림 */
+const SHI = {}, SHD = {};
+[...Array(12).keys()].map(i => 's_' + i).concat(['s_box', 's_bg']).forEach(n => { const im = new Image(); im.onload = () => { SHI[n] = im; if (/^s_\d/.test(n)) try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,10,6,.5)'; g.fillRect(0, 0, c.width, c.height); SHD[n] = c; } catch (e) {} }; im.src = `img/games/${n}.png`; });
+function shPic(t, x, y, dim) {   // 16 × 22칸 안에 아래 가운데 맞춤
+  const s = SH, im = dim ? SHD['s_' + t] : SHI['s_' + t]; if (!s || !im) return false; const g = s.g, S = s.S, k = Math.min(16 / im.width, 22 / im.height), w = im.width * k, h = im.height * k;
+  g.drawImage(im, Math.round((x + 8 - w / 2) * S), Math.round((y + 22 - h) * S), Math.round(w * S), Math.round(h * S)); return true;
+}
 const shLv = () => Math.max(1, (P.shelf && P.shelf.lv) || 1);
 function shCfg(lv) {
   const boxes = Math.min(15, 6 + Math.floor((lv - 1) * 1.5)), layers = Math.min(5, 2 + Math.floor((lv - 1) / 2)), types = Math.min(12, 4 + lv);
@@ -144,13 +151,15 @@ function shDraw() {
   const s = SH; if (!s || !document.body.contains(s.cv)) return; const g = s.g, S = s.S, now = performance.now();
   const hs = S / 2, q = v => Math.round(v * 2) * hs;
   const px = (x, y, w, h, c) => { g.fillStyle = c; const X = q(x), Y = q(y); g.fillRect(X, Y, Math.max(hs, q(x + w) - X), Math.max(hs, q(y + h) - Y)); };
-  px(0, 0, s.W, s.H, '#d2d5de'); for (let y = 0; y < s.H; y += 6) { px(0, y, s.W, .5, '#c4c8d3'); px(0, y + .5, s.W, .5, '#e2e4ea'); }
+  if (SHI.s_bg) { const im = SHI.s_bg, k = s.W / im.width; g.drawImage(im, 0, Math.round((s.H - im.height * k) * S), s.W * S, Math.round(im.height * k * S)); }
+  else { px(0, 0, s.W, s.H, '#d2d5de'); for (let y = 0; y < s.H; y += 6) { px(0, y, s.W, .5, '#c4c8d3'); px(0, y + .5, s.W, .5, '#e2e4ea'); } }
   s.boxes.forEach((bx, i) => { const b = shBox(i);
     // 칸 (나무 상자)
+    if (SHI.s_box) g.drawImage(SHI.s_box, b.x * S, b.y * S, (s.BW - 2) * S, (s.BH - 2) * S); else {
     px(b.x, b.y, s.BW - 2, s.BH - 2, '#5a3a22'); px(b.x, b.y, s.BW - 2, .5, '#7a5232'); px(b.x, b.y, .5, s.BH - 2, '#6a4628'); px(b.x + s.BW - 2.5, b.y, .5, s.BH - 2, '#3a2414');
     px(b.x + 2, b.y + 2, s.BW - 6, s.BH - 8, '#3a2414'); px(b.x + 2, b.y + 2, s.BW - 6, 1.5, '#24150a'); px(b.x + 2, b.y + 3.5, s.BW - 6, .5, '#2e1c10'); px(b.x + 2, b.y + 2, .5, s.BH - 8, '#2a180c'); px(b.x + s.BW - 4.5, b.y + 2, .5, s.BH - 8, '#46301c');
     px(b.x, b.y + s.BH - 7, s.BW - 2, 5, '#8a5a32'); px(b.x, b.y + s.BH - 7, s.BW - 2, .5, '#d09a60'); px(b.x, b.y + s.BH - 6.5, s.BW - 2, .5, '#b07a48'); px(b.x, b.y + s.BH - 3.5, s.BW - 2, .5, '#6a4426'); px(b.x, b.y + s.BH - 3, s.BW - 2, 1, '#3a2414');
-    for (let gx = b.x + 5; gx < b.x + s.BW - 6; gx += 9) px(gx, b.y + s.BH - 5, 3, .5, '#7a4e2a');
+    for (let gx = b.x + 5; gx < b.x + s.BW - 6; gx += 9) px(gx, b.y + s.BH - 5, 3, .5, '#7a4e2a'); }
     // 뒷줄 (한 줄만, 어둡게 · 살짝 위로)
     if (bx[1]) bx[1].forEach((v, k) => { if (v == null) return; const p = shSlot(i, k); shItem(px, v, p.x + 1, p.y - 5, true); });
     if (bx.length > 2) for (let d = 0; d < Math.min(4, bx.length - 1); d++) px(b.x + s.BW - 7, b.y + 4 + d * 3, 3, 2, '#c9a036');
@@ -168,6 +177,7 @@ function shDraw() {
 }
 /* 물건 16 × 22 (도트) */
 function shItem(px, t, x, y, dim) {
+  if (shPic(t, x, y, dim)) return;
   const D = c => dim ? shDark(c) : c, r = (a, b, w, h, c) => px(x + a, y + b, w, h, D(c));
   const book = (c1, c2, c3) => {   // 반 칸 도트: 얇은 테두리 · 둥근 등 · 금박 띠 · 표제 딱지
     r(3.5, 2, 9, 20, '#1a1010'); r(3, 2.5, 10, 19.5, '#1a1010');
