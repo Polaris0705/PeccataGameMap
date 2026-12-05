@@ -27,11 +27,13 @@ const SIN_EMB = { wrath: '🔥', greed: '💰', sloth: '💤', gluttony: '🍗',
 /* ================= 카드 짝맞추기 ================= */
 VIEWS.memory = () => `<div class="panel"><h2>🃏 카드 짝맞추기</h2><p class="muted">같은 그림 짝 찾기. 적게 뒤집을수록 은화 ↑ · ${capTxt('memory')}</p>
   <div id="gbox"><button class="primary" style="width:100%" onclick="memStart()">시작</button></div></div>`;
+const MEM_PIC = { '🗝️': 'key', '🕯️': 'candle', '🌹': 'rose', '🍷': 'wine', '📜': 'scroll', '🦉': 'owl', '🔮': 'ball', '⌛': 'glass' };
+const memPic = v => MEM_PIC[v] ? `<img src="img/games/m_${MEM_PIC[v]}.png" alt="${v}" onerror="this.replaceWith('${v}')">` : v;
 function memStart() {
   const icons = ['🗝️', '🕯️', '🌹', '🍷', '📜', '🦉', '🔮', '⌛'];
   const cards = shuffle([...icons, ...icons]).map(v => ({ v, open: false, done: false }));
   let first = -1, lock = false, moves = 0, pairs = 0, tos = [];
-  const draw = () => { const b = gbox(); if (!b) return; b.innerHTML = `<div class="row" style="justify-content:space-between"><b>뒤집기 ${moves}</b><b>짝 ${pairs}/8</b></div><div class="mgrid g4x">${cards.map((c, i) => `<button class="mcell cardf ${c.done ? 'done' : ''}" onclick="memTap(${i})">${c.open || c.done ? c.v : '✦'}</button>`).join('')}</div>`; };
+  const draw = () => { const b = gbox(); if (!b) return; b.innerHTML = `<div class="row" style="justify-content:space-between"><b>뒤집기 ${moves}</b><b>짝 ${pairs}/8</b></div><div class="mgrid g4x">${cards.map((c, i) => `<button class="mcell cardf mpic ${c.done ? 'done' : ''} ${c.open || c.done ? 'up' : ''}" onclick="memTap(${i})">${c.open || c.done ? memPic(c.v) : ''}</button>`).join('')}</div>`; };
   window.memTap = i => {
     const c = cards[i]; if (lock || c.open || c.done) return; c.open = true;
     if (first < 0) { first = i; draw(); return; }

@@ -234,6 +234,12 @@ tr.mine .bc.free{background:rgba(201,169,106,.07)}
 .mgrid{display:grid;gap:8px;margin-top:8px}.g3x{grid-template-columns:repeat(3,1fr)}.g4x{grid-template-columns:repeat(4,1fr)}
 .mcell{aspect-ratio:1;font-size:2rem;display:grid;place-items:center;padding:0;touch-action:manipulation}
 .cardf.done{opacity:.45}
+.mcell.mpic,html.px .mcell.mpic{background:url(img/games/m_back.png) center/100% 100% no-repeat,#5a1a22;image-rendering:pixelated;border:2px solid #0a0806;box-shadow:none;font-size:2rem;overflow:hidden;transition:transform .18s}
+.mcell.mpic.up,html.px .mcell.mpic.up{background:url(img/games/m_front.png) center/100% 100% no-repeat,#f0e4c8}
+.mcell.mpic.up:not(.done){animation:memflip .22s ease-out}
+.mcell.mpic img{width:74%;height:74%;object-fit:contain;image-rendering:pixelated;pointer-events:none}
+.mcell.mpic.done{opacity:.55;filter:saturate(.7)}
+@keyframes memflip{from{transform:scaleX(.1)}to{transform:scaleX(1)}}
 .tapzone{height:220px;border-radius:12px;display:grid;place-items:center;text-align:center;background:var(--panel2);border:1px solid var(--line);user-select:none;cursor:pointer;touch-action:manipulation}
 .tapzone.go{background:var(--wine);color:#fff}
 .bar{position:relative;height:38px;background:var(--inbg);border-radius:19px;border:1px solid var(--line);overflow:hidden}

@@ -41,7 +41,7 @@ function safeTry(owner, it) {
 function safeGo(owner, id) {
   closeModal(); const key = `${kstDate()}_${id}_${ME.uid}`, d = lpDay(); if (d.done.includes(key)) return;
   d.done.push(key); saveP(); LP_T = { owner, key, back: RV, lv: lockLv(owner) };
-  go('lockpick'); lockStart();
+  LP_T.mode = Math.random() < .5 ? 'dial' : 'pin'; go('lockpick'); LP_T.mode === 'dial' ? dialStart() : lockStart();
 }
 function lockEnd(title, line, total) {
   const T = LP_T, before = P.coins, r = reward('lockpick', Math.min(25, total)), got = Math.max(0, P.coins - before), amt = Math.floor(got / 2);
@@ -65,8 +65,60 @@ function theftWatch() {
       saveP(); if (typeof softRender === 'function') softRender(); };
     apply(); });
 }
-VIEWS.lockpick = () => !LP_T ? `<div class="panel"><h2>🔐 자물쇠 따기</h2><p class="muted">다른 손님 방의 금고를 눌러 시작.</p><button class="primary" onclick="RV=null;go('visit')">👀 놀러 가기</button></div>` : `<div class="panel"><h2>🔐 ${esc(roomTitle(LP_T.owner))} 금고</h2><p class="muted">빛나는 틈이 금색 선에 맞을 때 누름. 빗나가면 꼬챙이가 부러짐(3개) · ${capTxt('lockpick')}</p>
+VIEWS.lockpick = () => !LP_T ? `<div class="panel"><h2>🔐 자물쇠 따기</h2><p class="muted">다른 손님 방의 금고를 눌러 시작.</p><button class="primary" onclick="RV=null;go('visit')">👀 놀러 가기</button></div>` : `<div class="panel"><h2>🔐 ${esc(roomTitle(LP_T.owner))} 금고</h2><p class="muted">${LP_T.mode === 'dial' ? '다이얼을 끌어 돌림. 맞는 숫자에 가까우면 딸깍이 커지고 불이 켜짐. 왼쪽 → 오른쪽 → 왼쪽으로 숫자 3개, 맞는 숫자에서 손을 뗌' : '빛나는 틈이 금색 선에 맞을 때 누름. 빗나가면 꼬챙이가 부러짐(3개)'} · ${capTxt('lockpick')}</p>
   <div id="gbox"></div></div>`;
+/* ================= 금고 다이얼 (자물쇠 따기의 다른 판) ================= */
+/* 끌어서 돌림 · 숫자 40칸 · 왼쪽(시계 반대) → 오른쪽(시계) → 왼쪽, 맞는 숫자에서 손을 떼면 한 자리 풀림
+   가까울수록 딸깍 소리·진동·불빛이 세짐. 자물쇠가 많을수록 힌트 범위가 좁고 시간이 짧음 */
+const DIAL_IMG = new Image(); DIAL_IMG.src = 'img/games/safe_door.png';
+try { if (typeof SFX !== 'undefined' && !SFX.tick) { SFX.tick = [[1500, .012]]; SFX.tick2 = [[1100, .03]]; } } catch (e) {}
+function dialStart() {
+  const C = pxCanvas(120, 150); if (!C) return; const { g, px, txt } = C, LV = (LP_T && LP_T.lv) || 0, S = C.cv.width / 120;
+  const N = 40, CX = 60, CY = 66, R = 21, HINT = Math.max(1, 3 - LV), LEN = Math.max(30, 50 - LV * 6), DIRS = [-1, 1, -1];   // -1 = 왼쪽(시계 반대)
+  const code = []; while (code.length < 3) { const v = Math.floor(Math.random() * N); if (!code.some(c => Math.abs(c - v) < 5 || Math.abs(c - v) > N - 5)) code.push(v); }
+  let ang = 0, step = 0, drag = null, net = 0, lastNum = 0, glow = 0, msg = '', msgT = 0, raf = 0, over = false, done = [];
+  const t0 = performance.now(), numAt = a => ((Math.round(-a / (Math.PI * 2) * N) % N) + N) % N, dist = (a, b) => { const d = Math.abs(a - b) % N; return Math.min(d, N - d); };
+  const say = (m, now) => { msg = m; msgT = now; };
+  const angOf = (x, y) => Math.atan2(y - CY, x - CX);
+  C.cv.onpointerdown = e => { if (over) return; const [x, y] = C.pos(e); if (Math.hypot(x - CX, y - CY) > R + 16) return; drag = angOf(x, y); try { C.cv.setPointerCapture(e.pointerId); } catch (x2) {} };
+  C.cv.onpointermove = e => { if (drag == null || over) return; const [x, y] = C.pos(e), a = angOf(x, y); let d = a - drag; if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; drag = a; ang += d; net += d;
+    const n = numAt(ang); if (n !== lastNum) { lastNum = n; const k = dist(n, code[step]);
+      if (k === 0) { sfx('tick2'); buzz(25); glow = 1; } else if (k <= HINT) { sfx('tick2'); buzz(8); glow = Math.max(glow, .5 - k * .1); } else sfx('tick'); } };
+  C.cv.onpointerup = C.cv.onpointercancel = () => { if (drag == null || over) return; drag = null; const now = performance.now(), n = numAt(ang);
+    if (Math.abs(net) < .2) return;
+    if (Math.sign(net) !== DIRS[step]) { say(DIRS[step] < 0 ? '↺ 왼쪽으로 돌려야 함' : '↻ 오른쪽으로 돌려야 함', now); sfx('bad'); net = 0; return; }
+    if (n === code[step]) { done.push(n); step++; net = 0; sfx('ok'); buzz(40); say('철컥!', now);
+      if (step >= 3) { over = true; const left = Math.max(0, LEN - (now - t0) / 1000), total = 10 + 3 * LV + Math.round(left / 4); sfx('win'); setTimeout(() => { stopGame(); lockEnd('🔓 금고가 열렸다!', `다이얼 ${done.join('-')} · ${Math.round(left)}초 남김`, total); }, 900); } }
+    else { say('……', now); net = 0; } };
+  const loop = now => {
+    const left = Math.max(0, LEN - (now - t0) / 1000);
+    if (!over && left <= 0) { over = true; stopGame(); return lockEnd('⏰ 시간 초과', `숫자 ${step}개까지 맞춤`, step * 3); }
+    glow = Math.max(0, glow - .03);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#1a1612'; g.fillRect(0, 0, C.cv.width, C.cv.height);
+    if (DIAL_IMG.complete && DIAL_IMG.naturalWidth) g.drawImage(DIAL_IMG, 0, 0, C.cv.width, C.cv.height); else { px(4, 4, 112, 142, '#2e4436'); }
+    // 다이얼 (화면 해상도로 돌림)
+    g.save(); g.translate(CX * S, CY * S); g.rotate(ang);
+    const rr = R * S; g.fillStyle = '#141a16'; g.beginPath(); g.arc(0, 0, rr + S, 0, 7); g.fill();
+    const gr = g.createRadialGradient(-rr * .3, -rr * .3, rr * .1, 0, 0, rr); gr.addColorStop(0, '#5a6a60'); gr.addColorStop(1, '#26302a'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill();
+    g.fillStyle = '#e0b050'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(4.2 * S)}px 'Galmuri9','Galmuri11',monospace`;
+    for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; g.save(); g.rotate(a); const big = i % 5 === 0; g.fillRect(-.4 * S, -rr + S, .8 * S, (big ? 3.2 : 1.8) * S); if (big) g.fillText(String(i), 0, -rr + 6.6 * S); g.restore(); }
+    // 손잡이
+    g.fillStyle = '#6a4a20'; g.beginPath(); g.arc(0, 0, 9.5 * S, 0, 7); g.fill(); g.fillStyle = '#c99a3c'; g.beginPath(); g.arc(0, 0, 8.5 * S, 0, 7); g.fill();
+    g.fillStyle = '#8a6424'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * Math.PI * 2); g.fillRect(-.5 * S, -8.5 * S, S, 2 * S); g.restore(); }
+    g.fillStyle = '#e8c868'; g.beginPath(); g.arc(-2 * S, -2 * S, 3 * S, 0, 7); g.fill(); g.restore();
+    // 위쪽 눈금 표시
+    px(CX - 1, CY - R - 5, 2, 4, '#ffe27a'); px(CX - .5, CY - R - 1.5, 1, 1.5, '#ffe27a');
+    // 불빛 (가까울수록 밝음) · 푼 자리
+    for (let i = 0; i < 3; i++) { const x = 42 + i * 18, y = 106, on = i < step, cur = i === step && !over;
+      px(x - 4, y - 4, 8, 8, '#141010'); px(x - 3, y - 3, 6, 6, on ? '#79e06e' : cur && glow > 0 ? `rgba(255,${Math.round(150 + glow * 100)},80,${.35 + glow * .65})` : '#3a2a22');
+      if (on || (cur && glow > .6)) px(x - 2, y - 2, 2, 1, '#ffffff'); txt(on ? String(done[i]) : '?', x, y + 10.5, on ? '#bfe8a0' : '#a89880', 5); }
+    const dirTxt = !over && step < 3 ? (DIRS[step] < 0 ? '↺ 왼쪽으로' : '↻ 오른쪽으로') : '';
+    txt(dirTxt, 60, 131, '#f4f0e8', 6);
+    if (msg && now - msgT < 900) txt(msg, 60, 140, msg.startsWith('철컥') ? '#ffe08a' : msg.startsWith('…') ? '#a89880' : '#e8a0a0', 6);
+    C.hudSet(`${LV ? '🔒'.repeat(LV) + ' ' : ''}금고 다이얼 · ${step}/3 · 남은 시간 ${Math.ceil(left)}초`);
+    if (!over || now - msgT < 900) raf = requestAnimationFrame(loop); };
+  lockGame(() => { over = true; cancelAnimationFrame(raf); }); raf = requestAnimationFrame(loop);
+}
 function lockStart() {
   const C = pxCanvas(120, 150); if (!C) return; const { px, txt } = C, LV = (typeof LP_T !== 'undefined' && LP_T && LP_T.lv) || 0;
   const LOCKS0 = [{ n: '구리 자물쇠', pins: 3, sp: 1.6, prize: 6, col: ['#b8693d', '#e8a070', '#6a3418'] }, { n: '은 자물쇠', pins: 4, sp: 2.2, prize: 8, col: ['#a8b0bc', '#e8ecf4', '#5a6270'] }, { n: '금 자물쇠', pins: 5, sp: 2.9, prize: 11, col: ['#c9a036', '#ffe08a', '#7a5a18'] }];

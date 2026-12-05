@@ -123,6 +123,8 @@ setInterval(() => {      // 지난주 1위 칭호
 
 /* ================= 찻잔 떨어뜨리기 (합치기 + 오늘의 죄 + 죄의 문) ================= */
 const DROP_T = [[7, '🍬', '별사탕', '#f2a8c8', 1], [10, '🍡', '경단', '#efd2dc', 3], [13, '🍪', '쿠키', '#cf9a5c', 6], [16, '🍵', '찻잔', '#8fbf86', 10], [20, '🧁', '컵케이크', '#e898b2', 16], [24, '🥧', '파이', '#cf9048', 25], [28, '🍮', '푸딩', '#e8c058', 40], [33, '🍰', '조각 케이크', '#f4e4d2', 60], [38, '🎂', '홀케이크', '#f0cce0', 100]];
+const DIMG = {}; [...Array(9).keys()].map(i => 'd' + i).concat(['d_bg']).forEach(n => { const im = new Image(); im.onload = () => DIMG[n] = im; im.src = `img/games/${n}.png`; });
+const dPic = (t, h) => `<img src="img/games/d${t}.png" alt="${DROP_T[t][1]}" style="height:${h}px;image-rendering:pixelated;vertical-align:middle">`;
 const SIN_RULE = {
   wrath: '상자가 가끔 들썩임', greed: '황금 다과가 나옴 (2배 + 은화)', sloth: '다과가 천천히 떨어짐', gluttony: '가끔 작은 다과가 먹힘',
   pride: '점수 ×1.3, 대신 금방 끝남', envy: '「보관」으로 하나를 맡아 둠', lust: '통통 튀고, 다음 셋이 보임'
@@ -134,7 +136,7 @@ VIEWS.sins = () => {
   return `<div class="panel"><h2>🍵 찻잔 떨어뜨리기</h2>
    <div class="item" style="margin:6px 0 10px;border-color:var(--gold)"><div><b>오늘의 죄 · ${SIN_EMB[s]} ${sinName(s)}</b><div class="muted" style="font-size:.85rem">${SIN_RULE[s]}${mine ? ' · <b style="color:var(--gold2)">내 죄의 날! 은화 ×1.5</b>' : ''}</div></div></div>
    <p class="muted">같은 다과끼리 합침. 연달아 합치면 <b>콤보</b>, 6콤보는 <b>피버</b>(2배). 🎂 둘은 +500! 빨간 선을 넘으면 끝.</p>
-   <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:1.25rem;margin:6px 0">${DROP_T.map(t => t[1]).join('<span class="muted" style="font-size:.7rem">›</span>')}<span class="muted" style="font-size:.7rem">›</span>💥</div>
+   <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:1.25rem;margin:6px 0">${DROP_T.map((t, i) => dPic(i, 22)).join('<span class="muted" style="font-size:.7rem">›</span>')}<span class="muted" style="font-size:.7rem">›</span>💥</div>
    <div class="row" style="flex-wrap:wrap;gap:10px;margin:6px 0"><span>최고 점수 <b style="color:var(--gold2)">${(P.best || {}).sins || 0}</b></span><span class="muted">${capTxt('sins')}</span></div>
    <div id="gbox"><button class="primary" style="width:100%;font-size:1.15rem;padding:14px" onclick="dropStart()">▶ 시작</button></div>
 </div>`;
@@ -219,6 +221,7 @@ function dropDraw() {
   const D = DROP, g = D && D.g; if (!g || !document.body.contains(D.cv)) return; const S = D.S, now = D.t;
   g.setTransform(S, 0, 0, S, 0, 0); if (D.shake > 0) g.translate((Math.random() - .5) * 5 * D.shake * 2, (Math.random() - .5) * 5 * D.shake * 2);
   const fev = D.fever > now;
+  if (DIMG.d_bg) { g.fillStyle = '#2a1a10'; g.fillRect(-6, -6, DRW + 12, DRH + 12); g.drawImage(DIMG.d_bg, 0, 0, DRW, DRH); if (fev) { g.fillStyle = 'rgba(255,200,200,.12)'; g.fillRect(DL, DDANGER - 18, DR - DL, DF - DDANGER + 18); } } else {
   g.fillStyle = '#e6e8ee'; g.fillRect(-6, -6, DRW + 12, DRH + 12);
   for (let x = 0; x < DRW; x += 12) { g.fillStyle = (x / 12) % 2 ? '#d8dbe3' : '#e2e4ea'; g.fillRect(x, 0, 12, DRH); }
   // 상자
@@ -227,7 +230,7 @@ function dropDraw() {
   g.fillStyle = '#7a5232'; g.fillRect(DL - 6, DDANGER - 18, 2, DF - DDANGER + 24); g.fillRect(DR, DDANGER - 18, 2, DF - DDANGER + 24);
   g.fillStyle = '#9a6a40'; g.fillRect(DL - 6, DDANGER - 18, .5, DF - DDANGER + 24); g.fillRect(DR, DDANGER - 18, .5, DF - DDANGER + 24); g.fillRect(DL - 6, DF, DR - DL + 12, .5);
   g.fillStyle = '#3a2414'; g.fillRect(DL - .5, DDANGER - 18, .5, DF - DDANGER + 18); g.fillRect(DR + 5.5, DDANGER - 18, .5, DF - DDANGER + 24); g.fillRect(DL - 6, DF + 5.5, DR - DL + 12, .5);
-  g.fillStyle = '#4a2e1a'; for (let y = DDANGER - 10; y < DF; y += 14) { g.fillRect(DL - 4, y, 2, .5); g.fillRect(DR + 2, y + 7, 2, .5); }
+  g.fillStyle = '#4a2e1a'; for (let y = DDANGER - 10; y < DF; y += 14) { g.fillRect(DL - 4, y, 2, .5); g.fillRect(DR + 2, y + 7, 2, .5); } }
   // 선
   const wf = D.warn > 0 ? (Math.sin(now * 20) > 0 ? 1 : .4) : .55; g.globalAlpha = wf; g.fillStyle = '#e05050'; for (let x = DL; x < DR; x += 8) g.fillRect(x, DDANGER, 5, 1.5); g.globalAlpha = 1;
   // 조준
@@ -252,6 +255,15 @@ function dropDisc(g, x, y, r, col) {   // 반 칸 도트 원
 function dropBall(g, x, y, t, r, gold, ov, mini) {
   const T = DROP_T[t], col = gold ? '#e8c048' : T[3];
   x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; r = Math.round(r * 2) / 2;
+  const im = DIMG['d' + t];
+  if (im) {   // 도트 다과 (둥근 접시째 굴러감)
+    if (!mini) { g.globalAlpha = .25; dropDisc(g, x + .5, y + 1, r, '#000'); g.globalAlpha = 1; }
+    dropDisc(g, x, y, r + .5, gold ? '#8a6010' : '#2a160c'); g.drawImage(im, x - r, y - r, r * 2, r * 2);
+    if (gold) { g.globalAlpha = .35; dropDisc(g, x, y, r, '#ffd84a'); g.globalAlpha = 1; }
+    if (ov > 0 && Math.sin(DROP.t * 25) > 0) { g.globalAlpha = .45; dropDisc(g, x, y, r, '#ff5050'); g.globalAlpha = 1; }
+    if (gold && !mini) { g.fillStyle = '#fff6c0'; const a = DROP.t * 3 + x; g.fillRect(Math.round((x + Math.cos(a) * r * .8) * 2) / 2 - .5, Math.round((y + Math.sin(a) * r * .8) * 2) / 2 - .5, 1, 1); }
+    return;
+  }
   dropDisc(g, x, y, r + .5, gold ? '#8a6010' : '#2a160c');
   const base = ov > 0 && Math.sin(DROP.t * 25) > 0 ? '#ff7a7a' : col;
   dropDisc(g, x, y, r, base); if (!mini) { g.globalAlpha = .28; dropDisc(g, x, y, r, '#000'); g.globalAlpha = 1; dropDisc(g, x - .5, y - .5, r - .5, base); }
