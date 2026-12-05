@@ -81,7 +81,7 @@ function tyIcon(p, k, x, y, t) {   // 재료·디저트 아이콘 (약 14×14)
 }
 /* ---------- 도트 그림 (img/tycoon): 못 불러오면 아래 코드 그림 ---------- */
 const TYI = {};
-['bg', 'bg2', 'sky', 'kbg', 'cup', 'cupmask', 'scone_s', 'macaron_s', 'cake_s', 'burnt_s', 'black', 'green', 'herb', 'milk', 'honey', 'lemon', 'cream', 'trash', 'scone', 'macaron', 'cake', 'burnt', 'plant', 'chand', 'portrait', 'lamp', 'kettle', 'case', 'oven',
+['bg', 'bg2', 'sky', 'kbg', 'cup', 'cupmask', 'scone_s', 'macaron_s', 'cake_s', 'burnt_s', 'scone_m', 'macaron_m', 'cake_m', 'black', 'green', 'herb', 'milk', 'honey', 'lemon', 'cream', 'trash', 'scone', 'macaron', 'cake', 'burnt', 'plant', 'chand', 'portrait', 'lamp', 'kettle', 'case', 'oven',
  ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [`g${i}`, `g${i}a`])].forEach(n => { const im = new Image(); im.onload = () => { TYI[n] = im; if (n === 'cupmask') tyMaskPrep(im); }; im.src = `img/tycoon/${n}.png`; });
 const TY_GN = 8;
 try { document.fonts && document.fonts.load("10px 'Galmuri9'"); } catch (e) {}
@@ -124,7 +124,7 @@ const TY_CLOTH = ['#3a5a8a', '#7e2236', '#3f6b3a', '#5a3a7a', '#2a2a32', '#a8603
 function tyGuest(p, g, cx, by, mood, t) {
   const ty = g.ty != null ? g.ty : ((g.sk || 0) * 3 + (g.hr || 0) + (g.cl || 0)) % TY_GN, nm = `g${ty}${mood === 'angry' ? 'a' : ''}`;
   if (TYI[nm] || TYI[`g${ty}`]) {   // 도트 손님 (2배)
-    const im = TYI[nm] || TYI[`g${ty}`], bob = (t >> 4) % 2 * .5, w = im.width / 2, h = im.height / 2, x = cx - w / 2, y = by - 6 - h + bob;   // 아랫부분은 계산대 뒤로 숨음
+    const im = TYI[nm] || TYI[`g${ty}`], bob = (t >> 4) % 2 * .5, w = im.width / 2, h = im.height / 2, x = cx - w / 2, y = by - 9 - h + bob;   // 아랫부분은 계산대 뒤로 숨음
     tyImg(p, TYI[nm] ? nm : `g${ty}`, x, y, 2, g.flip);
     if (g.vip) { const q = (a, b, ww, hh, col) => tyQ(p, cx + a, y + b, ww, hh, col); q(-3, -3.5, 6, 1.5, '#ffe27a'); q(-3, -2.25, 6, .5, '#c8a040'); q(-3, -5, 1, 1.5, '#ffe27a'); q(-.5, -6, 1, 2.5, '#ffe27a'); q(2, -5, 1, 1.5, '#ffe27a'); q(-.25, -5.5, .5, .5, '#fff'); q(-2.75, -3.25, .5, .5, '#e04a5a'); q(2.25, -3.25, .5, .5, '#4a8ae0'); }
     if (mood === 'angry' && (t >> 3) % 2) { const ax = x + w - 3, ay = y + 2; tyQ(p, ax, ay, 3, 1, '#e83a3a'); tyQ(p, ax + 1, ay - 1, 1, 3, '#e83a3a'); tyQ(p, ax + .5, ay + .25, 2, .5, '#ff8a8a'); }
@@ -225,7 +225,8 @@ function tySceneArt(p, st, t, bgn, frac) {
   if (L.decor >= 1) TY_PLANTS.forEach((x, i) => tyFit(p, 'plant', x, 76, 30, 32, 2));
   tyGuests(p, st, t);
   // 계산대 (배경 그림의 아랫부분을 손님 앞에 다시 그림)
-  const cy = 100;   // 계산대 윗면이 시작하는 그림 줄 g.drawImage(im, 0, cy, im.width, im.height - cy, 0, 14 + cy * K, im.width * K, (im.height - cy) * K);
+  const cy = 100;   // 계산대 윗면이 시작하는 그림 줄
+  g.drawImage(im, 0, cy, im.width, im.height - cy, 0, 14 + cy * K, im.width * K, (im.height - cy) * K);
   function el(a, b, rx, ry, col) { p.el(a, b, rx, ry, col); }
 }
 const TY_SIGN = [92.25, 21.25], TY_LAMPS = [47, 69, 110, 181], TY_PORTRAIT = [61, 52], TY_CHAND = 132, TY_PLANTS = [61, 115];
@@ -335,7 +336,7 @@ function tyDraw(p) {
   // 진열장
   const cs = TYI.case ? tyFit(p, 'case', 47, 195, 90, 36, 2) : null;
   if (!cs) { o(3, 160, 88, 34, '#6a4428', '#2a1a12'); c(5, 162, 84, 28, '#e8f0f4'); c(5, 162, 84, 2, '#ffffff'); c(5, 175, 84, 1, '#b8c8d0'); }
-  st.desserts.forEach((d, i) => { const x = 7 + i * 28, cx = cs ? cs.x + 5 + (cs.w - 10) * (i + .5) / 3 : x + 13; if (cs && TYI[d.id + '_s']) tyFit(p, d.id + '_s', cx, 181, 14, 13, 1); else tyIcon(p, d.id, cx - 7, cs ? 168 : 163, t); const n = `×${st.stock[d.id] || 0}`; if (cs) { tx(n, cx + .5, 184.5, '#140c06', 6, 'center', true); tx(n, cx, 184, '#ffe27a', 6, 'center', true); } else tx(n, x + 13, 179, '#3a2418', 8, 'center', true); });
+  st.desserts.forEach((d, i) => { const x = 7 + i * 28, cx = cs ? cs.x + 6 + (cs.w - 12) * (i + .5) / 3 : x + 13; if (cs && TYI[d.id + '_m']) tyFit(p, d.id + '_m', cx, cs.y + 16.5, 22, 12, 1); else tyIcon(p, d.id, cx - 7, cs ? 168 : 163, t); const n = `×${st.stock[d.id] || 0}`; if (cs) tx(n, cx, cs.y + 18.75, '#ffe27a', 6, 'center'); else tx(n, x + 13, 179, '#3a2418', 8, 'center', true); });
   if (!st.desserts.length) tx('디저트 없음', 47, 172, '#8a8a90', 8, 'center');
   // 오븐
   const ox = 95, ovA = TYI.oven ? tyFit(p, 'oven', 141.5, 195, 93, 36, 2) : null;

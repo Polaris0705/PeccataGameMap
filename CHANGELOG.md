@@ -591,3 +591,8 @@
 - 진열장과 오븐 속 디저트를 작게 그려 칸 안에 들어가게 함.
 - 티룸 타이쿤 글씨를 갈무리9(가는 도트 글씨)로 바꿈 (`fonts/Galmuri9.woff2`).
 - 적용: `tycoon.js`, `index.html`, `img/tycoon/`, `fonts/Galmuri9.woff2`, `sw.js`, `CHANGELOG.md` (캐시 v202).
+
+## 티룸 타이쿤: 손님 위치 · 진열장 (v203)
+- 계산대가 손님 앞에 다시 그려지지 않던 것 고침. 이제 손님 아랫몸은 계산대 뒤로 가려짐.
+- 진열장을 넓고 높게 늘리고 디저트를 선반 위에 올림. 개수는 선반 아래에 표시.
+- 적용: `tycoon.js`, `img/tycoon/`, `sw.js`, `CHANGELOG.md` (캐시 v203).
