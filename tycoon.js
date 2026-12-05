@@ -342,9 +342,9 @@ function tyDraw(p) {
   const ox = 95, ovA = TYI.oven ? tyFit(p, 'oven', 141.5, 195, 93, 36, 2) : null;
   if (!ovA) { o(ox, 160, 93, 34, '#3a3a42', '#141418'); c(ox + 2, 162, 89, 4, '#5a5a66'); }
   st.oven.forEach((ov, i) => { const x = ox + 4 + i * 45, y = 168;
-    if (ovA) { const wx = ovA.x + (i ? 30 : 6), wy = ovA.y + 12; if (ov) { c(wx, wy, 16, 10, 'rgba(255,120,40,' + (.35 + .15 * ((t >> 3) % 2)) + ')'); }
-      if (ov) { const sk = (ov.burnt ? 'burnt' : ov.k) + '_s'; if (TYI[sk]) tyFit(p, sk, wx + 8, wy + 10, 16, 10, 1); else tyIcon(p, ov.burnt ? 'burnt' : ov.k, wx + 1, wy - 6, t); if (!ov.ready) { c(wx, wy + 12, 16, 1.5, '#1a1214'); c(wx, wy + 12, Math.round(16 * Math.min(1, ov.p)), 1.5, '#ffe27a'); } else if (!ov.burnt && (t >> 3) % 2) { tx('꺼내기', wx + 8.5, ovA.y - 5.5, '#140c06', 6, 'center', true); tx('꺼내기', wx + 8, ovA.y - 6, '#ffe27a', 6, 'center', true); } else if (ov.burnt) tx('탐', wx + 8, ovA.y - 7, '#e8a0a0', 8, 'center', true); }
-      else tx('오븐', wx + 8, wy + 1, '#6a5a60', 8, 'center'); return; }
+    if (ovA) { const wx = ovA.x + (i ? 32 : 7.5), wy = ovA.y + 12; if (ov) { c(wx, wy, 16.5, 9.5, 'rgba(255,120,40,' + (.35 + .15 * ((t >> 3) % 2)) + ')'); }
+      if (ov) { const sk = (ov.burnt ? 'burnt' : ov.k) + '_s'; if (TYI[sk]) tyFit(p, sk, wx + 8.25, wy + 9.5, 16, 10, 1); else tyIcon(p, ov.burnt ? 'burnt' : ov.k, wx + 1, wy - 6, t); if (!ov.ready) { c(wx, wy + 11, 16.5, 1.5, '#1a1214'); c(wx, wy + 11, Math.round(16.5 * Math.min(1, ov.p)), 1.5, '#ffe27a'); } else if (!ov.burnt && (t >> 3) % 2) { tx('꺼내기', wx + 8.25, ovA.y - 6, '#ffe27a', 6, 'center', true); } else if (ov.burnt) tx('탐', wx + 8.25, ovA.y - 6, '#e8a0a0', 8, 'center', true); }
+      else tx('오븐', wx + 8.25, wy + 2, '#6a5a60', 8, 'center'); return; }
     o(x, y, 41, 24, '#1a1214', '#000'); c(x + 1, y + 19, 39, 4, ov ? '#e05a2a' : '#3a2a26');
     if (ov) { tyIcon(p, ov.burnt ? 'burnt' : ov.k, x + 13, y + 3, t); if (!ov.ready) { c(x + 3, y + 17, Math.round(35 * Math.min(1, ov.p)), 2, '#ffe27a'); } else if (!ov.burnt && (t >> 3) % 2) { tx('꺼내기!', x + 20, y + 1, '#ffe27a', 8, 'center', true); } else if (ov.burnt) tx('탐', x + 20, y + 1, '#e8a0a0', 8, 'center'); }
     else tx('오븐', x + 20, y + 8, '#6a5a60', 8, 'center'); });
