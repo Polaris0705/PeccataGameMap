@@ -40,7 +40,7 @@ function safeTry(owner, it) {
 }
 function safeGo(owner, id) {
   closeModal(); const key = `${kstDate()}_${id}_${ME.uid}`, d = lpDay(); if (d.done.includes(key)) return;
-  d.done.push(key); saveP(); LP_T = { owner, key, back: RV, lv: lockLv(owner) };
+  d.done.push(key); saveP(); let col = null; try { const it = hoRoom(owner).items.find(i => i.id === id); col = it && it.col || null; } catch (e) {} LP_T = { owner, key, back: RV, lv: lockLv(owner), col };
   LP_T.mode = Math.random() < .5 ? 'dial' : 'pin'; go('lockpick'); LP_T.mode === 'dial' ? dialStart() : lockStart();
 }
 function lockEnd(title, line, total) {
@@ -72,9 +72,19 @@ VIEWS.lockpick = () => !LP_T ? `<div class="panel"><h2>🔐 자물쇠 따기</h2
    가까울수록 딸깍 소리·진동·불빛이 세짐. 자물쇠가 많을수록 힌트 범위가 좁고 시간이 짧음 */
 const DIAL_IMG = new Image(); DIAL_IMG.src = 'img/games/safe_door.png';
 try { if (typeof SFX !== 'undefined' && !SFX.tick) { SFX.tick = [[1500, .012]]; SFX.tick2 = [[1100, .03]]; } } catch (e) {}
+// 방 주인이 금고 색을 바꿨으면 다이얼 화면 금고 문도 같은 색으로 (방 그림과 같은 기준색·방식)
+function dialDoor(col) {
+  if (!DIAL_IMG.complete || !DIAL_IMG.naturalWidth) return null;
+  try { if (!col || typeof ART_REF === 'undefined' || !ART_REF.safe || typeof hueRecolorData !== 'function') return DIAL_IMG;
+    const defNow = defCol('safe'), defs = Object.assign({}, defNow, (typeof FURN_DEF0 !== 'undefined' && FURN_DEF0.safe) || {}), R = ART_REF.safe;
+    const parts = Object.keys(R).map(s => ({ ref: R[s], tol: s === 'c' ? [46, 70] : [26, 50], to: col[s] && col[s].toLowerCase() !== (defNow[s] || '').toLowerCase() && col[s].toLowerCase() !== (defs[s] || '').toLowerCase() ? col[s] : null }));
+    if (!parts.some(q => q.to)) return DIAL_IMG; const key = JSON.stringify(col); if (dialDoor.c && dialDoor.k === key) return dialDoor.c;
+    const c = document.createElement('canvas'); c.width = DIAL_IMG.naturalWidth; c.height = DIAL_IMG.naturalHeight; const g = c.getContext('2d'); g.drawImage(DIAL_IMG, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height); hueRecolorData(d.data, parts, c.width); g.putImageData(d, 0, 0); dialDoor.k = key; return dialDoor.c = c; } catch (e) { return DIAL_IMG; } }
 function dialStart() {
   const C = pxCanvas(120, 150); if (!C) return; const { g, px, txt } = C, LV = (LP_T && LP_T.lv) || 0, S = C.cv.width / 120;
   const N = 40, CX = 60, CY = 66, R = 21, HINT = Math.max(1, 3 - LV), LEN = Math.max(30, 50 - LV * 6), DIRS = [-1, 1, -1];   // -1 = 왼쪽(시계 반대)
+  const dDoor = dialDoor(LP_T && LP_T.col), dTint = dDoor && dDoor !== DIAL_IMG, dCol = dTint && LP_T.col.c ? LP_T.col.c : '#d8a848', dBody = dTint && LP_T.col.a ? LP_T.col.a : '#46584c', sh = (h, k) => { const n = parseInt(h.slice(1), 16), f = v => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   const code = []; while (code.length < 3) { const v = Math.floor(Math.random() * N); if (!code.some(c => Math.abs(c - v) < 5 || Math.abs(c - v) > N - 5)) code.push(v); }
   let ang = 0, step = 0, drag = null, net = 0, lastNum = 0, glow = 0, msg = '', msgT = 0, raf = 0, over = false, done = [];
   const t0 = performance.now(), numAt = a => ((Math.round(-a / (Math.PI * 2) * N) % N) + N) % N, dist = (a, b) => { const d = Math.abs(a - b) % N; return Math.min(d, N - d); };
@@ -95,17 +105,17 @@ function dialStart() {
     if (!over && left <= 0) { over = true; stopGame(); return lockEnd('⏰ 시간 초과', `숫자 ${step}개까지 맞춤`, step * 3); }
     glow = Math.max(0, glow - .03);
     g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = '#1a1612'; g.fillRect(0, 0, C.cv.width, C.cv.height);
-    if (DIAL_IMG.complete && DIAL_IMG.naturalWidth) g.drawImage(DIAL_IMG, 0, 0, C.cv.width, C.cv.height); else { px(4, 4, 112, 142, '#2e4436'); }
+    const door = dialDoor(LP_T && LP_T.col); if (door) g.drawImage(door, 0, 0, C.cv.width, C.cv.height); else { px(4, 4, 112, 142, '#2e4436'); }
     // 다이얼 (화면 해상도로 돌림)
     g.save(); g.translate(CX * S, CY * S); g.rotate(ang);
     const rr = R * S; g.fillStyle = '#141a16'; g.beginPath(); g.arc(0, 0, rr + S, 0, 7); g.fill();
-    const gr = g.createRadialGradient(-rr * .3, -rr * .3, rr * .1, 0, 0, rr); gr.addColorStop(0, '#5a6a60'); gr.addColorStop(1, '#26302a'); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill();
-    g.fillStyle = '#e0b050'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(4.2 * S)}px 'Galmuri9','Galmuri11',monospace`;
+    const gr = g.createRadialGradient(-rr * .3, -rr * .3, rr * .1, 0, 0, rr); gr.addColorStop(0, sh(dBody, 1.25)); gr.addColorStop(1, sh(dBody, .55)); g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rr, 0, 7); g.fill();
+    g.fillStyle = sh(dCol, 1.05); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${Math.round(4.2 * S)}px 'Galmuri9','Galmuri11',monospace`;
     for (let i = 0; i < N; i++) { const a = i / N * Math.PI * 2; g.save(); g.rotate(a); const big = i % 5 === 0; g.fillRect(-.4 * S, -rr + S, .8 * S, (big ? 3.2 : 1.8) * S); if (big) g.fillText(String(i), 0, -rr + 6.6 * S); g.restore(); }
     // 손잡이
-    g.fillStyle = '#6a4a20'; g.beginPath(); g.arc(0, 0, 9.5 * S, 0, 7); g.fill(); g.fillStyle = '#c99a3c'; g.beginPath(); g.arc(0, 0, 8.5 * S, 0, 7); g.fill();
-    g.fillStyle = '#8a6424'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * Math.PI * 2); g.fillRect(-.5 * S, -8.5 * S, S, 2 * S); g.restore(); }
-    g.fillStyle = '#e8c868'; g.beginPath(); g.arc(-2 * S, -2 * S, 3 * S, 0, 7); g.fill(); g.restore();
+    g.fillStyle = sh(dCol, .5); g.beginPath(); g.arc(0, 0, 9.5 * S, 0, 7); g.fill(); g.fillStyle = sh(dCol, .92); g.beginPath(); g.arc(0, 0, 8.5 * S, 0, 7); g.fill();
+    g.fillStyle = sh(dCol, .65); for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * Math.PI * 2); g.fillRect(-.5 * S, -8.5 * S, S, 2 * S); g.restore(); }
+    g.fillStyle = sh(dCol, 1.15); g.beginPath(); g.arc(-2 * S, -2 * S, 3 * S, 0, 7); g.fill(); g.restore();
     // 위쪽 눈금 표시
     px(CX - 1, CY - R - 5, 2, 4, '#ffe27a'); px(CX - .5, CY - R - 1.5, 1, 1.5, '#ffe27a');
     // 불빛 (가까울수록 밝음) · 푼 자리
