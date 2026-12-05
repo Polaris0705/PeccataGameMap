@@ -94,6 +94,10 @@ service cloud.firestore {
       allow update: if isMe(uid) && onlyChanges(['ack', 'reply', 'ackAt']);
     }
 
+    match /drops/{id} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid in resource.data.vis);
+      allow write: if isAdmin();
+    }
     match /itemDefs/{id} {
       allow read, write: if isAdmin();
     }
@@ -105,6 +109,13 @@ service cloud.firestore {
     match /items/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
+      // KP가 방에 놓은 아이템(drops)을 볼 수 있는 PL이 주울 때: items/{dropId}_{uid} 새로 만들기만
+      allow create: if signedIn() && request.resource.data.owner == request.auth.uid
+        && request.resource.data.dropId is string && id == request.resource.data.dropId + '_' + request.auth.uid
+        && exists(/databases/$(database)/documents/drops/$(request.resource.data.dropId))
+        && request.auth.uid in get(/databases/$(database)/documents/drops/$(request.resource.data.dropId)).data.vis
+        && request.resource.data.defId == get(/databases/$(database)/documents/drops/$(request.resource.data.dropId)).data.defId
+        && request.resource.data.revealed == false;
       allow update: if signedIn() && resource.data.owner == request.auth.uid
         && onlyChanges(['owner', 'ownerName', 'fromName', 'seen', 'inspectReq']);
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;

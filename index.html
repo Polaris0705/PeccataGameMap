@@ -660,6 +660,7 @@ async function onAuth(u){
   if(typeof furnOnAuth==='function')furnOnAuth(sub);
   if(typeof socialOnAuth==='function')socialOnAuth(sub);
   if(typeof boardOnAuth==='function')boardOnAuth(sub);
+  if(typeof dropOnAuth==='function')dropOnAuth(sub);
   if(typeof avOnAuth==='function')avOnAuth(sub);
   if(typeof roomOnAuth==='function')roomOnAuth(u);
 }
@@ -1868,5 +1869,6 @@ setInterval(()=>{if(ME&&P&&(tab==='garden'||tab==='lobby')&&!modalOpen())softRen
 <script src="kpmenu.js"></script>
 <script src="dotio.js"></script>
 <script src="board.js"></script>
+<script src="drops.js"></script>
 </body>
 </html>

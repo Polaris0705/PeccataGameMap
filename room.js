@@ -2083,6 +2083,7 @@ function roomSig(cv, room, opts) {
   let s = JSON.stringify([room.wall, room.floor, room.cols, room.items]) + '|' + cv.width + '|' + IMGV + '|' + ((typeof curTod === 'function' && curTod()) || '') + '|' + JSON.stringify((own && CURT[own]) || {});
   for (const i of room.items) { if (i.imgMs) s += '|g' + Math.floor(now / i.imgMs); else if (FURN[i.k] && furnAnimates(i.k, i.dir)) s += '|t' + RM.t; }
   if (typeof roomHasFrames === 'function' && roomHasFrames(room)) s += '|f' + Math.floor(now / 60);
+  if (typeof dropSig === 'function' && own && !cv.classList.contains('rthumb')) s += '|' + dropSig(own);
   if (typeof avRoomList === 'function' && !cv.classList.contains('rthumb')) { const L = avRoomList(room, own); if (L.length) {
     s += '|' + JSON.stringify(L.map(a => [a.uid, Math.round(a.x), Math.round(a.y), a.dir, a.step, a.pose, a.cfg])); if (typeof avFrameSig === 'function') s += '|' + avFrameSig(L.map(a => a.uid)); } }
   return s;
@@ -2113,6 +2114,7 @@ function paintRoomTo(cv, g, room, opts) {
     if (b.foot) g.fillRect(b.foot.x, b.foot.y, b.foot.w, b.foot.h); else g.fillRect(b.x, b.y, b.w, b.h);
     drawSprite(g, k, b.x, b.y, t, .65, RM.hover.col, s.dir);
   }
+  if (typeof dropDraw === 'function' && OWN && !edit && !cv.classList.contains('rthumb')) dropDraw(g, OWN, t);   // KP가 놓은 아이템
   if (AVL.length) avDrawList(g, AVL, 1e9);
   if (!cv.classList.contains('rthumb')) drawVignette(g);
   if (CUO) { const ws = room.items.filter(i => CURT_K[i.k] && i.k !== 'canopy'), n = ws.filter(i => curtOn(CUO, i)).length;   // 창문 커튼을 친 만큼 방이 살짝 어두워짐
@@ -2177,7 +2179,7 @@ VIEWS.visit = () => {
      <div class="panel roompanel"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
       <h2 style="margin:0">🚪 ${esc(roomTitle(RV))}</h2>
       ${RV === ME.uid ? `<span class="muted">❤ ${likes.length}</span>` : `<div class="row" style="gap:4px;flex:0 0 auto"><button class="${liked ? 'primary' : ''}" onclick="roomLike('${RV}')">${liked ? '❤' : '🤍'} ${likes.length}</button><button onclick="diaryOpen('${RV}')">📔 일기장</button><button onclick="giftOpen('${RV}')">🎁 선물</button></div>`}</div>
-      ${typeof fortBadge === 'function' ? `<div style="margin:4px 0">${fortBadge(PROGS.find(p => p.id === RV), RV === ME.uid)}</div>` : ''}${roomCvHtml(room, 'roomcv')}${effectsHtml(room)}
+      ${typeof fortBadge === 'function' ? `<div style="margin:4px 0">${fortBadge(PROGS.find(p => p.id === RV), RV === ME.uid)}</div>` : ''}${roomCvHtml(room, 'roomcv')}${typeof dropPanel === 'function' ? dropPanel(RV) : ''}${effectsHtml(room)}
       ${likes.length ? `<p class="muted" style="margin:6px 0 0">❤ ${likes.map(l => esc(l.name || '')).join(', ')}</p>` : ''}</div>${gbHtml(RV)}`;
   }
   const us = USERS.filter(u => u.ho).sort((a, b) => String(a.ho).localeCompare(String(b.ho)));
@@ -2229,12 +2231,12 @@ function roomPoke(i) { if (i.k === 'cork' && typeof bdFromRoom === 'function' &&
   const ck = (i.k === 'wclock' || i.k === 'gclock') && typeof PUB !== 'undefined' && PUB && PUB.clock;   // 시계: 스케줄러 지금 일자
   if (ck && ck.dayName) { toast(`${f.name} — 오늘은 ${ck.dayName}`); return; }
   toast(`${f.name} — ${l && l.length ? l[Math.floor(Math.random() * l.length)] : ''}${f.eff ? ' (' + f.eff + ')' : ''}`); }
-function bindViewCv(cv, uid) { cv.onclick = ev => { const p = cvPos(cv, ev), i = itemAt(hoRoom(uid), p.x, p.y); if (i && curtTap(uid, i, hoRoom(uid), p)) return; if (i && typeof avSeatTap === 'function' && avSeatTap(uid, i, hoRoom(uid), p)) return; if (!i) { if (typeof avTap === 'function') avTap(uid, p); return; } if (i.k === 'safe' && typeof safeTry === 'function') safeTry(uid, i); else roomPoke(i); }; }
+function bindViewCv(cv, uid) { cv.onclick = ev => { const p = cvPos(cv, ev), i = itemAt(hoRoom(uid), p.x, p.y); if (typeof dropTap === 'function' && dropTap(uid, p, i)) return; if (i && curtTap(uid, i, hoRoom(uid), p)) return; if (i && typeof avSeatTap === 'function' && avSeatTap(uid, i, hoRoom(uid), p)) return; if (!i) { if (typeof avTap === 'function') avTap(uid, p); return; } if (i.k === 'safe' && typeof safeTry === 'function') safeTry(uid, i); else roomPoke(i); }; }
 const selInvOf = room => RM.sel && RM.sel.startsWith('inv:') ? room.invc.find(x => 'inv:' + x.id === RM.sel) : null;
 function bindRoomCv(cv) {
   cv.onpointerdown = ev => {
     const p = cvPos(cv, ev), room = myRoom();
-    if (!RM.edit) { const i = itemAt(room, p.x, p.y); if (i && curtTap(ME.uid, i, room, p)) return; if (i && typeof avHangTap === 'function' && avHangTap(ME.uid, i)) return; if (i && typeof avSeatTap === 'function' && avSeatTap(ME.uid, i, room, p)) return; if (i) roomPoke(i); else if (typeof avTap === 'function') avTap(ME.uid, p); return; }
+    if (!RM.edit) { const i = itemAt(room, p.x, p.y); if (typeof dropTap === 'function' && dropTap(ME.uid, p, i)) return; if (i && curtTap(ME.uid, i, room, p)) return; if (i && typeof avHangTap === 'function' && avHangTap(ME.uid, i)) return; if (i && typeof avSeatTap === 'function' && avSeatTap(ME.uid, i, room, p)) return; if (i) roomPoke(i); else if (typeof avTap === 'function') avTap(ME.uid, p); return; }
     const hit = itemAt(room, p.x, p.y);
     if (hit && !selInvOf(room)) { RM.drag = { id: hit.id, x0: p.x, y0: p.y, moved: false }; window.GAME_LOCK = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} }
     else RM.drag = { id: null, x0: p.x, y0: p.y, moved: false };
