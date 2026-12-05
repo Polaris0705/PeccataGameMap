@@ -250,7 +250,9 @@ function deScopeHtml() { return `<label class="muted"><input type="checkbox" ${D
 function deCols() {
   if (!DE) return; const pals = dePals(), pal = pals[DE.pal];
   const all = pal ? pal.cols.slice() : [...new Set([...DE.recent, ...deUsed(), ...DE_PAL])].slice(0, 48);
-  $('#deCols').innerHTML = `<label class="sw" style="background:${DE.col};position:relative;flex-basis:34px;width:34px;height:30px" title="주색"><input type="color" value="${DE.col}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%" oninput="DE.col=this.value.toLowerCase();this.parentNode.style.background=DE.col" onchange="deSetCol(this.value)"></label>
+  const CHK = 'background:repeating-conic-gradient(#bbb 0 25%,#fff 0 50%) 0 0/8px 8px';
+  $('#deCols').innerHTML = `<label class="sw" style="${DE.clear ? CHK : 'background:' + DE.col};position:relative;flex-basis:34px;width:34px;height:30px" title="${DE.clear ? '주색: 투명 (칠하면 지워짐)' : '주색'}"><input type="color" value="${DE.col}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%" oninput="DE.clear=false;DE.col=this.value.toLowerCase();this.parentNode.style.background=DE.col" onchange="deSetCol(this.value)"></label>
+    <span class="sw ${DE.clear ? 'on' : ''}" style="${CHK};flex-basis:22px;width:22px;height:22px" title="투명색: 펜 · 채우기 · 도형 · 색 바꾸기에서 지우기로 씀" onclick="deClearCol()"></span>
     <label class="sw ${DE.col2 ? '' : 'none'}" style="${DE.col2 ? 'background:' + DE.col2 + ';' : ''}position:relative;flex-basis:22px;width:22px;height:22px" title="보조색"><input type="color" value="${DE.col2 || '#ffffff'}" style="opacity:0;position:absolute;inset:0;width:100%;height:100%" oninput="DE.col2=this.value.toLowerCase();this.parentNode.style.background=DE.col2" onchange="DE.col2=this.value.toLowerCase();deCols()"></label>
     <button class="${DE.sheet === 'hsl' ? 'on' : ''}" onclick="deSheet('hsl')" title="지금 색에서 세밀하게">🎚</button><button onclick="[DE.col,DE.col2]=[DE.col2||DE.col,DE.col];deCols()" title="주색↔보조색">⇄</button><button onclick="DE.col2=null;deCols()" title="보조색 없애기">⌀</button>
     <button class="${DE.sheet === 'pal' ? 'on' : ''}" onclick="deSheet('pal')">🎨 ${pal ? esc(pal.name) : '팔레트'}</button>
@@ -264,10 +266,11 @@ function deHsl(hex) { const n = parseInt(hex.slice(1), 16), r = (n >> 16 & 255) 
   return [Math.round(h) % 360, Math.round(s * 100), Math.round(l * 100)]; }
 function deHslHex(h, s, l) { s /= 100; l /= 100; const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l), f = n => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)); return deToHex(Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)); }
 function deHslSet(done) { const v = {}; document.querySelectorAll('#deSheet input[type=range][data-k]').forEach(i => { v[i.dataset.k] = +i.value; const o = document.getElementById('deHv_' + i.dataset.k); if (o) o.textContent = i.value; });
-  const c = deHslHex(v.h, v.s, v.l); DE.col = c; const sw = document.getElementById('deHslSw'); if (sw) sw.style.background = c; const m = document.querySelector('#deCols label.sw'); if (m) m.style.background = c; if (done) { deSetCol(c); deCols(); } }
+  const c = deHslHex(v.h, v.s, v.l); DE.clear = false; DE.col = c; const sw = document.getElementById('deHslSw'); if (sw) sw.style.background = c; const m = document.querySelector('#deCols label.sw'); if (m) m.style.background = c; if (done) { deSetCol(c); deCols(); } }
 function deHslStep(k, d) { const i = document.querySelector(`#deSheet input[data-k="${k}"]`); if (!i) return; const max = +i.max; i.value = k === 'h' ? (+i.value + d + 360) % 360 : Math.max(0, Math.min(max, +i.value + d)); deHslSet(true); }
 function deUsed() { const s = new Map(); DE.layers.forEach(L => L.frames.forEach(p => { for (let i = 0; i < p.length; i += 4) if (p[i + 3]) { const h = deToHex(p[i], p[i + 1], p[i + 2]); s.set(h, (s.get(h) || 0) + 1); } })); return [...s.entries()].sort((a, b) => b[1] - a[1]).slice(0, 32).map(x => x[0]); }
-function deSetCol(c) { DE.col = c.toLowerCase(); DE.recent = [DE.col, ...DE.recent.filter(x => x !== DE.col)].slice(0, 8); if (DE.tool === 'erase' || DE.tool === 'pick') DE.tool = 'pen'; deUI(); }
+function deClearCol() { DE.clear = !DE.clear; if (DE.clear && (DE.tool === 'erase' || DE.tool === 'pick')) DE.tool = 'pen'; deUI(); toast(DE.clear ? '투명색: 칠하는 곳이 지워져요 (색 바꾸기는 누른 색을 모두 지워요)' : '투명색을 껐어요'); }
+function deSetCol(c) { DE.clear = false; DE.col = c.toLowerCase(); DE.recent = [DE.col, ...DE.recent.filter(x => x !== DE.col)].slice(0, 8); if (DE.tool === 'erase' || DE.tool === 'pick') DE.tool = 'pen'; deUI(); }
 function deTool(k) { if (DE.float && k !== 'sel' && k !== 'hand') deCommitFloat(); DE.tool = k; if (!['sel', 'grad', 'hand', 'liq'].includes(k)) DE.sel = null; deUI(); deDraw(); }
 function deFit() { const cv = $('#deCv'); if (!cv) return; const r = cv.getBoundingClientRect(); DE.z = Math.max(1, Math.min(40, Math.floor(Math.min((r.width - 16) / DE.W, (r.height - 16) / DE.H) * 10) / 10)); DE.ox = (r.width - DE.W * DE.z) / 2; DE.oy = (r.height - DE.H * DE.z) / 2; deDraw(); }
 
@@ -416,7 +419,8 @@ function deSet(px, x, y, rgb, mir) {
     if (typeof rgb === 'function') { const c = rgb(X, Y); if (c !== undefined) put(X, Y, c); } else put(X, Y, rgb); } };
   one(x, y); if (mir !== false && DE.mirror) one(W - 1 - x, y);
 }
-const deDithFn = () => { const a = deHex(DE.col), b = DE.col2 ? deHex(DE.col2) : undefined; return (X, Y) => dePatt(X, Y) ? a : b; };
+const deCur = () => DE.clear ? null : deHex(DE.col);   // 투명색을 골랐으면 null (= 지우기)
+const deDithFn = () => { const a = deCur(), b = DE.col2 ? deHex(DE.col2) : undefined; return (X, Y) => dePatt(X, Y) ? a : b; };
 function deLine(px, x0, y0, x1, y1, rgb) { const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy;
   for (let n = 0; n < 2000; n++) { deSet(px, x0, y0, rgb); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } }
 function deRect(px, a, b, rgb, fill) { const x0 = Math.min(a.x, b.x), x1 = Math.max(a.x, b.x), y0 = Math.min(a.y, b.y), y1 = Math.max(a.y, b.y);
@@ -504,10 +508,10 @@ function deGradient(a, b) {
 /* 범위: 지금 레이어·장면, 또는 모든 레이어/장면 (잠긴 레이어 빼고) */
 function deTargets(allL, allF) { const out = []; DE.layers.forEach((L, li) => { if (!allL && li !== DE.li) return; if (L.lock) return; L.frames.forEach((_, fi) => { if (!allF && fi !== DE.fi) return; out.push({ li, fi }); }); }); return out; }
 function deSwap(x, y) {
-  const k = (y * DE.W + x) * 4, p = DE.scopeL ? deComp(DE.fi) : DE.px; if (!p[k + 3]) return toast('빈 칸'); const from = [p[k], p[k + 1], p[k + 2]], to = deHex(DE.col);
+  const k = (y * DE.W + x) * 4, p = DE.scopeL ? deComp(DE.fi) : DE.px; if (!p[k + 3]) return toast('빈 칸'); const from = [p[k], p[k + 1], p[k + 2]], to = deCur();
   const tg = deTargets(DE.scopeL, DE.scopeF); if (!tg.length) return toast('🔒 잠긴 레이어'); dePush(tg); let n = 0;
-  tg.forEach(({ li, fi }) => { const a = DE.layers[li].frames[fi]; for (let i = 0; i < a.length; i += 4) if (a[i + 3] && a[i] === from[0] && a[i + 1] === from[1] && a[i + 2] === from[2]) { a[i] = to[0]; a[i + 1] = to[1]; a[i + 2] = to[2]; n++; } });
-  deDraw(); deCols(); toast(n ? `${n}도트 변경 완료` : '바꿀 도트가 없어요');
+  tg.forEach(({ li, fi }) => { const a = DE.layers[li].frames[fi]; for (let i = 0; i < a.length; i += 4) if (a[i + 3] && a[i] === from[0] && a[i + 1] === from[1] && a[i + 2] === from[2]) { if (to) { a[i] = to[0]; a[i + 1] = to[1]; a[i + 2] = to[2]; } else a[i] = a[i + 1] = a[i + 2] = a[i + 3] = 0; n++; } });
+  deDraw(); deCols(); toast(n ? (to ? `${n}도트를 바꿨어요` : `${n}도트를 지웠어요`) : '바꿀 도트가 없어요');
 }
 function deOutline(diag) {
   if (!deEditable()) return; const tg = deTargets(false, DE.scopeF), c = deHex(DE.col), { W, H } = DE; dePush(tg);
@@ -709,7 +713,7 @@ function deBind() {
     const p = deAt(e), t = (e.button === 1 || e.button === 2) ? 'hand' : DE.tool;
     if (t === 'hand') { DE.drag = { pan: true, sx: e.clientX, sy: e.clientY, ox: DE.ox, oy: DE.oy }; return; }
     if (t === 'ref') { if (!DE.ref) return toast('먼저 밑그림을 올려 주세요'); DE.drag = { ref: true, fx: p.fx, fy: p.fy, rx: DE.ref.x, ry: DE.ref.y }; return; }
-    if (t === 'pick') { if (!deIn(p)) return; const c = dePickAt(p.x, p.y); if (c) { DE.col = c; DE.recent = [c, ...DE.recent.filter(x => x !== c)].slice(0, 8); DE.tool = 'pen'; deUI(); toast('색을 선택했어요'); } return; }
+    if (t === 'pick') { if (!deIn(p)) return; const c = dePickAt(p.x, p.y); if (c) { DE.clear = false; DE.col = c; DE.recent = [c, ...DE.recent.filter(x => x !== c)].slice(0, 8); DE.tool = 'pen'; deUI(); toast('색을 선택했어요'); } return; }
     if (t === 'sel' && DE.float && DE.xf) { const f = DE.float, r = 12 / DE.z, hd = deXfHandles(f).find(h => Math.abs(p.fx - h.x) <= r && Math.abs(p.fy - h.y) <= r);
       if (hd) { deXfSrc(f); DE.drag = { xf: hd, r0: { x: f.x, y: f.y, w: f.w, h: f.h }, q0: f.q ? f.q.map(q => q.slice()) : null, fx: p.fx, fy: p.fy }; return; } }
     if (t === 'sel') { const f = DE.float; if (f && p.fx >= f.x && p.fy >= f.y && p.fx < f.x + f.w && p.fy < f.y + f.h) { DE.drag = { flt: true, fx: p.fx, fy: p.fy, x: f.x, y: f.y, mx: 0, my: 0 }; return; }
@@ -720,10 +724,10 @@ function deBind() {
     if (!deIn(p) && ['fill', 'swap', 'grad'].includes(t)) return;
     if (t === 'swap') { deSwap(p.x, p.y); return; }
     if (!deEditable()) return;
-    if (t === 'fill') { dePush(); deFlood(p.x, p.y, deHex(DE.col)); if (DE.mirror) deFlood(DE.W - 1 - p.x, p.y, deHex(DE.col)); deDraw(); deCols(); return; }
+    if (t === 'fill') { dePush(); deFlood(p.x, p.y, deCur()); if (DE.mirror) deFlood(DE.W - 1 - p.x, p.y, deCur()); deDraw(); deCols(); return; }
     if (t === 'grad') { DE.drag = { grad: true, a: p, b: null }; return; }
     if (t === 'liq') { dePush(); DE.drag = { liq: true, lx: p.fx, ly: p.fy }; return; }
-    if (t === 'pen' || t === 'erase' || t === 'dith') { dePush(); const rgb = t === 'erase' ? null : t === 'dith' ? deDithFn() : deHex(DE.col); DE.drag = { snap: DE.undo[DE.undo.length - 1][0].px, last: p, rgb }; deSet(DE.px, p.x, p.y, rgb); deDraw(); return; }
+    if (t === 'pen' || t === 'erase' || t === 'dith') { dePush(); const rgb = t === 'erase' ? null : t === 'dith' ? deDithFn() : deCur(); DE.drag = { snap: DE.undo[DE.undo.length - 1][0].px, last: p, rgb }; deSet(DE.px, p.x, p.y, rgb); deDraw(); return; }
     if (['line', 'rect', 'oval'].includes(t)) { DE.drag = { shape: t, a: p }; DE.preview = DE.px.slice(); deShape(p); }
   });
   cv.addEventListener('pointermove', e => {
@@ -762,6 +766,6 @@ function deBind() {
   };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 }
-function deShape(p) { const d = DE.drag, px = DE.px.slice(), rgb = deHex(DE.col), ss = DE.size;
+function deShape(p) { const d = DE.drag, px = DE.px.slice(), rgb = deCur(), ss = DE.size;
   if (d.shape === 'line') deLine(px, d.a.x, d.a.y, p.x, p.y, rgb); else { DE.size = 1; (d.shape === 'rect' ? deRect : deOval)(px, d.a, p, rgb, DE.fillShape); DE.size = ss; }
   DE.preview = px; deDraw(); }
