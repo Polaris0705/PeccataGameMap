@@ -69,7 +69,7 @@ function dropTap(owner, p, furn) {
 async function dropPick(L, furn) {
   const u = typeof userOf === 'function' ? userOf(ME.uid) : null, got = [];
   for (const d of L) {
-    try { await B.set('items/' + d.id + '_' + ME.uid, clean({ defId: d.defId || '', owner: ME.uid, ownerName: typeof uname === 'function' ? uname(u) : '', name: d.name || '아이템', desc: d.desc || '', img: d.img || '', revealed: false, seen: false, at: Date.now(), dropId: d.id })); got.push(d); }
+    try { await B.set('items/' + d.id + '_' + ME.uid, clean({ defId: d.defId || '', owner: ME.uid, ownerName: typeof uname === 'function' ? uname(u) : '', name: d.name || '아이템', desc: d.desc || '', img: d.img || '', ...(typeof hoFields === 'function' ? hoFields(d) : {}), revealed: false, seen: false, at: Date.now(), dropId: d.id })); got.push(d); }
     catch (e) { toast('줍지 못했어요: ' + (e.code || e.message || '')); }
   }
   if (!got.length) return; sfx('ok'); if (typeof buzz === 'function') buzz(30);
@@ -103,7 +103,7 @@ function dropPlaceModal(owner, p, furn) {
 async function dropPlaceSave() {
   const f = DROPF; if (!f) return; const def = DEFS.find(d => d.id === $('#dropDef').value); if (!def) return toast('아이템을 골라 주세요');
   const inR = document.querySelector('input[name=dropIn]:checked'), inside = !!(f.furn && inR && inR.value === '1'), mR = document.querySelector('input[name=dropMode]:checked');
-  const doc = { owner: f.owner, x: f.x, y: f.y, inside, defId: def.id, name: def.name || '', desc: def.desc || '', img: def.img || '', mode: mR ? mR.value : 'pic', vis: dropVisVal(), at: Date.now() };
+  const doc = { owner: f.owner, x: f.x, y: f.y, inside, defId: def.id, name: def.name || '', desc: def.desc || '', img: def.img || '', ...(typeof hoFields === 'function' ? hoFields(def) : {}), mode: mR ? mR.value : 'pic', vis: dropVisVal(), at: Date.now() };
   if (f.furn) { const room = hoRoom(f.owner), it = room.items.find(i => i.id === f.furn.id), b = it && itemBox(it, room); doc.fid = f.furn.id; doc.fk = f.furn.k; if (b) { doc.dx = f.x - b.x; doc.dy = f.y - b.y; } }
   try { await B.add('drops', clean(doc)); closeModal(); sfx('pop'); toast(`「${def.name}」을(를) 놓았어요${doc.vis.length ? '' : ' (아직 아무도 못 봐요)'}`); } catch (e) { toast('놓지 못했어요: ' + (e.code || e.message || '')); }
 }
