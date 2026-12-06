@@ -104,6 +104,46 @@ const ART_TOL = { sloth: { a: [9, 40] }, pdoll: { b: [10, 30] }, bed: { a: [24, 
 /* 색을 바꿔도 그대로 두는 자리 (방향별 비율) — 초상화 안 사진 */
 const ART_KEEP = { portrait: { 0: [.14, .125, .875, .857] } };
 const ART_BOX = { sloth: { a: { 0: [.13, 0, .47, .75] }, c: { 0: [.28, .38, .62, .68] } }, armchair: { b: { 0: [0, .81, 1, 1], 1: [0, .81, 1, 1], 2: [0, .81, 1, 1] } }, bed: { a: { 0: [.018, 0, .982, 1], 1: [.085, 0, .925, 1], 2: [.018, 0, .982, 1] } } };
+/* 가구 위 · 안의 물건 자리 (방향별 [{ r: [x0,y0,x1,y1] 비율, p: 이 물건을 지킬 부위들 }]) — 바뀐 점 덩어리가 이 칸 안에 다 들어가면 원래 색으로 되돌림
+   (식탁보처럼 칸 밖까지 이어진 큰 덩어리는 그대로 바뀌고, 그 위 접시 · 찻잔처럼 따로 떨어진 덩어리만 지킴) */
+const ART_ITEMS = {
+  ctable: { 0: [{ r: [.2, .28, .43, .6], p: 'ab' }, { r: [.39, .3, .63, .62], p: 'ab' }, { r: [.42, .37, .61, .56], p: 'b', px: 1 }, { r: [.6, .18, .74, .6], p: 'a' }, { r: [.645, .38, .705, .58], p: 'b', px: 1 }, { r: [.655, .16, .695, .31], p: 'b', px: 1 }, { r: [.15, .08, .25, .34], p: 'ab' }] },
+  desk: { 0: [{ r: [.13, .1, .45, .42], p: 'bc' }, { r: [.42, .15, .62, .42], p: 'bc' }, { r: [.56, .02, .77, .42], p: 'bc' }, { r: [.72, .02, .9, .44], p: 'b' }] },
+  rtable: { 0: [{ r: [.17, .2, .37, .42], p: 'abc' }, { r: [.55, .2, .75, .42], p: 'abc' }, { r: [.35, .31, .6, .47], p: 'abc' }, { r: [.35, 0, .6, .4], p: 'ab' }] },
+  teaset: { 0: [{ r: [.23, 0, .46, .42], p: 'ab' }, { r: [.41, .08, .66, .4], p: 'ab' }, { r: [.48, .12, .63, .31], p: 'a', px: 1 }, { r: [.59, .26, .74, .42], p: 'ab' }, { r: [.29, .36, .51, .55], p: 'ab' }, { r: [.47, .36, .69, .55], p: 'ab' }] },
+  teacart: { 0: [{ r: [.14, .08, .44, .38], p: 'ac' }, { r: [.21, .3, .51, .49], p: 'ac' }, { r: [.46, .1, .69, .44], p: 'ac' }, { r: [.17, .56, .49, .82], p: 'ac' }, { r: [.47, .56, .73, .82], p: 'ac' }] },
+  wallshelf: { 0: [{ r: [0, 0, .98, .71], p: 'b' }] },
+  cabinet: { 0: [{ r: [.24, .25, .76, .73], p: 'b' }] },
+  shelf: { 0: [[.22, .34], [.36, .48], [.5, .655]].map(([y0, y1]) => ({ r: [.19, y0, .81, y1], p: 'b', px: 1 })) },
+  tallshelf: { 0: [[.205, .305], [.315, .418], [.425, .535], [.58, .675], [.69, .785], [.8, .93]].map(([y0, y1]) => ({ r: [.15, y0, .85, y1], p: 'bc', px: 1 })) },
+  fireplace: { 0: [{ r: [.2, .1, .75, .345], p: 'ab', px: 1 }, { r: [.3, .52, .7, .9], p: 'ab', px: 1 }] },
+  sofa: { 0: [{ r: [.13, .4, .34, .68], p: 'b' }, { r: [.63, .4, .85, .68], p: 'b' }] },
+  loveseat: { 0: [{ r: [.55, .41, .81, .72], p: 'b' }] },
+  lust: { 0: [{ r: [.51, .34, .81, .68], p: 'abc' }, { r: [.17, .51, .49, .72], p: 'abc' }] },
+  lectern: { 0: [{ r: [.12, .17, .9, .4], p: 'bc', px: 1 }] },
+  piano: { 0: [{ r: [.37, .35, .63, .52], p: 'c', px: 1 }, { r: [.18, .57, .82, .66], p: 'c', px: 1 }] },
+  typewriter: { 0: [{ r: [.33, .07, .67, .22], p: 'b', px: 1 }, { r: [0, .47, 1, 1], p: 'a', px: 1 }] },
+  tallwin: { 0: [{ r: [.24, .18, .76, .86], p: 'b', px: 1 }, { r: [.1, .085, .9, .22], p: 'b', px: 1 }, { r: [.1, .085, .32, .885], p: 'b', px: 1 }, { r: [.68, .085, .9, .885], p: 'b', px: 1 }] },
+  stained: { 0: [{ r: [.24, .3, .76, .86], p: 'b', px: 1 }, { r: [.45, .1, .55, .13], p: 'b', px: 1 }, { r: [.36, .13, .64, .2], p: 'b', px: 1 }, { r: [.3, .2, .7, .3], p: 'b', px: 1 }] },
+  painting: { 0: [{ r: [.17, .22, .84, .83], p: 'c', px: 1 }] },
+  cork: { 0: [{ r: [.06, .05, .94, .95], p: 'c', px: 1 }] },
+  gluttony: { 0: [{ r: [.27, .22, .73, .8], p: 'a', px: 1 }] },
+  flowers: { 0: [{ r: [0, 0, 1, .68], p: 'b', px: 1 }] },
+  rockhorse: { 0: [{ r: [0, 0, 1, .78], p: 'c', px: 1 }] },
+  wrack: { 0: [{ r: [.15, .23, .86, .82], p: 'b', px: 1 }, { r: [.4, .8, .86, .955], p: 'b', px: 1 }] },
+  dtable: { 0: [{ r: [.2, .24, .44, .57], p: 'ab' }, { r: [.53, .24, .8, .57], p: 'ab' }, { r: [.37, .03, .62, .62], p: 'ab' }, { r: [.4, .03, .6, .43], p: 'b', px: 1 }] },
+};
+function artItemsKeep(q, p0, W, H, fh, rs) {
+  // 원래 그림을 비슷한 색끼리 이어진 덩어리로 나눔 (외곽선 · 색 경계에서 끊김) → 덩어리가 물건 칸 안에 다 들어가면 그 덩어리는 원래 색
+  const N = W * H, lab = new Int32Array(N).fill(-1), box = [], st = [];
+  const near = (a, b) => Math.abs(p0[a] - p0[b]) + Math.abs(p0[a + 1] - p0[b + 1]) + Math.abs(p0[a + 2] - p0[b + 2]) < 96;
+  for (let s0 = 0; s0 < N; s0++) { if (lab[s0] >= 0 || !p0[s0 * 4 + 3]) continue; const id = box.length; let x0 = W, y0 = 1e9, x1 = -1, y1 = -1; lab[s0] = id; st.push(s0);
+    while (st.length) { const v = st.pop(), x = v % W, y = (v / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+      for (const n of [x > 0 ? v - 1 : -1, x < W - 1 ? v + 1 : -1, y > 0 ? v - W : -1, y < H - 1 ? v + W : -1]) if (n >= 0 && lab[n] < 0 && p0[n * 4 + 3] && near(v * 4, n * 4)) { lab[n] = id; st.push(n); } }
+    const f0 = Math.floor(y0 / fh) * fh; box.push(rs.some(o => x0 / W >= o.r[0] && (x1 + 1) / W <= o.r[2] && (y0 - f0) / fh >= o.r[1] && (y1 + 1 - f0) / fh <= o.r[3])); }
+  rs.filter(o => o.px).forEach(o => { for (let y = 0; y < H; y++) { const fy = (y % fh) / fh; if (fy < o.r[1] || fy >= o.r[3]) continue; for (let x = Math.floor(o.r[0] * W); x < Math.ceil(o.r[2] * W); x++) { const i = (y * W + x) * 4; q[i] = p0[i]; q[i + 1] = p0[i + 1]; q[i + 2] = p0[i + 2]; } } });   // px: 칸 안의 점은 모두 원래 색
+  for (let v = 0; v < N; v++) { const i = v * 4; if (lab[v] >= 0 && box[lab[v]] && (q[i] !== p0[i] || q[i + 1] !== p0[i + 1] || q[i + 2] !== p0[i + 2])) { q[i] = p0[i]; q[i + 1] = p0[i + 1]; q[i + 2] = p0[i + 2]; } }
+}
 /* 같은 색인데 그림 속 선을 경계로 나뉘는 부위: 방향별 { ax: 'y'(가로 경계선) | 'x'(세로), lt: 경계보다 작은 쪽이면 true, pts: [[가로 비율, 세로 비율] …] (ax 'x'면 [세로, 가로]) } */
 const ART_SPLIT = { bed: { c: {
   0: { ax: 'y', lt: true, x0: .018, x1: .982, pts: [[0.0521, 0.4636], [0.0729, 0.4455], [0.0938, 0.4364], [0.1146, 0.4318], [0.1354, 0.4273], [0.1562, 0.4227], [0.1771, 0.4136], [0.1979, 0.4136], [0.2188, 0.4091], [0.2396, 0.4045], [0.2604, 0.4045], [0.2812, 0.4000], [0.3021, 0.4000], [0.3229, 0.4000], [0.3438, 0.4000], [0.3646, 0.3955], [0.3854, 0.3955], [0.4062, 0.3955], [0.4271, 0.3955], [0.4479, 0.3955], [0.4688, 0.3955], [0.4896, 0.3955], [0.5104, 0.3955], [0.5312, 0.3955], [0.5521, 0.3955], [0.5729, 0.3955], [0.5938, 0.4000], [0.6146, 0.3955], [0.6354, 0.3955], [0.6562, 0.3955], [0.6771, 0.3955], [0.6979, 0.4000], [0.7188, 0.4000], [0.7396, 0.4000], [0.7604, 0.4000], [0.7812, 0.4045], [0.8021, 0.4091], [0.8229, 0.4091], [0.8438, 0.4136], [0.8646, 0.4182], [0.8854, 0.4227], [0.9062, 0.4318], [0.9271, 0.4364], [0.9479, 0.4545], [0.9479, 0.4545]] },
@@ -222,7 +262,12 @@ function ovRecolored(k, url, col, pk) {
     p.set(p0);   // 기본색 명암이 하나도 없음 → 기준색으로 찾아서 바꿈
     const R = ART_REF[k], B = (ART_BOX[k] || {}), dd = ovDimDir(pk || 0), nf = Math.max(1, ((FOV[k] || {}).picN || {})[pk || 0] || 1), fh = c.height / nf, parts = Object.keys(R).map(s => { const bx = (B[s] || {})[dd], box = bx && bx.map((v, j) => Math.round(v * (j % 2 ? fh : c.width))), ins = artSplitFn((ART_SPLIT[k] || {})[s], dd, c.width, fh);   // 움직이는 그림은 장면마다 같은 자리
       return { tol: (ART_TOL[k] || {})[s], ref: R[s], to: cur[s] && cur[s].toLowerCase() !== (defNow[s] || '').toLowerCase() && cur[s].toLowerCase() !== (defs[s] || '').toLowerCase() ? cur[s] : null, box: nf > 1 ? null : box, inside: nf > 1 ? (ins ? (x, y) => ins(x, y % fh) : box ? (x, y) => { y %= fh; return x >= box[0] && x < box[2] && y >= box[1] && y < box[3]; } : null) : ins }; });
-    if (parts.some(q => q.to)) { hueRecolorData(p, parts, c.width);
+    if (parts.some(q => q.to)) {
+      const IT = (ART_ITEMS[k] || {})[dd];
+      if (IT) { const keys = Object.keys(R); parts.forEach((q, j) => { if (!q.to) return; const s = keys[j], rs = IT.filter(o => o.p.includes(s)); const solo = parts.map((x, n) => n === j ? x : Object.assign({}, x, { to: null }));
+          const qd = p0.slice(); hueRecolorData(qd, solo, c.width); if (rs.length) artItemsKeep(qd, p0, c.width, c.height, fh, rs);
+          for (let i = 0; i < p.length; i += 4) if (qd[i] !== p0[i] || qd[i + 1] !== p0[i + 1] || qd[i + 2] !== p0[i + 2]) { p[i] = qd[i]; p[i + 1] = qd[i + 1]; p[i + 2] = qd[i + 2]; } }); }
+      else hueRecolorData(p, parts, c.width);
       const kp = (ART_KEEP[k] || {})[dd]; if (kp) { const X0 = Math.round(kp[0] * c.width), Y0 = Math.round(kp[1] * c.height), X1 = Math.round(kp[2] * c.width), Y1 = Math.round(kp[3] * c.height);   // 사진 같은 안쪽 그림은 그대로
         for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { const i = (y * c.width + x) * 4; p[i] = p0[i]; p[i + 1] = p0[i + 1]; p[i + 2] = p0[i + 2]; } } }
   }

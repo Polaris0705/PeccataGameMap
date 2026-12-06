@@ -122,7 +122,7 @@ function todSky(p, t, x, y, w, h) {
 /* ---------- 가구 목록 ----------
    w×d = 바닥 칸, h = 그림 높이(px), cat = 가구점 분류, parts = 색을 바꿀 수 있는 부분 {a,b,c}
    draw(p, t, C)  C.a / C.b / C.c = 각 부분의 색 램프 */
-const PN = { cushion: '쿠션', sheet: '시트', pattern: '무늬', border: '테두리', rose: '장미', runner: '러너', cloth: '천', wood: '나무', metal: '장식', stone: '돌', leaf: '잎', pot: '화분', glass: '유리', curtain: '커튼', frame: '틀', body: '몸', fur: '털', paper: '종이', light: '불빛', hair: '머리카락', face: '얼굴', gold: '금박', thread: '실' };
+const PN = { cushion: '쿠션', sheet: '시트', pattern: '무늬', border: '테두리', rose: '장미', runner: '러너', cloth: '천', wood: '나무', metal: '장식', stone: '돌', leaf: '잎', pot: '화분', glass: '유리', curtain: '커튼', frame: '틀', body: '몸', fur: '털', paper: '종이', light: '불빛', hair: '머리카락', face: '얼굴', gold: '금박', thread: '실', string: '실' };
 const FURN = {
   /* ===== 침실 ===== */
   bed: { name: '침대', cat: 'bed', cost: 60, hi: true, dirs: [0, 1, 2, 3], dims: d => d % 2 ? { w: 3, d: 2, h: 75 } : { w: 3, d: 3, h: 110 },
@@ -209,7 +209,7 @@ const FURN = {
   sewing: { name: '재봉틀', cat: 'hobby', cost: 90, hi: true, dims: () => ({ w: 1, d: 1, h: 54 }), parts: { a: ['thread', '#a8344a'], b: ['wood', '#93592f'] }, drawHi(p, t, C) { SEWINGHI(p, t, C); } },
   dollhouse: { name: '인형의 집', cat: 'hobby', cost: 110, hi: true, dims: () => ({ w: 1, d: 1, h: 58 }), parts: { a: ['body', '#f1d6c0'], b: ['wood', '#3a5a8a'] }, drawHi(p, t, C) { DOLLHOUSEHI(p, t, C); } },
   rockhorse: { name: '흔들 목마', cat: 'hobby', cost: 85, hi: true, dims: () => ({ w: 1, d: 1, h: 46 }), parts: { a: ['body', '#f4ece0'], b: ['cloth', '#a8344a'], c: ['wood', '#93592f'] }, drawHi(p, t, C) { ROCKHORSEHI(p, t, C); } },
-  wrack: { name: '옷 걸이대', cat: 'hobby', cost: 45, hi: true, hang: 'rack', dims: () => ({ w: 1, d: 1, h: 82 }), parts: { b: ['metal', '#6a6a74'], a: ['wood', '#8a5530'] }, drawHi(p, t, C) { WRACKHI(p, t, C); } },
+  wrack: { name: '옷 걸이대', cat: 'hobby', cost: 45, hi: true, hang: 'rack', dims: () => ({ w: 1, d: 1, h: 82 }), parts: { b: ['metal', '#6a6a74'], a: ['cloth', '#8a5530'] }, drawHi(p, t, C) { WRACKHI(p, t, C); } },
   wform: { name: '옷 마네킹', cat: 'hobby', cost: 60, hi: true, hang: 'form', dims: () => ({ w: 1, d: 1, h: 84 }), parts: { a: ['cloth', '#e8dcc4'], b: ['wood', '#5a3a24'] }, drawHi(p, t, C) { WFORMHI(p, t, C); } },
   hatstand: { name: '모자·코트 걸이', cat: 'hobby', cost: 55, hi: true, dims: () => ({ w: 1, d: 1, h: 70 }), parts: { a: ['cloth', '#3a4a6a'], b: ['wood', '#5a3a24'] }, drawHi(p, t, C) { HATSTANDHI(p, t, C); } },
   byobu: { name: '금박 병풍', cat: 'gothic', cost: 140, hi: true, dims: () => ({ w: 2, d: 1, h: 56 }), parts: { a: ['gold', '#e0b850'], b: ['frame', '#3a1a14'] }, drawHi(p, t, C) { BYOBUHI(p, t, C); } },
@@ -1786,7 +1786,11 @@ const FLOORS = {
   stone: { name: '돌바닥', cost: 40, col: '#7f7a76' }, herring: { name: '헤링본', cost: 80, col: '#b97639' }, parquet: { name: '쪽매 마루', cost: 70, col: '#5e3d2a' },
   marble: { name: '대리석', cost: 100, col: '#ede1d1' }, hex: { name: '육각 타일', cost: 60, col: '#84a29c' }, darkwood: { name: '어두운 마루', cost: 50, col: '#412d26' },
 };
-function drawWall(g, k, t, col) {
+/* 벽 · 바닥 무늬가 방 밖(테두리 쪽)으로 삐져나가지 않게 방 안쪽으로 잘라서 그림 */
+function clipRect(g, x, y, w, h) { const s = g._S || 1, X1 = Math.round(x * s), Y1 = Math.round(y * s); g.save(); g.beginPath(); g.rect(X1, Y1, Math.round((x + w) * s) - X1, Math.round((y + h) * s) - Y1); g.clip(); }
+function drawWall(g, k, t, col) { clipRect(g, OX + RB.c0 * T, 0, RB.cols * T, FY); try { drawWall0(g, k, t, col); } finally { g.restore(); } }
+function drawFloor(g, k, col) { clipRect(g, OX + RB.c0 * T, FY, RB.cols * T, RB.rows * T); try { drawFloor0(g, k, col); } finally { g.restore(); } }
+function drawWall0(g, k, t, col) {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, X = OX + RB.c0 * T, Y = OY, W = RB.cols * T, H = WALL_H;
   const cell = rtCell('wall', k, col);
   if (cell) { rtFill(g, cell, X, Y, W, H); R(X, Y, W, 6, 'rgba(0,0,0,.22)'); R(X, Y + H - 10, W, 10, '#6d595a'); R(X, Y + H - 10, W, 2, '#8a7476'); R(X, Y + H - 2, W, 2, '#4e3c3e'); return; }   // 그림 타일 + 걸레받이 (가구와 같은 모브 나무)
@@ -1806,7 +1810,7 @@ function drawWall(g, k, t, col) {
   if (k === 'gothic') for (let x = X; x < X + W; x += 48) { R(x + 6, Y + 30, 36, H - 30, C.l); for (let i = 0; i < 18; i++) { const w = Math.round(18 * Math.sqrt(1 - Math.pow((18 - i) / 18, 2))); R(x + 24 - w, Y + 12 + i, w * 2, 1, C.l); } R(x + 10, Y + 34, 28, H - 40, C.d); R(x + 23, Y + 14, 2, H - 20, C.f); R(x + 6, Y + 30, 36, 2, '#e0b050'); }
   R(X, Y, W, 6, 'rgba(0,0,0,.22)'); R(X, Y + H - 10, W, 10, '#93592f'); R(X, Y + H - 10, W, 2, '#dca468'); R(X, Y + H - 2, W, 2, '#5a3a24');
 }
-function drawFloor(g, k, col) {
+function drawFloor0(g, k, col) {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, X = OX + RB.c0 * T, Y = FY, W = RB.cols * T, H = RB.rows * T;
   const cell = rtCell('floor', k, col); if (cell) { rtFill(g, cell, X, Y, W, H); return; }   // 그림 타일
   const C = floorCalm(ramp(col || (FLOORS[k] || FLOORS.plank).col));
@@ -2242,8 +2246,8 @@ function paintPreview(c) {
   if (FURN[k]) { const dir = +(c.dataset.dir || 0), dm = dimsOf(k, dir), S = c.width / (dm.w * 32 + 4); snapCtx(g, S); const lh = c.height / S;
     drawSprite(g, k, 2, Math.max(8, lh - dm.h - 2), RM.t, null, col, dir); return; }
   const tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH; const tg = tmp.getContext('2d');
-  if (WALLS[k]) { drawWall(tg, k, 0, col && col.a); g.drawImage(tmp, OX + 40, OY + 20, 64, 64, 0, 0, c.width, c.height); }
-  if (FLOORS[k]) { drawFloor(tg, k, col && col.a); g.drawImage(tmp, OX + 40, FY + 40, 64, 64, 0, 0, c.width, c.height); }
+  if (WALLS[k]) { drawWall0(tg, k, 0, col && col.a); g.drawImage(tmp, OX + 40, OY + 20, 64, 64, 0, 0, c.width, c.height); }
+  if (FLOORS[k]) { drawFloor0(tg, k, col && col.a); g.drawImage(tmp, OX + 40, FY + 40, 64, 64, 0, 0, c.width, c.height); }
 }
 let RM_HALF = 0;
 setInterval(() => {      // 140ms마다: 평소엔 두 번에 한 번 그리고, 움직이는 그림이 있으면 매번 그림
@@ -2408,9 +2412,9 @@ function recolorItem(id, inInv) {
     cols => { if (!useRecolor(rc)) return; it.col = cols; it.rc = rc + 1; saveP(); sfx('spark'); closeModal(); render(); });
 }
 function areaPreview(slot, style) { return (g, col) => { const tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH; const tg = tmp.getContext('2d');
-  if (slot === 'wall') { drawWall(tg, style, RM.t, col.a); g.drawImage(tmp, OX + 40, OY, 120, 96, 0, 0, 120, 96); }
-  else if (slot === 'floor') { drawFloor(tg, style, col.a); g.drawImage(tmp, OX + 40, FY + 20, 120, 96, 0, 0, 120, 96); }
-  else { drawFrame(tg, col.a); drawWall(tg, 'plain', 0); g.drawImage(tmp, 0, 0, 120, 96, 0, 0, 120, 96); } }; }
+  if (slot === 'wall') { drawWall0(tg, style, RM.t, col.a); g.drawImage(tmp, OX + 40, OY, 120, 96, 0, 0, 120, 96); }
+  else if (slot === 'floor') { drawFloor0(tg, style, col.a); g.drawImage(tmp, OX + 40, FY + 20, 120, 96, 0, 0, 120, 96); }
+  else { drawFrame(tg, col.a); drawWall0(tg, 'plain', 0); g.drawImage(tmp, 0, 0, 120, 96, 0, 0, 120, 96); } }; }
 function recolorArea(slot) {
   const room = myRoom(), style = slot === 'wall' ? room.wall : slot === 'floor' ? room.floor : 'frame';
   const cur = slot === 'wall' ? wallCol(room) : slot === 'floor' ? floorCol(room) : (room.cols.frame || ROOM_FRAME);
