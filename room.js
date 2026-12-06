@@ -1878,7 +1878,7 @@ function migrateRoom(r) {
   if (r.v !== 4) { ch = true; r.v = 4; r.invc = r.invc || []; Object.entries(r.inv || {}).forEach(([k, n]) => { for (let i = 0; i < n; i++) if (FURN[k]) r.invc.push({ id: rmId(), k, col: null, rc: 0 }); }); r.inv = {};
     r.cols = r.cols || { wall: {}, floor: {}, frame: '' }; r.arc = r.arc || { wall: {}, floor: {}, frame: 0 }; r.dye = r.dye || 0;
     // 새 크기에서 자리가 안 맞는 가구는 보관함으로
-    const keep = []; r.items.forEach(i => { if (!FURN[i.k]) return; const tmp = { items: keep }; if (fits(tmp, i.k, i.c, i.r)) keep.push(i); else { const s = nearFree(tmp, i.k, i.c, i.r); if (s) keep.push(Object.assign(i, s)); else r.invc.push({ id: rmId(), k: i.k, col: i.col || null, rc: i.rc || 0 }); } }); r.items = keep; }
+    const keep = []; r.items.forEach(i => { if (!FURN[i.k]) return; const tmp = { items: keep }; if (fits(tmp, i.k, i.c, i.r, null, undefined, i.wy)) keep.push(i); else { const s = nearFree(tmp, i.k, i.c, i.r); if (s) keep.push(Object.assign(i, s)); else r.invc.push({ id: rmId(), k: i.k, col: i.col || null, rc: i.rc || 0 }); } }); r.items = keep; }
   if (r.ext == null) { let lv = 0; while (lv < 4 && !roomFitsLv(r, lv)) lv++; r.ext = lv; r.sz = lv; ch = true; }   // 방 크기 (예전 방은 가구가 다 들어가는 크기로)
   r.cols = r.cols || { wall: {}, floor: {}, frame: '' }; r.cols.wall = r.cols.wall || {}; r.cols.floor = r.cols.floor || {}; r.arc = r.arc || { wall: {}, floor: {}, frame: 0 }; r.arc.wall = r.arc.wall || {}; r.arc.floor = r.arc.floor || {}; r.invc = r.invc || []; r.dye = r.dye || 0;
   return ch;
@@ -1918,24 +1918,35 @@ const layerOf = f => f.wall ? 0 : f.flat ? 1 : f.top ? 3 : 2;
 /* 의자류는 책상·테이블 칸에 겹쳐 놓을 수 있음 (끼워 넣은 모양) */
 const SEATS = { chair: 1, stool: 1, armchair: 1 }, TABLES = { desk: 1, ctable: 1, rtable: 1, dtable: 1, teaset: 1, dresser: 1 };
 const canOverlap = (a, b) => (SEATS[a] && TABLES[b]) || (SEATS[b] && TABLES[a]);
-function fits(room, k, c, r, skipId, dir) {
+function fits(room, k, c, r, skipId, dir, wy) {
   const f = FURN[k]; if (!f) return false; const w = fw(k, dir), b = room.items && room.sz == null && room.ext == null && !room.v ? { c0: 0, cols: COLS, rows: ROWS } : roomBounds(room);
   if (c < b.c0 || c + w > b.c0 + b.cols) return false;
-  if (f.wall) return r === -1 && !room.items.some(i => { if (i.id === skipId || i.r !== -1 || !FURN[i.k]) return false; return c < i.c + fw(i.k, i.dir) && i.c < c + w; });
+  if (f.wall) { const y0 = wy != null ? wy : wallWy0(k), y1 = y0 + dimsOf(k, dir).h; if (r !== -1 || (wy != null && (y0 < 0 || y1 > WALL_LIM))) return false;   // 벽 장식: 같은 칸이어도 위아래로 안 겹치면 여러 개
+    return !room.items.some(i => { if (i.id === skipId || i.r !== -1 || !FURN[i.k]) return false; if (!(c < i.c + fw(i.k, i.dir) && i.c < c + w)) return false; const a = wyOf(i), b = a + dimsOf(i.k, i.dir).h; return y0 < b && a < y1; }); }
   const d = fd(k, dir); if (r < 0 || r + d > b.rows) return false;
   return !room.items.some(i => { if (i.id === skipId || i.r < 0) return false; const g = FURN[i.k]; if (!g || g.wall || layerOf(g) !== layerOf(f) || canOverlap(k, i.k)) return false;
     return c < i.c + fw(i.k, i.dir) && i.c < c + w && r < i.r + fd(i.k, i.dir) && i.r < r + d; });
 }
-function spotAt(k, x, y, dir, room) {
+const WALL_LIM = WALL_H - 4;   // 벽 장식이 내려올 수 있는 끝 (몰딩 위)
+function wallWy0(k) { const f = FURN[k] || {}; return f.wy != null ? f.wy : Math.round((WALL_H - 12 - dimsOf(k).h) / 2); }
+function wyOf(i) { return i.wy != null ? i.wy : wallWy0(i.k); }
+/* 벽에서 누른 높이 → 장식 높이 (기본 높이 근처면 기본 높이 · 겹치면 가장 가까운 빈 높이) */
+function wallSpotY(room, k, c, y, dir, skip) {
+  const h = dimsOf(k, dir).h, d0 = wallWy0(k), lim = Math.max(0, WALL_LIM - h); let want = Math.max(0, Math.min(lim, Math.round((y - OY - h / 2) / 2) * 2));
+  if (Math.abs(want - d0) <= 10) want = d0;
+  for (let o = 0; o <= WALL_H; o += 2) for (const v of o ? [want - o, want + o] : [want]) { if (v < 0 || v > lim) continue; if (!room || fits(room, k, c, -1, skip, dir, v)) return v; }
+  return want;
+}
+function spotAt(k, x, y, dir, room, skip) {
   const f = FURN[k]; if (!f) return null; const W = fw(k, dir), D = fd(k, dir), b = room ? roomBounds(room) : { c0: 0, cols: COLS, rows: ROWS };
   const c = Math.max(b.c0, Math.min(b.c0 + b.cols - W, Math.round((x - OX) / T - W / 2)));
-  if (f.wall) return { c, r: -1 };
+  if (f.wall) { const wy = wallSpotY(room, k, c, y, dir, skip); return wy === wallWy0(k) ? { c, r: -1 } : { c, r: -1, wy }; }
   return { c, r: Math.max(0, Math.min(b.rows - D, Math.round((y - FY) / T - D / 2))) };
 }
 function itemBox(i, room) {
   const f = FURN[i.k]; if (!f) return null; const dm = dimsOf(i.k, i.dir);
   const lift = f.top && room && room.items.some(j => j !== i && j.r >= 0 && FURN[j.k] && layerOf(FURN[j.k]) === 2 && i.c >= j.c && i.c < j.c + fw(j.k, j.dir) && i.r >= j.r && i.r < j.r + fd(j.k, j.dir)) ? 16 : 0;
-  if (i.r === -1) return { x: OX + i.c * T, y: OY + (f.wy != null ? f.wy : Math.round((WALL_H - 12 - dm.h) / 2)), w: dm.w * T, h: dm.h };
+  if (i.r === -1) return { x: OX + i.c * T, y: OY + wyOf(i), w: dm.w * T, h: dm.h };
   const bottom = FY + (i.r + dm.d) * T;
   return { x: OX + i.c * T, y: bottom - dm.h - lift, w: dm.w * T, h: dm.h, foot: { x: OX + i.c * T, y: FY + i.r * T, w: dm.w * T, h: dm.d * T } };
 }
@@ -2110,7 +2121,7 @@ function paintRoomTo(cv, g, room, opts) {
     if (edit && RM.sel === 'id:' + i.id) { frameRect(g, b.x, b.y, b.w, b.h, '#ffe08a'); if (b.foot) frameRect(g, b.foot.x, b.foot.y, b.foot.w, b.foot.h, 'rgba(255,224,138,.6)'); }
   });
   if (edit && RM.hover) {
-    const k = RM.hover.k, s = RM.hover, ok = fits(room, k, s.c, s.r, RM.hover.skip, s.dir), b = itemBox({ k, c: s.c, r: s.r, dir: s.dir });
+    const k = RM.hover.k, s = RM.hover, ok = fits(room, k, s.c, s.r, RM.hover.skip, s.dir, s.wy), b = itemBox({ k, c: s.c, r: s.r, dir: s.dir, wy: s.wy });
     g.fillStyle = ok ? 'rgba(120,220,120,.28)' : 'rgba(230,80,80,.32)';
     if (b.foot) g.fillRect(b.foot.x, b.foot.y, b.foot.w, b.foot.h); else g.fillRect(b.x, b.y, b.w, b.h);
     drawSprite(g, k, b.x, b.y, t, .65, RM.hover.col, s.dir);
@@ -2247,26 +2258,26 @@ function bindRoomCv(cv) {
     if (!RM.edit) return; const p = cvPos(cv, ev), room = myRoom();
     if (RM.drag && RM.drag.id) {
       if (Math.abs(p.x - RM.drag.x0) + Math.abs(p.y - RM.drag.y0) > 10) RM.drag.moved = true;
-      if (RM.drag.moved) { const it = room.items.find(i => i.id === RM.drag.id); const s = spotAt(it.k, p.x, p.y, it.dir, room); RM.hover = { k: it.k, c: s.c, r: s.r, skip: it.id, col: it.col, dir: it.dir }; paintRoom(cv, room, { edit: true }); }
-    } else { const x = selInvOf(room); if (x && ev.pointerType === 'mouse') { const s = spotAt(x.k, p.x, p.y, x.dir, room); RM.hover = { k: x.k, c: s.c, r: s.r, col: x.col, dir: x.dir }; paintRoom(cv, room, { edit: true }); } }
+      if (RM.drag.moved) { const it = room.items.find(i => i.id === RM.drag.id); const s = spotAt(it.k, p.x, p.y, it.dir, room, it.id); RM.hover = { k: it.k, c: s.c, r: s.r, wy: s.wy, skip: it.id, col: it.col, dir: it.dir }; paintRoom(cv, room, { edit: true }); }
+    } else { const x = selInvOf(room); if (x && ev.pointerType === 'mouse') { const s = spotAt(x.k, p.x, p.y, x.dir, room); RM.hover = { k: x.k, c: s.c, r: s.r, wy: s.wy, col: x.col, dir: x.dir }; paintRoom(cv, room, { edit: true }); } }
   };
   cv.onpointerleave = () => { if (RM.edit && !(RM.drag && RM.drag.id) && RM.hover) { RM.hover = null; paintRoom(cv, myRoom(), { edit: true }); } };
   cv.onpointerup = ev => {
     if (!RM.edit) return; const p = cvPos(cv, ev), room = myRoom(), d = RM.drag; RM.drag = null; window.GAME_LOCK = false;
-    if (d && d.id && d.moved) { const it = room.items.find(i => i.id === d.id); const s = spotAt(it.k, p.x, p.y, it.dir, room); RM.hover = null; RM.sel = 'id:' + it.id; moveItem(it, s); return; }
+    if (d && d.id && d.moved) { const it = room.items.find(i => i.id === d.id); const s = spotAt(it.k, p.x, p.y, it.dir, room, it.id); RM.hover = null; RM.sel = 'id:' + it.id; moveItem(it, s); return; }
     const inv = selInvOf(room); if (inv) { placeInv(inv, spotAt(inv.k, p.x, p.y, inv.dir, room)); return; }
     const hit = itemAt(room, p.x, p.y);
     if (hit) { RM.sel = RM.sel === 'id:' + hit.id ? null : 'id:' + hit.id; sfx('tap'); render(); return; }
-    if (RM.sel && RM.sel.startsWith('id:')) { const it = room.items.find(i => 'id:' + i.id === RM.sel); if (it) moveItem(it, spotAt(it.k, p.x, p.y, it.dir, room)); return; }
+    if (RM.sel && RM.sel.startsWith('id:')) { const it = room.items.find(i => 'id:' + i.id === RM.sel); if (it) moveItem(it, spotAt(it.k, p.x, p.y, it.dir, room, it.id)); return; }
     render();
   };
   cv.onpointercancel = () => { RM.drag = null; RM.hover = null; window.GAME_LOCK = false; render(); };
 }
-function moveItem(it, s) { const room = myRoom(); if (!fits(room, it.k, s.c, s.r, it.id, it.dir)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); render(); return; } it.c = s.c; it.r = s.r; sfx('tap'); saveP(); render(); }
+function moveItem(it, s) { const room = myRoom(); if (!fits(room, it.k, s.c, s.r, it.id, it.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); render(); return; } it.c = s.c; it.r = s.r; if (s.wy != null) it.wy = s.wy; else delete it.wy; sfx('tap'); saveP(); render(); }
 function placeInv(x, s) {
   const room = myRoom(), f = FURN[x.k]; if (!s) return;
-  if (!fits(room, x.k, s.c, s.r, null, x.dir)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); return; }
-  room.invc = room.invc.filter(y => y !== x); const it = { id: rmId(), k: x.k, c: s.c, r: s.r }; if (x.col) it.col = x.col; if (x.rc) it.rc = x.rc; if (x.dir) it.dir = x.dir; if (x.img) it.img = x.img; if (x.imgMs) it.imgMs = x.imgMs; room.items.push(it);
+  if (!fits(room, x.k, s.c, s.r, null, x.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); return; }
+  room.invc = room.invc.filter(y => y !== x); const it = { id: rmId(), k: x.k, c: s.c, r: s.r }; if (s.wy != null) it.wy = s.wy; if (x.col) it.col = x.col; if (x.rc) it.rc = x.rc; if (x.dir) it.dir = x.dir; if (x.img) it.img = x.img; if (x.imgMs) it.imgMs = x.imgMs; room.items.push(it);
   const next = room.invc.find(y => y.k === x.k); RM.sel = next ? 'inv:' + next.id : null; RM.hover = null; sfx('pop'); saveP(); render();
   if (f.eff && f.max && roomCnt(x.k) > f.max) toast(`효과는 ${f.max}개까지만 적용됐어요`);
 }
@@ -2303,7 +2314,7 @@ function rotateItem(id, inInv) {
   const cur = it.dir || 0, order = f.dirs, start = order.indexOf(cur);
   for (let n = 1; n <= order.length; n++) { const nd = order[(start + n) % order.length];
     if (inInv) { it.dir = nd; sfx('tap'); saveP(); render(); return; }
-    if (fits(room, it.k, it.c, it.r, it.id, nd)) { it.dir = nd; sfx('tap'); saveP(); render(); return; }
+    if (fits(room, it.k, it.c, it.r, it.id, nd, it.wy)) { it.dir = nd; sfx('tap'); saveP(); render(); return; }
     const s = nearFree(room, it.k, it.c, it.r, nd, it.id); if (s && Math.abs(s.c - it.c) + Math.abs(s.r - it.r) <= 3) { it.dir = nd; it.c = s.c; it.r = s.r; sfx('tap'); saveP(); render(); return; } }
   sfx('bad'); toast('돌릴 자리가 없어요');
 }
@@ -2319,23 +2330,26 @@ function colorModal(o) { CM = o; cmDraw(); }
 function cmDraw() {
   const o = CM; if (!o) return;
   const rows = o.parts.map(([s, label]) => `<div style="margin:8px 0"><b>${label}</b> <span class="muted" style="font-size:.8rem">${o.cols[s]}</span>
-     <div class="swrow">${SWATCH.map(h => `<button class="sw ${o.cols[s] === h ? 'on' : ''}" style="background:${h}" onclick="CM.cols['${s}']='${h}';cmDraw()"></button>`).join('')}<label class="sw swc" title="직접 고르기"><input type="color" value="${o.cols[s]}" oninput="CM.cols['${s}']=this.value;cmPrev()" onchange="cmDraw()">＋</label></div></div>`).join('');
+     <div class="swrow">${SWATCH.map(h => `<button class="sw ${o.cols[s] === h ? 'on' : ''}" style="background:${h}" onclick="CM.cols['${s}']='${h}';(CM.tch=CM.tch||{})['${s}']=1;cmDraw()"></button>`).join('')}<label class="sw swc" title="직접 고르기"><input type="color" value="${o.cols[s]}" oninput="CM.cols['${s}']=this.value;(CM.tch=CM.tch||{})['${s}']=1;cmPrev()" onchange="cmDraw()">＋</label></div></div>`).join('');
   modal(`<div class="cmodal"><h2 style="color:var(--gold2);margin-top:0">🎨 ${esc(o.title)}</h2>
    <div style="text-align:center;background:#1a1210;padding:8px;margin-bottom:6px"><canvas id="cmPrev" width="${o.pw * 2}" height="${o.ph * 2}" style="height:${Math.min(150, o.ph * 1.6)}px;image-rendering:pixelated"></canvas></div>
    ${rows}<p class="muted" style="margin:6px 0">${o.note || ''}</p>
    <div class="row"><button onclick="CM=null;closeModal();${o.back || ''}">취소</button><button onclick="cmReset()">기본 색</button><button class="primary" onclick="cmOk()">${esc(o.okText || '확인')}</button></div></div>`);
   cmPrev();
 }
-function cmPrev() { const c = document.getElementById('cmPrev'); if (!c || !CM) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g._S = null; g.clearRect(0, 0, c.width, c.height); g.setTransform(2, 0, 0, 2, 0, 0); CM.preview(g, CM.cols); }
-function cmReset() { CM.cols = Object.assign({}, CM.defs); cmDraw(); }
-function cmOk() { const o = CM; CM = null; o.onOk(Object.assign({}, o.cols)); }
+function cmPrev() { const c = document.getElementById('cmPrev'); if (!c || !CM) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g._S = null; g.clearRect(0, 0, c.width, c.height); g.setTransform(2, 0, 0, 2, 0, 0); CM.preview(g, CM.fix ? CM.fix(Object.assign({}, CM.cols)) : CM.cols); }
+function cmReset() { CM.cols = Object.assign({}, CM.defs); CM.tch = {}; cmDraw(); }
+function cmOk() { const o = CM, c = Object.assign({}, o.cols), f = o.fix ? o.fix(c) : c; CM = null; o.onOk(f); }
 function furnColorModal(k, cols, title, okText, note, onOk, back) {
   const f = FURN[k], seen = {}, parts = Object.entries(f.parts || {}).map(([s, [n]]) => { let l = PN[n] || n; seen[l] = (seen[l] || 0) + 1; return [s, seen[l] > 1 ? l + ' ' + seen[l] : l]; }), defs = defCol(k);
   // 예전 기본색으로 저장된 부위는 지금 보이는 기본색으로 보여 줌 · 예전 기본색을 일부러 고르면 한 칸 비켜서 바뀌게
   const d0 = (typeof FURN_DEF0 !== 'undefined' && FURN_DEF0[k]) || {}, same = (a, b) => a && b && a.toLowerCase() === b.toLowerCase(), shown = Object.assign({}, defs, cols || {});
   Object.keys(d0).forEach(s => { if (same(shown[s], d0[s]) && !same(d0[s], defs[s])) shown[s] = defs[s]; });
-  const ok0 = onOk; onOk = c => { Object.keys(d0).forEach(s => { if (same(c[s], d0[s]) && !same(d0[s], defs[s])) { const v = parseInt(c[s].slice(1), 16); c[s] = '#' + ((v & 0xffff00) | ((v & 255) ^ 1)).toString(16).padStart(6, '0'); } }); ok0(c); };
-  colorModal({ title, okText, note, back, parts, defs, cols: shown, pw: dimsOf(k).w * 32 + 8, ph: Math.min(160, dimsOf(k).h + 16),
+  // 그림 가구는 기본색이 그림 색과 다를 수 있음 → 기본색(지금·예전)을 일부러 고르면 한 칸 비켜서 그 색으로 바뀌게
+  const AR = (typeof ART_REF !== 'undefined' && typeof FOV !== 'undefined' && FOV[k] && FOV[k].pics && ART_REF[k]) || {}, far = (a, b) => { if (!a || !b) return false; const x = hexLab(a), y = hexLab(b); return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]) > 8; };
+  const bump = h => { const v = parseInt(h.slice(1), 16); return '#' + ((v & 0xffff00) | ((v & 255) ^ 1)).toString(16).padStart(6, '0'); };
+  const fix = c => { Object.keys(c).forEach(s => { if (!c[s]) return; if (same(c[s], d0[s]) && !same(d0[s], defs[s])) c[s] = bump(c[s]); else if (CM && CM.tch && CM.tch[s] && AR[s] && (same(c[s], defs[s]) || same(c[s], d0[s])) && far(c[s], AR[s])) c[s] = bump(c[s]); }); return c; };
+  colorModal({ title, okText, note, back, parts, defs, cols: shown, fix, pw: dimsOf(k).w * 32 + 8, ph: Math.min(160, dimsOf(k).h + 16),
     preview: (g, col) => drawSprite(g, k, 4, Math.max(10, Math.min(160, dimsOf(k).h + 16) - dimsOf(k).h - 4), RM.t, null, col), onOk });
 }
 function useRecolor(rc) { const room = myRoom(); if ((rc || 0) < 1 || RAS) return true; if (room.dye > 0) { room.dye--; return true; } toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return false; }
