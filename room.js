@@ -4,6 +4,7 @@
            inv:{가구:개수}(예전 방식), invc:[{k,col,rc}], dye, items:[{id,k,c,r,col:{a,b,c},rc}]}
            r = -1 이면 벽 장식(벽 칸 c), 0 이상이면 바닥 칸 (c,r) = 가구가 차지하는 칸의 왼쪽 위
    ============================================================ */
+let RAS = null, RAS_P = null;   // KP가 관리 중인 PL 방 (uid) · KP 자신의 진행도 보관
 const T = 32, COLS = 12, ROWS = 9, OX = 12, OY = 12, WALL_H = 120;
 const FY = OY + WALL_H, RW = OX * 2 + COLS * T, RH = FY + ROWS * T + OY;   // 408 × 444
 /* 방 크기: 처음엔 작게, 가구점 '증축 공사'로 넓힘 (가장 큰 방 = 12×9) — 방은 가운데에 놓이고 화면은 방에 맞춰 확대 */
@@ -1896,8 +1897,8 @@ function refundRemoved(r) { let back = 0, n = 0; const keep = i => { if (REMOVED
   P.coins = (P.coins || 0) + back; setTimeout(() => toast(`분위기에 맞지 않아 빠진 가구 ${n}개의 값 ${back} 은화를 돌려줬어요`), 400); return true; }
 function myRoom() {
   if (!P.room) P.room = defaultRoom(); const r = P.room; r.inv = r.inv || {}; r.items = r.items || []; r.ow = r.ow || ['plain', 'plank'];
-  if (refundRemoved(r)) { ROOM_SAVE_T = 0; setTimeout(() => saveP(), 0); }
-  if (sinGift(r, typeof mySin === 'function' ? mySin() : '')) setTimeout(() => saveP(), 0);
+  if (!RAS && refundRemoved(r)) { ROOM_SAVE_T = 0; setTimeout(() => saveP(), 0); }
+  if (sinGift(r, RAS ? sinOf(((typeof USERS !== 'undefined' && USERS.find(u => u.id === RAS)) || {}).ho || '') : (typeof mySin === 'function' ? mySin() : ''))) setTimeout(() => saveP(), 0);
   if (sinGift(r, 'safe')) setTimeout(() => saveP(), 0);
   if (sinGift(r, 'cork')) setTimeout(() => saveP(), 0);
   if (migrateRoom(r) && Date.now() - ROOM_SAVE_T > 3000) { ROOM_SAVE_T = Date.now(); setTimeout(() => saveP(), 0); }
@@ -1909,7 +1910,7 @@ function sinGift(r, s) {
   if (r.items.some(i => i.k === s) || (r.inv && r.inv[s]) || (r.invc || []).some(x => x.k === s)) return true;   // 이미 가지고 있으면 표시만
   const p = nearFree(r, s, 5, 1); if (p) r.items.push({ id: rmId(), k: s, c: p.c, r: p.r }); else r.inv[s] = (r.inv[s] || 0) + 1; return true;
 }
-function hoRoom(uid) { if (ME && uid === ME.uid) return myRoom(); const p = PROGS.find(x => x.id === uid); const r = p && p.room ? JSON.parse(JSON.stringify(p.room)) : defaultRoom(); r.inv = r.inv || {}; r.items = r.items || []; migrateRoom(r); { const u = typeof USERS !== 'undefined' && USERS.find(x => x.id === uid); if (u && u.ho) sinGift(r, sinOf(u.ho)); if (u) { sinGift(r, 'safe'); sinGift(r, 'cork'); } } return r; }
+function hoRoom(uid) { if (ME && uid === RUID()) return myRoom(); const p = PROGS.find(x => x.id === uid); const r = p && p.room ? JSON.parse(JSON.stringify(p.room)) : defaultRoom(); r.inv = r.inv || {}; r.items = r.items || []; migrateRoom(r); { const u = typeof USERS !== 'undefined' && USERS.find(x => x.id === uid); if (u && u.ho) sinGift(r, sinOf(u.ho)); if (u) { sinGift(r, 'safe'); sinGift(r, 'cork'); } } return r; }
 function roomCnt(k) { if (!P || !P.room) return 0; const items = (P.room.items || []); if (k === 'plant') return items.filter(i => FURN[i.k] && FURN[i.k].plant).length; if (k === 'shelf') return items.filter(i => i.k === 'shelf' || i.k === 'tallshelf').length; return items.filter(i => i.k === k).length; }
 const wallCol = r => (r.cols.wall || {})[r.wall] || (WALLS[r.wall] || WALLS.plain).col, floorCol = r => (r.cols.floor || {})[r.floor] || (FLOORS[r.floor] || FLOORS.plank).col;
 
@@ -2079,7 +2080,7 @@ function furnAnimates(k, dir) {   // t(시간)에 따라 그림이 바뀌는 가
     return ANIMK[key] = anim; } catch (e) { return ANIMK[key] = true; } }
 function roomSig(cv, room, opts) {
   const edit = opts && opts.edit; if (edit) return 'edit' + Date.now();   // 꾸미기 중에는 매번
-  const own = AV_PAINT_OWNER || (cv.id === 'roomCv' ? (tab === 'room' ? ME && ME.uid : RV) : null), now = Date.now();
+  const own = AV_PAINT_OWNER || (cv.id === 'roomCv' ? (tab === 'room' ? RUID() : RV) : null), now = Date.now();
   let s = JSON.stringify([room.wall, room.floor, room.cols, room.items]) + '|' + cv.width + '|' + IMGV + '|' + ((typeof curTod === 'function' && curTod()) || '') + '|' + JSON.stringify((own && CURT[own]) || {});
   for (const i of room.items) { if (i.imgMs) s += '|g' + Math.floor(now / i.imgMs); else if (FURN[i.k] && furnAnimates(i.k, i.dir)) s += '|t' + RM.t; }
   if (typeof roomHasFrames === 'function' && roomHasFrames(room)) s += '|f' + Math.floor(now / 60);
@@ -2097,7 +2098,7 @@ function paintRoomTo(cv, g, room, opts) {
   if (edit) { g.fillStyle = 'rgba(255,255,255,.09)'; const X0 = OX + RB.c0 * T; for (let c = 0; c <= RB.cols; c++) g.fillRect(X0 + c * T, FY, 1, RB.rows * T); for (let r = 0; r <= RB.rows; r++) g.fillRect(X0, FY + r * T, RB.cols * T, 1);
     for (let c = 0; c <= RB.cols; c++) g.fillRect(X0 + c * T, OY + 4, 1, WALL_H - 16); }
   const dragId = RM.drag && RM.drag.moved ? RM.drag.id : null;
-  const OWN = AV_PAINT_OWNER || (cv.id === 'roomCv' ? (tab === 'room' ? ME.uid : RV) : null), CUO = !edit && !cv.classList.contains('rthumb') ? OWN : null;
+  const OWN = AV_PAINT_OWNER || (cv.id === 'roomCv' ? (tab === 'room' ? RUID() : RV) : null), CUO = !edit && !cv.classList.contains('rthumb') ? OWN : null;
   const AVL = (typeof avRoomList === 'function' && !edit && !cv.classList.contains('rthumb')) ? avRoomList(room, OWN) : [];
   drawOrder(room).forEach(i => {
     const b = itemBox(i, room); if (!b) return; const f = FURN[i.k];
@@ -2140,29 +2141,29 @@ function effectsHtml(room) {
 }
 const fprev = (k, col, fit, dir) => { const dm = dimsOf(k, dir), W = dm.w * 32 + 4, H = Math.min(160, dm.h + 14), s = fit ? Math.min(fit / W, fit / H, 2) : 0;
   return `<canvas class="fprev" data-k="${k}" ${dir ? `data-dir="${dir}"` : ''} ${col ? `data-col='${esc(JSON.stringify(col))}'` : ''} width="${W * 2}" height="${H * 2}" ${s ? `style="width:${Math.round(W * s)}px;height:${Math.round(H * s)}px"` : ''}></canvas>`; };
-function recolorLabel(rc, dye) { return rc < 1 ? '🎨 색 바꾸기 (무료 1회)' : `🎨 색 바꾸기 (염료 1 · 보유 ${dye})`; }
+function recolorLabel(rc, dye) { return RAS ? '🎨 색 바꾸기 (무료)' : rc < 1 ? '🎨 색 바꾸기 (무료 1회)' : `🎨 색 바꾸기 (염료 1 · 보유 ${dye})`; }
 VIEWS.room = () => {
-  const room = myRoom(), likes = likesOf(ME.uid).length;
+  const room = myRoom(), likes = likesOf(RUID()).length;
   const selItem = RM.sel && RM.sel.startsWith('id:') ? room.items.find(i => 'id:' + i.id === RM.sel) : null;
   const selInv = RM.sel && RM.sel.startsWith('inv:') ? room.invc.find(x => 'inv:' + x.id === RM.sel) : null;
   const group = {}; room.invc.forEach(x => { if (FURN[x.k]) (group[x.k] = group[x.k] || []).push(x); });
-  return `<div class="panel roompanel">
+  return `${RAS ? `<div class="panel" style="border-color:var(--gold);padding:8px 12px"><b>🛠 KP 방 관리 중</b> <span class="muted">· ${esc(uname(USERS.find(u => u.id === RAS) || {}))}님의 방이에요. 가구 · 벽지 · 증축 · 염료가 모두 무료예요. 다 고치면 「관리 끝」을 눌러 주세요.</span></div>` : ''}<div class="panel roompanel">
    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
-     <h2 style="margin:0">🏠 ${esc(roomTitle(ME.uid))}</h2>
-     <span class="muted">❤ ${likes} · 📖 ${GUESTBOOK.filter(g => g.owner === ME.uid).length} · 🎨 염료 ${room.dye}</span>${typeof fortBadge === 'function' ? fortBadge(P, true) : ''}</div>
+     <h2 style="margin:0">${RAS ? '🛠' : '🏠'} ${esc(roomTitle(RUID()))}</h2>
+     <span class="muted">❤ ${likes} · 📖 ${GUESTBOOK.filter(g => g.owner === RUID()).length}${RAS ? '' : ` · 🎨 염료 ${room.dye}`}</span>${typeof fortBadge === 'function' && !RAS ? fortBadge(P, true) : ''}</div>
    ${roomCvHtml(room, 'roomcv' + (RM.edit ? ' editing' : ''))}
    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
      <button class="${RM.edit ? 'primary' : ''}" onclick="roomEdit(${!RM.edit})">${RM.edit ? '✔ 꾸미기 끝' : '✏ 꾸미기'}</button>${RM.edit && (room.ext | 0) > 0 ? `<span class="muted" style="align-self:center;font-size:.85rem">📐 방 크기</span>${ROOM_SIZES.slice(0, (room.ext | 0) + 1).map(([c, r], lv) => `<button class="sm ${roomLv(room) === lv ? 'on' : ''}" onclick="roomSizeSet(${lv})">${c}×${r}</button>`).join('')}` : ''}
      <button onclick="openFurnShop()">🛒 가구점</button>
-     <button onclick="SHOPTAB='mine';openFurnShop()">✏ 가구 그리기</button>
+     ${RAS ? `<button class="primary" onclick="roomAsEnd()">✔ 관리 끝</button></div>` : `<button onclick="SHOPTAB='mine';openFurnShop()">✏ 가구 그리기</button>
      <button onclick="SHOPTAB='auc';openFurnShop()">🔨 경매장</button>
      <button onclick="RV=null;go('visit')">👀 놀러 가기</button>
      <button onclick="diaryOpen(ME.uid)">📔 일기장</button>
-     <button onclick="go('map')">🚪 저택으로 나가기</button></div>
+     <button onclick="go('map')">🚪 저택으로 나가기</button></div>`}
    ${RM.edit ? `<div class="roomedit">
      ${selItem ? `<p style="margin:6px 0"><b>${FURN[selItem.k].name}</b> 선택됨 — 옮길 칸을 누르거나 끌어서 옮겨요.</p>
-        <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button><button class="sm" onclick="roomStore()">📦 보관함으로</button><button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
-      : selInv ? `<p style="margin:6px 0"><b>${FURN[selInv.k].name}</b> — 놓을 칸을 눌러요. ${FURN[selInv.k].wall ? '(벽 장식은 위쪽 벽에)' : ''}</p><div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selInv.k].dirs ? `<button class="sm" onclick="rotateItem('${selInv.id}',true)">↻ 돌리기 (${DIRN[selInv.dir || 0]})</button>` : ''}${Object.keys(FURN[selInv.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selInv.id}',true)">${recolorLabel(selInv.rc || 0, room.dye)}</button>` : ''}<button class="sm" onclick="RM.sel=null;RM.hover=null;render()">취소</button></div>`
+        <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button><button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
+      : selInv ? `<p style="margin:6px 0"><b>${FURN[selInv.k].name}</b> — 놓을 칸을 눌러요. ${FURN[selInv.k].wall ? '(벽 장식은 위쪽 벽에)' : ''}</p><div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selInv.k].dirs ? `<button class="sm" onclick="rotateItem('${selInv.id}',true)">↻ 돌리기 (${DIRN[selInv.dir || 0]})</button>` : ''}${Object.keys(FURN[selInv.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selInv.id}',true)">${recolorLabel(selInv.rc || 0, room.dye)}</button>` : ''}${RAS ? `<button class="sm danger" onclick="roomAsDel('${selInv.id}',true)">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;RM.hover=null;render()">취소</button></div>`
       : '<p class="muted" style="margin:6px 0">가구를 눌러 고르고, 원하는 칸을 누르거나 끌어서 옮겨요.</p>'}
      <h4 style="margin:10px 0 4px">📦 보관함 <span class="muted">${room.invc.length}</span></h4>
      ${room.invc.length ? `<div class="toggles">${Object.entries(group).map(([k, list]) => list.map(x => `<span class="chip ${selInv === x ? 'on' : ''}" onclick="RM.sel='inv:${x.id}';RM.hover=null;render()">${fprev(k, x.col, 0, x.dir)} ${FURN[k].name}</span>`).join('')).join('')}</div>` : '<p class="muted">비어 있어요. 가구점에서 사 오기.</p>'}
@@ -2170,12 +2171,12 @@ VIEWS.room = () => {
      <h4 style="margin:10px 0 4px">🪵 바닥 <button class="sm" onclick="recolorArea('floor')">${recolorLabel((room.arc.floor || {})[room.floor] || 0, room.dye).replace('색 바꾸기', '바닥 색')}</button></h4><div class="toggles">${room.ow.filter(k => FLOORS[k]).map(k => `<span class="chip ${room.floor === k ? 'on' : ''}" onclick="roomSet('floor','${k}')">${FLOORS[k].name}</span>`).join('')}</div>
      <h4 style="margin:10px 0 4px">🖼 방 테두리 <button class="sm" onclick="recolorArea('frame')">${recolorLabel(room.arc.frame || 0, room.dye).replace('색 바꾸기', '테두리 색')}</button></h4>
    </div>` : effectsHtml(room)}
-  </div>${RM.edit ? '' : gbHtml(ME.uid)}`;
+  </div>${RM.edit || RAS ? '' : gbHtml(ME.uid)}`;
 };
 VIEWS.visit = () => {
   if (RV) {
     const room = hoRoom(RV), likes = likesOf(RV), liked = likes.some(l => l.uid === ME.uid);
-    return `<div style="margin:-4px 0 10px"><button class="sm" onclick="RV=null;render()">← 방 목록</button> <button class="sm" onclick="go('room')">🏠 내 방으로</button> <button class="sm" onclick="RV=null;go('map')">🗺 지도로</button></div>
+    return `<div style="margin:-4px 0 10px"><button class="sm" onclick="RV=null;render()">← 방 목록</button> <button class="sm" onclick="go('room')">🏠 내 방으로</button> <button class="sm" onclick="RV=null;go('map')">🗺 지도로</button>${IS_ADMIN && RV !== ME.uid ? ` <button class="sm primary" onclick="roomAsStart('${RV}')">🛠 방 관리</button>` : ''}</div>
      <div class="panel roompanel"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
       <h2 style="margin:0">🚪 ${esc(roomTitle(RV))}</h2>
       ${RV === ME.uid ? `<span class="muted">❤ ${likes.length}</span>` : `<div class="row" style="gap:4px;flex:0 0 auto"><button class="${liked ? 'primary' : ''}" onclick="roomLike('${RV}')">${liked ? '❤' : '🤍'} ${likes.length}</button><button onclick="diaryOpen('${RV}')">📔 일기장</button><button onclick="giftOpen('${RV}')">🎁 선물</button></div>`}</div>
@@ -2215,7 +2216,7 @@ let RM_HALF = 0;
 setInterval(() => {      // 140ms마다: 평소엔 두 번에 한 번 그리고, 움직이는 그림이 있으면 매번 그림
   RM_HALF ^= 1; if (!RM_HALF) RM.t++;
   if (!ME || !P || (tab !== 'room' && tab !== 'visit') || document.hidden) return;
-  const cv = document.getElementById('roomCv'), room = cv && hoRoom(tab === 'room' ? ME.uid : RV);
+  const cv = document.getElementById('roomCv'), room = cv && hoRoom(tab === 'room' ? RUID() : RV);
   if (cv) paintRoomLazy(cv, room, { edit: tab === 'room' && RM.edit });
   if (!RM_HALF && RM.t % 4 === 0) document.querySelectorAll('canvas.rthumb').forEach(c => paintRoomLazy(c, hoRoom(c.dataset.uid)));
 }, 140);
@@ -2236,7 +2237,7 @@ const selInvOf = room => RM.sel && RM.sel.startsWith('inv:') ? room.invc.find(x 
 function bindRoomCv(cv) {
   cv.onpointerdown = ev => {
     const p = cvPos(cv, ev), room = myRoom();
-    if (!RM.edit) { const i = itemAt(room, p.x, p.y); if (typeof dropTap === 'function' && dropTap(ME.uid, p, i)) return; if (i && curtTap(ME.uid, i, room, p)) return; if (i && typeof avHangTap === 'function' && avHangTap(ME.uid, i)) return; if (i && typeof avSeatTap === 'function' && avSeatTap(ME.uid, i, room, p)) return; if (i) roomPoke(i); else if (typeof avTap === 'function') avTap(ME.uid, p); return; }
+    if (!RM.edit) { const i = itemAt(room, p.x, p.y); if (RAS) return; if (typeof dropTap === 'function' && dropTap(ME.uid, p, i)) return; if (i && curtTap(ME.uid, i, room, p)) return; if (i && typeof avHangTap === 'function' && avHangTap(ME.uid, i)) return; if (i && typeof avSeatTap === 'function' && avSeatTap(ME.uid, i, room, p)) return; if (i) roomPoke(i); else if (typeof avTap === 'function') avTap(ME.uid, p); return; }
     const hit = itemAt(room, p.x, p.y);
     if (hit && !selInvOf(room)) { RM.drag = { id: hit.id, x0: p.x, y0: p.y, moved: false }; window.GAME_LOCK = true; try { cv.setPointerCapture(ev.pointerId); } catch (e) {} }
     else RM.drag = { id: null, x0: p.x, y0: p.y, moved: false };
@@ -2337,10 +2338,10 @@ function furnColorModal(k, cols, title, okText, note, onOk, back) {
   colorModal({ title, okText, note, back, parts, defs, cols: shown, pw: dimsOf(k).w * 32 + 8, ph: Math.min(160, dimsOf(k).h + 16),
     preview: (g, col) => drawSprite(g, k, 4, Math.max(10, Math.min(160, dimsOf(k).h + 16) - dimsOf(k).h - 4), RM.t, null, col), onOk });
 }
-function useRecolor(rc) { const room = myRoom(); if ((rc || 0) < 1) return true; if (room.dye > 0) { room.dye--; return true; } toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return false; }
+function useRecolor(rc) { const room = myRoom(); if ((rc || 0) < 1 || RAS) return true; if (room.dye > 0) { room.dye--; return true; } toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return false; }
 function recolorItem(id, inInv) {
   const room = myRoom(), it = inInv ? room.invc.find(x => x.id === id) : room.items.find(i => i.id === id); if (!it) return; const rc = it.rc || 0;
-  if (rc >= 1 && room.dye < 1) { toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return; }
+  if (rc >= 1 && room.dye < 1 && !RAS) { toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return; }
   furnColorModal(it.k, it.col, `${FURN[it.k].name} 색 바꾸기`, rc < 1 ? '무료로 바꾸기' : '염료 1개로 바꾸기', rc < 1 ? '살 때 고른 뒤 한 번은 무료로 바꿀 수 있어요. 그다음부터는 염료가 듦.' : `염료 보유 ${room.dye}개`,
     cols => { if (!useRecolor(rc)) return; it.col = cols; it.rc = rc + 1; saveP(); sfx('spark'); closeModal(); render(); });
 }
@@ -2353,7 +2354,7 @@ function recolorArea(slot) {
   const cur = slot === 'wall' ? wallCol(room) : slot === 'floor' ? floorCol(room) : (room.cols.frame || ROOM_FRAME);
   const def = slot === 'wall' ? WALLS[style].col : slot === 'floor' ? FLOORS[style].col : ROOM_FRAME;
   const rc = slot === 'frame' ? (room.arc.frame || 0) : ((room.arc[slot] || {})[style] || 0);
-  if (rc >= 1 && room.dye < 1) { toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return; }
+  if (rc >= 1 && room.dye < 1 && !RAS) { toast('염료가 없어요. 가구점 「염료」에서 살 수 있어요'); sfx('bad'); return; }
   colorModal({ title: { wall: '벽 색', floor: '바닥 색', frame: '방 테두리 색' }[slot], okText: rc < 1 ? '무료로 바꾸기' : '염료 1개로 바꾸기', note: rc < 1 ? '처음 한 번은 무료.' : `염료 보유 ${room.dye}개`,
     parts: [['a', '색']], defs: { a: def }, cols: { a: cur }, pw: 120, ph: 96, preview: areaPreview(slot, style),
     onOk: cols => { if (!useRecolor(rc)) return; if (slot === 'frame') { room.cols.frame = cols.a; room.arc.frame = rc + 1; } else { room.cols[slot][style] = cols.a; room.arc[slot][style] = rc + 1; } saveP(); sfx('spark'); closeModal(); render(); } });
@@ -2361,7 +2362,7 @@ function recolorArea(slot) {
 
 /* ---------- 가구점 ---------- */
 let SHOPTAB = 'bed';
-const price = c => Math.round(c * (typeof shopMul === 'function' ? shopMul() : 1));
+const price = c => RAS ? 0 : Math.round(c * (typeof shopMul === 'function' ? shopMul() : 1));
 function openFurnShop() {
   const room = myRoom();
   const tabs = [...FCATS, ['wp', '벽지'], ['fl', '바닥'], ['dye', '염료'], ['ext', '🔨 증축']];
@@ -2425,4 +2426,30 @@ function roomOnAuth(u) {
   if (typeof theftWatch === 'function') theftWatch();
   roomUnsubs.push(B.onCol('curt', l => { CURT = {}; l.forEach(d => { CURT[d.id] = d.c || {}; }); }));
   roomUnsubs.push(B.onCol('guestbook', l => { GUESTBOOK = l; if (tab === 'room' || tab === 'visit') softRender(); }));
+}
+
+/* ---------- KP: PL 방 관리 (KP가 그 방 주인처럼 꾸미기 · 모두 무료) ---------- */
+function RUID() { return RAS || (ME && ME.uid); }
+async function roomAsStart(uid) {
+  if (!IS_ADMIN || RAS || !uid) return; let cur;
+  try { cur = await B.get('progress/' + uid); } catch (e) { return toast('방을 불러오지 못했어요'); }
+  RAS_P = P; RAS = uid; P = Object.assign(freshP(), cur || {}); if (!P.room) P.room = defaultRoom();
+  RM.edit = true; RM.sel = null; RM.hover = null; ROOM_CV = null; go('room'); toast('방 관리를 시작했어요');
+}
+function roomAsEnd(next) {
+  if (!RAS) return; const u = USERS.find(x => x.id === RAS) || {};
+  modal(`<h2 style="color:var(--gold2);margin-top:0">🛠 방 관리 끝</h2><p>${esc(uname(u))}님에게 방이 바뀌었다고 알릴까요?</p><p class="muted" style="font-size:.85rem">알리면 그 PL이 다음에 앱을 볼 때 알림이 떠요.</p>
+   <div class="row" style="gap:6px;flex-wrap:wrap"><button class="primary" onclick="roomAsFinish(true,'${next || ''}')">알리고 끝내기</button><button onclick="roomAsFinish(false,'${next || ''}')">조용히 끝내기</button><button onclick="closeModal()">계속 고치기</button></div>`);
+}
+async function roomAsFinish(notify, next) {
+  const uid = RAS; closeModal(); if (!uid) return;
+  try { await B.update('progress/' + uid, notify ? { room: clean(P.room), kpEd: Date.now() } : { room: clean(P.room) }); } catch (e) { return toast('저장하지 못했어요: ' + (e.code || e.message)); }
+  P = RAS_P; RAS = null; RAS_P = null; RM.edit = false; RM.sel = null; RM.hover = null; ROOM_CV = null;
+  toast(notify ? '저장하고 알렸어요' : '저장했어요');
+  if (next) go(next); else { RV = uid; go('visit'); }
+}
+function roomAsDel(id, inv) {
+  if (!RAS) return; const r = myRoom(); if (!confirm('이 가구를 방에서 아예 없앨까요?')) return;
+  if (inv) r.invc = r.invc.filter(x => x.id !== id); else r.items = r.items.filter(i => i.id !== id);
+  RM.sel = null; RM.hover = null; sfx('tap'); saveP(); render();
 }
