@@ -2330,14 +2330,37 @@ function colorModal(o) { CM = o; cmDraw(); }
 function cmDraw() {
   const o = CM; if (!o) return;
   const rows = o.parts.map(([s, label]) => `<div style="margin:8px 0"><b>${label}</b> <span class="muted" style="font-size:.8rem">${o.cols[s]}</span>
-     <div class="swrow">${SWATCH.map(h => `<button class="sw ${o.cols[s] === h ? 'on' : ''}" style="background:${h}" onclick="CM.cols['${s}']='${h}';(CM.tch=CM.tch||{})['${s}']=1;cmDraw()"></button>`).join('')}<label class="sw swc" title="직접 고르기"><input type="color" value="${o.cols[s]}" oninput="CM.cols['${s}']=this.value;(CM.tch=CM.tch||{})['${s}']=1;cmPrev()" onchange="cmDraw()">＋</label></div></div>`).join('');
+     <div class="swrow">${fpalList().map(h => `<button class="sw ${o.cols[s] === h ? 'on' : ''}" style="background:${h}" onclick="CM.cols['${s}']='${h}';(CM.tch=CM.tch||{})['${s}']=1;cmDraw()"></button>`).join('')}<label class="sw swc" title="직접 고르기"><input type="color" value="${o.cols[s]}" oninput="CM.cols['${s}']=this.value;(CM.tch=CM.tch||{})['${s}']=1;cmPrev()" onchange="cmDraw()">＋</label><button class="sm" title="이 색을 내 팔레트에 저장" style="padding:2px 6px;font-size:.75rem;align-self:center" onclick="cmPalAdd('${s}')">저장</button></div></div>`).join('');
   modal(`<div class="cmodal"><h2 style="color:var(--gold2);margin-top:0">🎨 ${esc(o.title)}</h2>
    <div style="text-align:center;background:#1a1210;padding:8px;margin-bottom:6px"><canvas id="cmPrev" width="${o.pw * 2}" height="${o.ph * 2}" style="height:${Math.min(150, o.ph * 1.6)}px;image-rendering:pixelated"></canvas></div>
-   ${rows}<p class="muted" style="margin:6px 0">${o.note || ''}</p>
+   ${o.pe ? cmPalEditHtml() : rows}<p class="muted" style="margin:6px 0">${o.pe ? '' : o.note || ''}</p>
+   <div style="text-align:right;margin:-2px 0 6px"><button class="sm ${o.pe ? 'primary' : ''}" onclick="CM.pe=!CM.pe;cmDraw()">${o.pe ? '✔ 편집 끝' : '🎨 팔레트 편집'}</button></div>
    <div class="row"><button onclick="CM=null;closeModal();${o.back || ''}">취소</button><button onclick="cmReset()">기본 색</button><button class="primary" onclick="cmOk()">${esc(o.okText || '확인')}</button></div></div>`);
   cmPrev();
 }
 function cmPrev() { const c = document.getElementById('cmPrev'); if (!c || !CM) return; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.setTransform(1, 0, 0, 1, 0, 0); g._S = null; g.clearRect(0, 0, c.width, c.height); g.setTransform(2, 0, 0, 2, 0, 0); CM.preview(g, CM.fix ? CM.fix(Object.assign({}, CM.cols)) : CM.cols); }
+/* 가구 색 팔레트: 기본 색(SWATCH) 중 숨길 것 + 내 색 (progress.fpal = {mine:[], hide:[]}) */
+function fpalP() { return RAS && RAS_P ? RAS_P : P; }
+function fpal() { const Q = fpalP(), f = (Q && Q.fpal) || {}; return { mine: (f.mine || []).slice(0, 36), hide: f.hide || [] }; }
+function fpalSet(f) { const Q = fpalP(); if (!Q) return; Q.fpal = { mine: f.mine.slice(0, 36), hide: f.hide }; if (RAS) B.update('progress/' + ME.uid, { fpal: Q.fpal }).catch(() => {}); else saveP(); }   // KP가 PL 방을 관리할 때도 KP 자신의 팔레트
+function fpalList() { const f = fpal(), l = SWATCH.filter(h => !f.hide.includes(h)).concat(f.mine.filter(h => !SWATCH.includes(h))); return l.length ? l : SWATCH; }
+function cmPalAdd(s) { if (!CM) return; const h = (CM.cols[s] || '').toLowerCase(); if (!/^#[0-9a-f]{6}$/.test(h)) return; const f = fpal();
+  if (SWATCH.includes(h)) { if (f.hide.includes(h)) { f.hide = f.hide.filter(x => x !== h); fpalSet(f); toast('기본 색을 다시 보이게 했어요'); cmDraw(); } else toast('이미 팔레트에 있는 색이에요'); return; }
+  if (f.mine.includes(h)) return toast('이미 팔레트에 있는 색이에요'); if (f.mine.length >= 36) return toast('내 색은 36개까지예요'); f.mine.push(h); fpalSet(f); sfx('tap'); toast('팔레트에 저장했어요'); cmDraw(); }
+function cmPalEditHtml() {
+  const f = fpal(), sw = (h, on, act, extra) => `<span style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:2px"><button class="sw" style="background:${h};${on ? '' : 'opacity:.25;'}" title="${h}" onclick="${act}"></button>${extra || ''}</span>`;
+  return `<div style="margin:6px 0"><b>기본 색</b> <span class="muted" style="font-size:.8rem">누르면 숨기기 / 다시 보이기</span>
+    <div class="swrow" style="flex-wrap:wrap">${SWATCH.map(h => sw(h, !f.hide.includes(h), `cmPalHide('${h}')`)).join('')}</div></div>
+   <div style="margin:6px 0"><b>내 색</b> <span class="muted" style="font-size:.8rem">${f.mine.length}/36 · 색 고르기 화면의 「저장」으로 추가</span>
+    <div class="swrow" style="flex-wrap:wrap">${f.mine.map((h, i) => sw(h, true, '', `<span style="font-size:.7rem;white-space:nowrap"><a href="javascript:void 0" onclick="cmPalMove(${i},-1)">◀</a> <a href="javascript:void 0" onclick="cmPalDel(${i})">✕</a> <a href="javascript:void 0" onclick="cmPalMove(${i},1)">▶</a></span>`)).join('') || '<span class="muted">아직 없어요</span>'}
+     <label class="sw swc" title="새 색 추가"><input type="color" value="#888888" onchange="cmPalNew(this.value)">＋</label></div></div>
+   <div class="row" style="gap:6px"><button class="sm" onclick="cmPalReset()">처음 팔레트로</button></div>`;
+}
+function cmPalHide(h) { const f = fpal(); f.hide = f.hide.includes(h) ? f.hide.filter(x => x !== h) : f.hide.concat(h); if (SWATCH.every(x => f.hide.includes(x)) && !f.mine.length) return toast('색이 하나는 남아 있어야 해요'); fpalSet(f); cmDraw(); }
+function cmPalMove(i, d) { const f = fpal(), j = i + d; if (j < 0 || j >= f.mine.length) return; [f.mine[i], f.mine[j]] = [f.mine[j], f.mine[i]]; fpalSet(f); cmDraw(); }
+function cmPalDel(i) { const f = fpal(); f.mine.splice(i, 1); fpalSet(f); cmDraw(); }
+function cmPalNew(h) { h = (h || '').toLowerCase(); const f = fpal(); if (!/^#[0-9a-f]{6}$/.test(h) || f.mine.includes(h) || SWATCH.includes(h)) return cmDraw(); if (f.mine.length >= 36) return toast('내 색은 36개까지예요'); f.mine.push(h); fpalSet(f); cmDraw(); }
+function cmPalReset() { if (!confirm('기본 색을 모두 보이게 하고 내 색을 지울까요?')) return; fpalSet({ mine: [], hide: [] }); cmDraw(); }
 function cmReset() { CM.cols = Object.assign({}, CM.defs); CM.tch = {}; cmDraw(); }
 function cmOk() { const o = CM, c = Object.assign({}, o.cols), f = o.fix ? o.fix(c) : c; CM = null; o.onOk(f); }
 function furnColorModal(k, cols, title, okText, note, onOk, back) {
