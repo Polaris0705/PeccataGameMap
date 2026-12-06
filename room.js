@@ -1888,7 +1888,7 @@ function nearFree(room, k, c0, r0, dir, skip) {
   const b = roomBounds(room);
   if (f.wall) { for (let c = b.c0; c <= b.c0 + b.cols - W; c++) cand.push({ c, r: -1, d: Math.abs(c - c0) }); }
   else for (let r = 0; r <= b.rows - fd(k, dir); r++) for (let c = b.c0; c <= b.c0 + b.cols - W; c++) cand.push({ c, r, d: Math.abs(c - c0) + Math.abs(r - r0) * 1.2 });
-  cand.sort((a, b) => a.d - b.d); return cand.find(s => fits(room, k, s.c, s.r, skip, dir)) || null;
+  cand.sort((a, b) => a.d - b.d); return cand.find(s => fits(room, k, s.c, s.r, skip, dir) && !(s.r >= 0 && isTopper(k) && surfAt(room, s.c, s.r, skip))) || null;   // 자동으로 놓을 땐 가구 위가 아닌 바닥에
 }
 let ROOM_SAVE_T = 0;
 const REMOVED_FURN = { gargoyle: 120, crystalball: 85, cauldron: 95, throne: 260, coffin: 90, tapestry: 80, batmirror: 75 };
@@ -1918,13 +1918,29 @@ const layerOf = f => f.wall ? 0 : f.flat ? 1 : f.top ? 3 : 2;
 /* 의자류는 책상·테이블 칸에 겹쳐 놓을 수 있음 (끼워 넣은 모양) */
 const SEATS = { chair: 1, stool: 1, armchair: 1 }, TABLES = { desk: 1, ctable: 1, rtable: 1, dtable: 1, teaset: 1, dresser: 1 };
 const canOverlap = (a, b) => (SEATS[a] && TABLES[b]) || (SEATS[b] && TABLES[a]);
+/* ---------- 소품을 가구 위에 올리기 ----------
+   SURF: 그 가구 위에 올린 소품이 바닥에서 떠 있는 높이(px). 소품(cat small · top)은 이 가구 칸에 한 칸에 하나씩 올릴 수 있음.
+   올린 소품의 높이는 i.dz 로 ▲▼ 미세 조절. */
+const SURF = { bed: 26, canopy: 26, sbed: 26, nstand: 24, dresser: 30, wardrobe: 78, desk: 26, chest: 28, sofa: 18, loveseat: 18, armchair: 20, chair: 20, stool: 20, ottoman: 14,
+  ctable: 26, rtable: 30, dtable: 34, shelf: 72, tallshelf: 102, cabinet: 74, piano: 52, fireplace: 60, teaset: 30, teacart: 34, sloth: 20, lust: 22 };
+const isTopper = k => { const f = FURN[k]; return !!f && !f.wall && !f.flat && (f.top || f.cat === 'small'); };
+function surfAt(room, c, r, skipId) {
+  if (!room || !room.items) return null; let best = null;
+  for (const j of room.items) { if (j.id === skipId || j.r < 0 || SURF[j.k] == null || !FURN[j.k]) continue;
+    if (c >= j.c && c < j.c + fw(j.k, j.dir) && r >= j.r && r < j.r + fd(j.k, j.dir)) { if (!best || SEATS[j.k]) best = j; } }
+  return best;
+}
+function surfOf(i, room) { return i && i.r >= 0 && isTopper(i.k) ? surfAt(room, i.c, i.r, i.id) : null; }
 function fits(room, k, c, r, skipId, dir, wy) {
   const f = FURN[k]; if (!f) return false; const w = fw(k, dir), b = room.items && room.sz == null && room.ext == null && !room.v ? { c0: 0, cols: COLS, rows: ROWS } : roomBounds(room);
   if (c < b.c0 || c + w > b.c0 + b.cols) return false;
   if (f.wall) { const y0 = wy != null ? wy : wallWy0(k), y1 = y0 + dimsOf(k, dir).h; if (r !== -1 || (wy != null && (y0 < 0 || y1 > WALL_LIM))) return false;   // 벽 장식: 같은 칸이어도 위아래로 안 겹치면 여러 개
     return !room.items.some(i => { if (i.id === skipId || i.r !== -1 || !FURN[i.k]) return false; if (!(c < i.c + fw(i.k, i.dir) && i.c < c + w)) return false; const a = wyOf(i), b = a + dimsOf(i.k, i.dir).h; return y0 < b && a < y1; }); }
   const d = fd(k, dir); if (r < 0 || r + d > b.rows) return false;
+  if (isTopper(k) && surfAt(room, c, r, skipId)) return !room.items.some(i => i.id !== skipId && i.r >= 0 && i.c === c && i.r === r && isTopper(i.k));   // 가구 위: 칸마다 소품 하나
   return !room.items.some(i => { if (i.id === skipId || i.r < 0) return false; const g = FURN[i.k]; if (!g || g.wall || layerOf(g) !== layerOf(f) || canOverlap(k, i.k)) return false;
+    if (SURF[k] != null && isTopper(i.k) && !surfAt(room, i.c, i.r, skipId)) return false;   // 받침 가구는 바닥의 소품 위로 놓을 수 있음 (그 소품이 위에 얹힘)
+    if (isTopper(k) && !f.top && surfOf(i, room)) return false;
     return c < i.c + fw(i.k, i.dir) && i.c < c + w && r < i.r + fd(i.k, i.dir) && i.r < r + d; });
 }
 const WALL_LIM = WALL_H - 4;   // 벽 장식이 내려올 수 있는 끝 (몰딩 위)
@@ -1945,7 +1961,8 @@ function spotAt(k, x, y, dir, room, skip) {
 }
 function itemBox(i, room) {
   const f = FURN[i.k]; if (!f) return null; const dm = dimsOf(i.k, i.dir);
-  const lift = f.top && room && room.items.some(j => j !== i && j.r >= 0 && FURN[j.k] && layerOf(FURN[j.k]) === 2 && i.c >= j.c && i.c < j.c + fw(j.k, j.dir) && i.r >= j.r && i.r < j.r + fd(j.k, j.dir)) ? 16 : 0;
+  const sf = i.r >= 0 && isTopper(i.k) && room ? surfAt(room, i.c, i.r, i.id) : null;
+  const lift = sf ? Math.max(0, SURF[sf.k] + (i.dz || 0)) : f.top && room && room.items.some(j => j !== i && j.r >= 0 && FURN[j.k] && layerOf(FURN[j.k]) === 2 && i.c >= j.c && i.c < j.c + fw(j.k, j.dir) && i.r >= j.r && i.r < j.r + fd(j.k, j.dir)) ? 16 : 0;
   if (i.r === -1) return { x: OX + i.c * T, y: OY + wyOf(i), w: dm.w * T, h: dm.h };
   const bottom = FY + (i.r + dm.d) * T;
   return { x: OX + i.c * T, y: bottom - dm.h - lift, w: dm.w * T, h: dm.h, foot: { x: OX + i.c * T, y: FY + i.r * T, w: dm.w * T, h: dm.d * T } };
@@ -1959,7 +1976,11 @@ function drawOrder(room) {
   const ov = (a, b) => a.c < b.c + fw(b.k, b.dir) && b.c < a.c + fw(a.k, a.dir) && a.r < b.r + fd(b.k, b.dir) && b.r < a.r + fd(a.k, a.dir);
   const behind = i => (i.dir || 0) === 0 && i.k !== 'stool';   // 등받이 없는 스툴은 늘 앞에 끼워 넣음
   const pair = (a, b) => { if (L(a) !== L(b) || a.z || b.z) return 0; if (SEATS[a.k] && TABLES[b.k] && ov(a, b)) return behind(a) ? -1 : 1; if (SEATS[b.k] && TABLES[a.k] && ov(a, b)) return behind(b) ? 1 : -1; return 0; };
-  return room.items.filter(i => FURN[i.k]).slice().sort((a, b) => L(a) - L(b) || pair(a, b) || key(a) - key(b) || (a.r + fd(a.k, a.dir)) - (b.r + fd(b.k, b.dir)) || a.c - b.c);
+  const on = new Map(); room.items.forEach(i => { const sf = surfOf(i, room); if (sf) on.set(i.id, sf.id); });
+  const base = room.items.filter(i => FURN[i.k] && !on.has(i.id)).slice().sort((a, b) => L(a) - L(b) || pair(a, b) || key(a) - key(b) || (a.r + fd(a.k, a.dir)) - (b.r + fd(b.k, b.dir)) || a.c - b.c);
+  if (!on.size) return base;
+  const out = []; base.forEach(i => { out.push(i); room.items.filter(t => on.get(t.id) === i.id).sort((a, b) => a.r - b.r || a.c - b.c).forEach(t => out.push(t)); });   // 가구 위 소품은 그 가구 바로 뒤에 (뒷줄부터)
+  return out;
 }
 /* ---------- 새 그림체 (차분한 색 · 부드러운 갈색 외곽선 · 디더 음영 · 은은한 빛) ----------
    가구를 고운 해상도(1칸 64px)로 따로 그린 뒤 픽셀 단위로 다듬어서 붙임. 결과는 캐시. */
@@ -2114,14 +2135,14 @@ function paintRoomTo(cv, g, room, opts) {
   drawOrder(room).forEach(i => {
     const b = itemBox(i, room); if (!b) return; const f = FURN[i.k];
     if (AVL.length) avDrawList(g, AVL, f.wall || f.flat ? -1 : i.r + fd(i.k, i.dir) - .01);
-    if (i.r >= 0 && !f.flat && !f.top) { g.fillStyle = 'rgba(30,15,5,.22)'; g.fillRect(b.x + 3, b.y + b.h - 5, b.w - 6, 6); g.fillRect(b.x + 7, b.y + b.h + 1, b.w - 14, 2); }
+    if (i.r >= 0 && !f.flat && !f.top && !surfOf(i, room)) { g.fillStyle = 'rgba(30,15,5,.22)'; g.fillRect(b.x + 3, b.y + b.h - 5, b.w - 6, 6); g.fillRect(b.x + 7, b.y + b.h + 1, b.w - 14, 2); }
     HI_MS = i.imgMs || 140; window.HI_NOBUNNY = AVL.some(a => a.pose && a.pose.hug && a.pose.item === (i.id || i.k)); window.HI_CLOSED = curtOn(CUO, i);
     drawSprite(g, i.k, b.x, b.y, t, i.id === dragId ? .35 : null, i.col, i.dir, i.img); window.HI_NOBUNNY = false; window.HI_CLOSED = false;
     if (i.wear && f.hang && typeof avDrawHung === 'function') avDrawHung(g, i, b, f.hang);
     if (edit && RM.sel === 'id:' + i.id) { frameRect(g, b.x, b.y, b.w, b.h, '#ffe08a'); if (b.foot) frameRect(g, b.foot.x, b.foot.y, b.foot.w, b.foot.h, 'rgba(255,224,138,.6)'); }
   });
   if (edit && RM.hover) {
-    const k = RM.hover.k, s = RM.hover, ok = fits(room, k, s.c, s.r, RM.hover.skip, s.dir, s.wy), b = itemBox({ k, c: s.c, r: s.r, dir: s.dir, wy: s.wy });
+    const k = RM.hover.k, s = RM.hover, ok = fits(room, k, s.c, s.r, RM.hover.skip, s.dir, s.wy), b = itemBox({ id: RM.hover.skip, k, c: s.c, r: s.r, dir: s.dir, wy: s.wy }, room);
     g.fillStyle = ok ? 'rgba(120,220,120,.28)' : 'rgba(230,80,80,.32)';
     if (b.foot) g.fillRect(b.foot.x, b.foot.y, b.foot.w, b.foot.h); else g.fillRect(b.x, b.y, b.w, b.h);
     drawSprite(g, k, b.x, b.y, t, .65, RM.hover.col, s.dir);
@@ -2173,7 +2194,7 @@ VIEWS.room = () => {
      <button onclick="go('map')">🚪 저택으로 나가기</button></div>`}
    ${RM.edit ? `<div class="roomedit">
      ${selItem ? `<p style="margin:6px 0"><b>${FURN[selItem.k].name}</b> 선택됨 — 옮길 칸을 누르거나 끌어서 옮겨요.</p>
-        <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button><button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
+        <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button>${surfOf(selItem, room) ? `<button class="sm" title="조금 올리기" onclick="topDz('${selItem.id}',2)">▲</button><button class="sm" title="조금 내리기" onclick="topDz('${selItem.id}',-2)">▼</button>${selItem.dz ? `<button class="sm" onclick="topDz('${selItem.id}',0)">높이 처음대로</button>` : ''}` : ''}<button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
       : selInv ? `<p style="margin:6px 0"><b>${FURN[selInv.k].name}</b> — 놓을 칸을 눌러요. ${FURN[selInv.k].wall ? '(벽 장식은 위쪽 벽에)' : ''}</p><div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selInv.k].dirs ? `<button class="sm" onclick="rotateItem('${selInv.id}',true)">↻ 돌리기 (${DIRN[selInv.dir || 0]})</button>` : ''}${Object.keys(FURN[selInv.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selInv.id}',true)">${recolorLabel(selInv.rc || 0, room.dye)}</button>` : ''}${RAS ? `<button class="sm danger" onclick="roomAsDel('${selInv.id}',true)">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;RM.hover=null;render()">취소</button></div>`
       : '<p class="muted" style="margin:6px 0">가구를 눌러 고르고, 원하는 칸을 누르거나 끌어서 옮겨요.</p>'}
      <h4 style="margin:10px 0 4px">📦 보관함 <span class="muted">${room.invc.length}</span></h4>
@@ -2273,7 +2294,10 @@ function bindRoomCv(cv) {
   };
   cv.onpointercancel = () => { RM.drag = null; RM.hover = null; window.GAME_LOCK = false; render(); };
 }
-function moveItem(it, s) { const room = myRoom(); if (!fits(room, it.k, s.c, s.r, it.id, it.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); render(); return; } it.c = s.c; it.r = s.r; if (s.wy != null) it.wy = s.wy; else delete it.wy; sfx('tap'); saveP(); render(); }
+function moveItem(it, s) { const room = myRoom(); if (!fits(room, it.k, s.c, s.r, it.id, it.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); render(); return; } const tops = SURF[it.k] != null ? room.items.filter(t => surfOf(t, room) === it) : [], dc = s.c - it.c, dr = s.r - it.r;
+  it.c = s.c; it.r = s.r; if (s.wy != null) it.wy = s.wy; else delete it.wy;
+  tops.forEach(t => { const nc = t.c + dc, nr = t.r + dr; if (!room.items.some(o => o !== t && !tops.includes(o) && o.r >= 0 && o.c === nc && o.r === nr && isTopper(o.k))) { t.c = nc; t.r = nr; } });   // 위에 올린 소품도 같이 옮김
+  sfx('tap'); saveP(); render(); }
 function placeInv(x, s) {
   const room = myRoom(), f = FURN[x.k]; if (!s) return;
   if (!fits(room, x.k, s.c, s.r, null, x.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); return; }
@@ -2490,3 +2514,6 @@ function roomAsDel(id, inv) {
   if (inv) r.invc = r.invc.filter(x => x.id !== id); else r.items = r.items.filter(i => i.id !== id);
   RM.sel = null; RM.hover = null; sfx('tap'); saveP(); render();
 }
+
+/* 가구 위 소품 높이 미세 조절 (d = 0 이면 처음대로) */
+function topDz(id, d) { const room = myRoom(), it = room.items.find(i => i.id === id); if (!it) return; it.dz = d ? Math.max(-40, Math.min(60, (it.dz || 0) + d)) : 0; if (!it.dz) delete it.dz; saveP(); render(); }
