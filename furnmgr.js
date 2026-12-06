@@ -114,8 +114,8 @@ const ART_ITEMS = {
   teacart: { 0: [{ r: [.14, .08, .44, .38], p: 'ac' }, { r: [.21, .3, .51, .49], p: 'ac' }, { r: [.46, .1, .69, .44], p: 'ac' }, { r: [.17, .56, .49, .82], p: 'ac' }, { r: [.47, .56, .73, .82], p: 'ac' }] },
   wallshelf: { 0: [{ r: [0, 0, .98, .71], p: 'b' }] },
   cabinet: { 0: [{ r: [.24, .25, .76, .73], p: 'b' }] },
-  shelf: { 0: [[.22, .34], [.36, .48], [.5, .655]].map(([y0, y1]) => ({ r: [.19, y0, .81, y1], p: 'b', px: 1 })) },
-  tallshelf: { 0: [[.205, .305], [.315, .418], [.425, .535], [.58, .675], [.69, .785], [.8, .93]].map(([y0, y1]) => ({ r: [.15, y0, .85, y1], p: 'bc', px: 1 })) },
+  shelf: { 0: [{ r: [.19, .22, .81, .34], p: 'b', px: 1, allow: [[.585, .2, .625, .38], [.725, .2, .8, .38]] }, { r: [.19, .36, .81, .48], p: 'b', px: 1, allow: [[.585, .37, .635, .5], [.725, .37, .8, .5]] }, { r: [.19, .5, .81, .655], p: 'b', px: 1, allow: [[.42, .5, .66, .595], [.625, .595, .665, .67]] }] },
+  tallshelf: { 0: [[.205, .305], [.315, .418], [.425, .535], [.58, .675], [.69, .785], [.8, .93]].map(([y0, y1]) => ({ r: [.14, y0, .76, y1], p: 'bc', px: 1, allow: [[.185, .56, .215, .98], [.315, .56, .345, .98]] })) },
   fireplace: { 0: [{ r: [.2, .1, .75, .345], p: 'ab', px: 1 }, { r: [.3, .52, .7, .9], p: 'ab', px: 1 }] },
   sofa: { 0: [{ r: [.13, .4, .34, .68], p: 'b' }, { r: [.63, .4, .85, .68], p: 'b' }] },
   loveseat: { 0: [{ r: [.55, .41, .81, .72], p: 'b' }] },
@@ -123,7 +123,7 @@ const ART_ITEMS = {
   lectern: { 0: [{ r: [.12, .17, .9, .4], p: 'bc', px: 1 }] },
   piano: { 0: [{ r: [.37, .35, .63, .52], p: 'c', px: 1 }, { r: [.18, .57, .82, .66], p: 'c', px: 1 }] },
   typewriter: { 0: [{ r: [.33, .07, .67, .22], p: 'b', px: 1 }, { r: [0, .47, 1, 1], p: 'a', px: 1 }] },
-  tallwin: { 0: [{ r: [.24, .18, .76, .86], p: 'b', px: 1 }, { r: [.1, .085, .9, .22], p: 'b', px: 1 }, { r: [.1, .085, .32, .885], p: 'b', px: 1 }, { r: [.68, .085, .9, .885], p: 'b', px: 1 }] },
+  tallwin: { 0: [{ r: [.24, .18, .76, .86], p: 'b', px: 1, allow: [[.335, .16, .38, .8], [.595, .16, .635, .8], [.32, .32, .74, .345], [.26, .505, .76, .53], [.27, .795, .76, .835]] }, { r: [.1, .085, .9, .22], p: 'b', px: 1 }, { r: [.1, .085, .32, .885], p: 'b', px: 1 }, { r: [.68, .085, .9, .885], p: 'b', px: 1 }] },
   stained: { 0: [{ r: [.24, .3, .76, .86], p: 'b', px: 1 }, { r: [.45, .1, .55, .13], p: 'b', px: 1 }, { r: [.36, .13, .64, .2], p: 'b', px: 1 }, { r: [.3, .2, .7, .3], p: 'b', px: 1 }] },
   painting: { 0: [{ r: [.17, .22, .84, .83], p: 'c', px: 1 }] },
   cork: { 0: [{ r: [.06, .05, .94, .95], p: 'c', px: 1 }] },
@@ -133,7 +133,7 @@ const ART_ITEMS = {
   wrack: { 0: [{ r: [.15, .23, .86, .82], p: 'b', px: 1 }, { r: [.4, .8, .86, .955], p: 'b', px: 1 }] },
   dtable: { 0: [{ r: [.2, .24, .44, .57], p: 'ab' }, { r: [.53, .24, .8, .57], p: 'ab' }, { r: [.37, .03, .62, .62], p: 'ab' }, { r: [.4, .03, .6, .43], p: 'b', px: 1 }] },
 };
-function artItemsKeep(q, p0, W, H, fh, rs) {
+function artItemsKeep(q, p0, W, H, fh, rs, ref) {
   // 원래 그림을 비슷한 색끼리 이어진 덩어리로 나눔 (외곽선 · 색 경계에서 끊김) → 덩어리가 물건 칸 안에 다 들어가면 그 덩어리는 원래 색
   const N = W * H, lab = new Int32Array(N).fill(-1), box = [], st = [];
   const near = (a, b) => Math.abs(p0[a] - p0[b]) + Math.abs(p0[a + 1] - p0[b + 1]) + Math.abs(p0[a + 2] - p0[b + 2]) < 96;
@@ -141,7 +141,23 @@ function artItemsKeep(q, p0, W, H, fh, rs) {
     while (st.length) { const v = st.pop(), x = v % W, y = (v / W) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
       for (const n of [x > 0 ? v - 1 : -1, x < W - 1 ? v + 1 : -1, y > 0 ? v - W : -1, y < H - 1 ? v + W : -1]) if (n >= 0 && lab[n] < 0 && p0[n * 4 + 3] && near(v * 4, n * 4)) { lab[n] = id; st.push(n); } }
     const f0 = Math.floor(y0 / fh) * fh; box.push(rs.some(o => x0 / W >= o.r[0] && (x1 + 1) / W <= o.r[2] && (y0 - f0) / fh >= o.r[1] && (y1 + 1 - f0) / fh <= o.r[3])); }
-  rs.filter(o => o.px).forEach(o => { for (let y = 0; y < H; y++) { const fy = (y % fh) / fh; if (fy < o.r[1] || fy >= o.r[3]) continue; for (let x = Math.floor(o.r[0] * W); x < Math.ceil(o.r[2] * W); x++) { const i = (y * W + x) * 4; q[i] = p0[i]; q[i + 1] = p0[i + 1]; q[i + 2] = p0[i + 2]; } } });   // px: 칸 안의 점은 모두 원래 색
+  rs.filter(o => o.px).forEach(o => {   // px: 칸 안의 점은 원래 색 (lines: 칸을 길게 가로지르는 곧은 줄 — 창살 · 선반 뒤판 — 은 바뀐 색 그대로)
+    const X0 = Math.floor(o.r[0] * W), X1 = Math.ceil(o.r[2] * W);
+    for (let f0 = 0; f0 < H; f0 += fh) { const Y0 = Math.floor(f0 + o.r[1] * fh), Y1 = Math.min(H, Math.ceil(f0 + o.r[3] * fh)), w = X1 - X0, h = Y1 - Y0; if (w <= 0 || h <= 0) continue;
+      const RL = ref ? hexLab(ref) : null, chg = (x, y) => { const i = (y * W + x) * 4; if (!(q[i] !== p0[i] || q[i + 1] !== p0[i + 1] || q[i + 2] !== p0[i + 2])) return false; if (!RL) return true; const l = hexLab('#' + [p0[i], p0[i + 1], p0[i + 2]].map(v => v.toString(16).padStart(2, '0')).join('')); return Math.hypot(l[0] - RL[0], l[1] - RL[1], l[2] - RL[2]) < 30; }, ok = new Uint8Array(w * h);
+      if (o.allow) o.allow.forEach(a => { for (let y = Math.max(Y0, Math.floor(f0 + a[1] * fh)); y < Math.min(Y1, Math.ceil(f0 + a[3] * fh)); y++) for (let x = Math.max(X0, Math.floor(a[0] * W)); x < Math.min(X1, Math.ceil(a[2] * W)); x++) ok[(y - Y0) * w + x - X0] = 1; });   // 창살처럼 칸 안이어도 바뀌어야 하는 자리
+      if (o.bg) {   // 칸 가장자리에 닿는 비슷한 색 덩어리(선반 뒤판)는 바뀐 색 그대로 · 안쪽에 떠 있는 덩어리(책)는 원래 색
+        const lab = new Int32Array(w * h).fill(-1), edge = [], st = [], T = o.bg === true || o.bg === 1 ? 36 : o.bg;
+        const nb = (a, b) => { const i = a * 4, j = b * 4; return Math.abs(p0[i] - p0[j]) + Math.abs(p0[i + 1] - p0[j + 1]) + Math.abs(p0[i + 2] - p0[j + 2]) < T; };
+        for (let s0 = 0; s0 < w * h; s0++) { if (lab[s0] >= 0) continue; const id = edge.length; let touch = false; lab[s0] = id; st.push(s0);
+          while (st.length) { const v = st.pop(), lx = v % w, ly = (v / w) | 0; if (ly === 0) touch = true; const gv = (Y0 + ly) * W + X0 + lx;
+            for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = lx + dx, ny = ly + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue; const n = ny * w + nx; if (lab[n] < 0 && nb(gv, (Y0 + ny) * W + X0 + nx)) { lab[n] = id; st.push(n); } } }
+          edge.push(touch); }
+        for (let v = 0; v < w * h; v++) if (edge[lab[v]]) ok[v] = 1; }
+      if (o.lines) { const L = o.lines === true ? .4 : o.lines, onlyH = o.lh;
+        for (let y = Y0; y < Y1; y++) { let r0 = -1; for (let x = X0; x <= X1; x++) { const c = x < X1 && chg(x, y); if (c && r0 < 0) r0 = x; if (!c && r0 >= 0) { if (x - r0 >= w * L) for (let k = r0; k < x; k++) ok[(y - Y0) * w + k - X0] = 1; r0 = -1; } } }
+        if (!onlyH) for (let x = X0; x < X1; x++) { let r0 = -1; for (let y = Y0; y <= Y1; y++) { const c = y < Y1 && chg(x, y); if (c && r0 < 0) r0 = y; if (!c && r0 >= 0) { if (y - r0 >= h * L) for (let k = r0; k < y; k++) ok[(k - Y0) * w + x - X0] = 1; r0 = -1; } } } }
+      for (let y = Y0; y < Y1; y++) for (let x = X0; x < X1; x++) { if (ok[(y - Y0) * w + x - X0]) continue; const i = (y * W + x) * 4; q[i] = p0[i]; q[i + 1] = p0[i + 1]; q[i + 2] = p0[i + 2]; } } });
   for (let v = 0; v < N; v++) { const i = v * 4; if (lab[v] >= 0 && box[lab[v]] && (q[i] !== p0[i] || q[i + 1] !== p0[i + 1] || q[i + 2] !== p0[i + 2])) { q[i] = p0[i]; q[i + 1] = p0[i + 1]; q[i + 2] = p0[i + 2]; } }
 }
 /* 같은 색인데 그림 속 선을 경계로 나뉘는 부위: 방향별 { ax: 'y'(가로 경계선) | 'x'(세로), lt: 경계보다 작은 쪽이면 true, pts: [[가로 비율, 세로 비율] …] (ax 'x'면 [세로, 가로]) } */
@@ -265,7 +281,7 @@ function ovRecolored(k, url, col, pk) {
     if (parts.some(q => q.to)) {
       const IT = (ART_ITEMS[k] || {})[dd];
       if (IT) { const keys = Object.keys(R); parts.forEach((q, j) => { if (!q.to) return; const s = keys[j], rs = IT.filter(o => o.p.includes(s)); const solo = parts.map((x, n) => n === j ? x : Object.assign({}, x, { to: null }));
-          const qd = p0.slice(); hueRecolorData(qd, solo, c.width); if (rs.length) artItemsKeep(qd, p0, c.width, c.height, fh, rs);
+          const qd = p0.slice(); hueRecolorData(qd, solo, c.width); if (rs.length) artItemsKeep(qd, p0, c.width, c.height, fh, rs, R[s]);
           for (let i = 0; i < p.length; i += 4) if (qd[i] !== p0[i] || qd[i + 1] !== p0[i + 1] || qd[i + 2] !== p0[i + 2]) { p[i] = qd[i]; p[i + 1] = qd[i + 1]; p[i + 2] = qd[i + 2]; } }); }
       else hueRecolorData(p, parts, c.width);
       const kp = (ART_KEEP[k] || {})[dd]; if (kp) { const X0 = Math.round(kp[0] * c.width), Y0 = Math.round(kp[1] * c.height), X1 = Math.round(kp[2] * c.width), Y1 = Math.round(kp[3] * c.height);   // 사진 같은 안쪽 그림은 그대로
