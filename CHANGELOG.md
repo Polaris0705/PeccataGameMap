@@ -665,3 +665,7 @@
 - PL이 누르면 소지품에 들어감 (이미 주운 건 다시 안 보임). 가구가 움직이면 같이 따라감.
 - `firestore.rules`를 다시 게시해야 함 (drops 컬렉션 · PL이 주울 때 items 만들기).
 - 적용: `drops.js`(새 파일), `room.js`, `index.html`, `firestore.rules`, `sw.js`, `CHANGELOG.md` (캐시 v216).
+
+## KP: 아이템 복제 (v217)
+- KP 아이템 목록의 각 아이템에 **복제** 버튼 추가. 누르면 이름 · 설명 · 숨은 글 · 이미지가 '(사본)' 이름으로 만들기 양식에 복사됨. 내용을 고친 뒤 **만들기**를 누르면 새 아이템으로 저장됨.
+- 적용: `index.html`, `sw.js`, `CHANGELOG.md` (캐시 v217).

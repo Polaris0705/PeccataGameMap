@@ -1801,7 +1801,7 @@ VIEWS.kitems=()=>{
    <div class="row" style="margin-top:8px"><button class="primary" onclick="saveDef()">${ITF.id?'수정 저장':'만들기'}</button>${ITF.id?'<button onclick="ITF={id:null,name:\'\',desc:\'\',hidden:\'\',img:\'\'};render()">새로 만들기로</button>':''}</div></div>
   <div class="panel"><h2>아이템 목록 (${DEFS.length})</h2>
    ${DEFS.map(d=>`<div class="card"><div class="h"><div class="row" style="flex-wrap:nowrap">${d.img?`<img class="thumb" style="width:44px;height:44px" src="${d.img}">`:''}<div><b>${esc(d.name)}</b><div class="muted">${esc((d.desc||'').slice(0,50))}${d.hidden?' · 숨은 글 있음':''}</div></div></div>
-     <div class="row" style="flex:0 0 auto"><select id="give_${d.id}" style="width:auto">${ps.map(u=>`<option value="${u.id}">${esc(cname(u.ho))} · ${esc(uname(u))}</option>`).join('')}</select><button class="sm primary" onclick="giveDef('${d.id}')" ${ps.length?'':'disabled'}>지급</button><button class="sm" onclick="editDef('${d.id}')">수정</button><button class="sm danger" onclick="delDef('${d.id}')">삭제</button></div></div></div>`).join('')||'<p class="muted">아직 만든 아이템이 없어요.</p>'}</div>
+     <div class="row" style="flex:0 0 auto"><select id="give_${d.id}" style="width:auto">${ps.map(u=>`<option value="${u.id}">${esc(cname(u.ho))} · ${esc(uname(u))}</option>`).join('')}</select><button class="sm primary" onclick="giveDef('${d.id}')" ${ps.length?'':'disabled'}>지급</button><button class="sm" onclick="editDef('${d.id}')">수정</button><button class="sm" onclick="dupDef('${d.id}')">복제</button><button class="sm danger" onclick="delDef('${d.id}')">삭제</button></div></div></div>`).join('')||'<p class="muted">아직 만든 아이템이 없어요.</p>'}</div>
   <div class="panel"><h2>조합법</h2><p class="muted">PL이 두 물건을 조합하면 결과 아이템이 생겨요.</p>
    ${DEFS.length>=2?`<div class="row"><select onchange="RCF.a=this.value"><option value="">재료 A</option>${opt(RCF.a)}</select><span>+</span><select onchange="RCF.b=this.value"><option value="">재료 B</option>${opt(RCF.b)}</select><span>→</span><select onchange="RCF.r=this.value"><option value="">결과</option>${opt(RCF.r)}</select></div>
    <label class="muted" style="display:block;margin:6px 0"><input type="checkbox" style="width:auto" ${RCF.consume?'checked':''} onchange="RCF.consume=this.checked"> 재료는 조합하면 사라져요</label><button onclick="saveRecipe()">조합법 추가</button>`:'<p class="muted">아이템을 2개 이상 만들면 조합법을 정할 수 있어요.</p>'}
@@ -1818,6 +1818,7 @@ async function saveDef(){
   else await B.add('itemDefs',{...d,at:Date.now()});
   ITF={id:null,name:'',desc:'',hidden:'',img:''};render();toast('저장했어요');
 }
+function dupDef(id){const d=defOf(id);if(!d)return;ITF={id:null,name:(d.name||'')+' (사본)',desc:d.desc||'',hidden:d.hidden||'',img:d.img||''};render();window.scrollTo(0,0);toast('양식에 복사했어요. 내용을 고친 뒤 만들기를 눌러 주세요');}
 function editDef(id){const d=defOf(id);ITF={id,name:d.name,desc:d.desc||'',hidden:d.hidden||'',img:d.img||''};render();window.scrollTo(0,0);}
 async function delDef(id){if(!confirm('아이템 정의를 삭제할까요? (이미 지급된 물건은 남아요)'))return;await B.del('itemDefs/'+id);for(const r of RECIPES.filter(r=>r.a===id||r.b===id||r.result===id))await B.del('recipes/'+r.id);}
 async function giveDef(id){const d=defOf(id),uid=$('#give_'+id).value,u=userOf(uid);
