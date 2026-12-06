@@ -1927,7 +1927,8 @@ const isTopper = k => { const f = FURN[k]; return !!f && !f.wall && !f.flat && (
 function surfAt(room, c, r, skipId) {
   if (!room || !room.items) return null; let best = null;
   for (const j of room.items) { if (j.id === skipId || j.r < 0 || SURF[j.k] == null || !FURN[j.k]) continue;
-    if (c >= j.c && c < j.c + fw(j.k, j.dir) && r >= j.r && r < j.r + fd(j.k, j.dir)) { if (!best || SEATS[j.k]) best = j; } }
+    const cx = c + .5, cy = r + .5;   // 소품 한가운데가 그 가구 위에 있으면
+    if (cx > j.c && cx < j.c + fw(j.k, j.dir) && cy > j.r && cy < j.r + fd(j.k, j.dir)) { if (!best || SEATS[j.k]) best = j; } }
   return best;
 }
 function surfOf(i, room) { return i && i.r >= 0 && isTopper(i.k) ? surfAt(room, i.c, i.r, i.id) : null; }
@@ -1937,7 +1938,7 @@ function fits(room, k, c, r, skipId, dir, wy) {
   if (f.wall) { const y0 = wy != null ? wy : wallWy0(k), y1 = y0 + dimsOf(k, dir).h; if (r !== -1 || (wy != null && (y0 < 0 || y1 > WALL_LIM))) return false;   // 벽 장식: 같은 칸이어도 위아래로 안 겹치면 여러 개
     return !room.items.some(i => { if (i.id === skipId || i.r !== -1 || !FURN[i.k]) return false; if (!(c < i.c + fw(i.k, i.dir) && i.c < c + w)) return false; const a = wyOf(i), b = a + dimsOf(i.k, i.dir).h; return y0 < b && a < y1; }); }
   const d = fd(k, dir); if (r < 0 || r + d > b.rows) return false;
-  if (isTopper(k) && surfAt(room, c, r, skipId)) return !room.items.some(i => i.id !== skipId && i.r >= 0 && i.c === c && i.r === r && isTopper(i.k));   // 가구 위: 칸마다 소품 하나
+  if (isTopper(k) && surfAt(room, c, r, skipId)) return !room.items.some(i => i.id !== skipId && i.r >= 0 && Math.abs(i.c - c) < 1 && Math.abs(i.r - r) < 1 && isTopper(i.k) && surfAt(room, i.c, i.r, skipId));   // 가구 위: 칸마다 소품 하나
   return !room.items.some(i => { if (i.id === skipId || i.r < 0) return false; const g = FURN[i.k]; if (!g || g.wall || layerOf(g) !== layerOf(f) || canOverlap(k, i.k)) return false;
     if (SURF[k] != null && isTopper(i.k) && !surfAt(room, i.c, i.r, skipId)) return false;   // 받침 가구는 바닥의 소품 위로 놓을 수 있음 (그 소품이 위에 얹힘)
     if (isTopper(k) && !f.top && surfOf(i, room)) return false;
@@ -1955,9 +1956,9 @@ function wallSpotY(room, k, c, y, dir, skip) {
 }
 function spotAt(k, x, y, dir, room, skip) {
   const f = FURN[k]; if (!f) return null; const W = fw(k, dir), D = fd(k, dir), b = room ? roomBounds(room) : { c0: 0, cols: COLS, rows: ROWS };
-  const c = Math.max(b.c0, Math.min(b.c0 + b.cols - W, Math.round((x - OX) / T - W / 2)));
+  const c = Math.max(b.c0, Math.min(b.c0 + b.cols - W, Math.round(((x - OX) / T - W / 2) * 2) / 2));   // 반 칸 단위
   if (f.wall) { const wy = wallSpotY(room, k, c, y, dir, skip); return wy === wallWy0(k) ? { c, r: -1 } : { c, r: -1, wy }; }
-  return { c, r: Math.max(0, Math.min(b.rows - D, Math.round((y - FY) / T - D / 2))) };
+  return { c, r: Math.max(0, Math.min(b.rows - D, Math.round(((y - FY) / T - D / 2) * 2) / 2)) };
 }
 function itemBox(i, room) {
   const f = FURN[i.k]; if (!f) return null; const dm = dimsOf(i.k, i.dir);
@@ -2194,7 +2195,7 @@ VIEWS.room = () => {
      <button onclick="go('map')">🚪 저택으로 나가기</button></div>`}
    ${RM.edit ? `<div class="roomedit">
      ${selItem ? `<p style="margin:6px 0"><b>${FURN[selItem.k].name}</b> 선택됨 — 옮길 칸을 누르거나 끌어서 옮겨요.</p>
-        <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button>${surfOf(selItem, room) ? `<button class="sm" title="조금 올리기" onclick="topDz('${selItem.id}',2)">▲</button><button class="sm" title="조금 내리기" onclick="topDz('${selItem.id}',-2)">▼</button>${selItem.dz ? `<button class="sm" onclick="topDz('${selItem.id}',0)">높이 처음대로</button>` : ''}` : ''}<button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
+        <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button>${surfOf(selItem, room) ? `<button class="sm" title="조금 올리기" onclick="topDz('${selItem.id}',2)">▲</button><button class="sm" title="조금 내리기" onclick="topDz('${selItem.id}',-2)">▼</button>${selItem.dz ? `<button class="sm" onclick="topDz('${selItem.id}',0)">높이 처음대로</button>` : ''}` : ''}<span style="display:inline-flex;gap:2px">${['←,-1,0', '↑,0,-1', '↓,0,1', '→,1,0'].map(a => { const [l, dc, dr] = a.split(','); return `<button class="sm" style="min-width:30px" title="반 칸 옮기기" onclick="nudgeItem('${selItem.id}',${dc},${dr})">${l}</button>`; }).join('')}</span><button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
       : selInv ? `<p style="margin:6px 0"><b>${FURN[selInv.k].name}</b> — 놓을 칸을 눌러요. ${FURN[selInv.k].wall ? '(벽 장식은 위쪽 벽에)' : ''}</p><div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selInv.k].dirs ? `<button class="sm" onclick="rotateItem('${selInv.id}',true)">↻ 돌리기 (${DIRN[selInv.dir || 0]})</button>` : ''}${Object.keys(FURN[selInv.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selInv.id}',true)">${recolorLabel(selInv.rc || 0, room.dye)}</button>` : ''}${RAS ? `<button class="sm danger" onclick="roomAsDel('${selInv.id}',true)">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;RM.hover=null;render()">취소</button></div>`
       : '<p class="muted" style="margin:6px 0">가구를 눌러 고르고, 원하는 칸을 누르거나 끌어서 옮겨요.</p>'}
      <h4 style="margin:10px 0 4px">📦 보관함 <span class="muted">${room.invc.length}</span></h4>
@@ -2296,7 +2297,7 @@ function bindRoomCv(cv) {
 }
 function moveItem(it, s) { const room = myRoom(); if (!fits(room, it.k, s.c, s.r, it.id, it.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); render(); return; } const tops = SURF[it.k] != null ? room.items.filter(t => surfOf(t, room) === it) : [], dc = s.c - it.c, dr = s.r - it.r;
   it.c = s.c; it.r = s.r; if (s.wy != null) it.wy = s.wy; else delete it.wy;
-  tops.forEach(t => { const nc = t.c + dc, nr = t.r + dr; if (!room.items.some(o => o !== t && !tops.includes(o) && o.r >= 0 && o.c === nc && o.r === nr && isTopper(o.k))) { t.c = nc; t.r = nr; } });   // 위에 올린 소품도 같이 옮김
+  tops.forEach(t => { const nc = t.c + dc, nr = t.r + dr; if (!room.items.some(o => o !== t && !tops.includes(o) && o.r >= 0 && Math.abs(o.c - nc) < 1 && Math.abs(o.r - nr) < 1 && isTopper(o.k))) { t.c = nc; t.r = nr; } });   // 위에 올린 소품도 같이 옮김
   sfx('tap'); saveP(); render(); }
 function placeInv(x, s) {
   const room = myRoom(), f = FURN[x.k]; if (!s) return;
@@ -2517,3 +2518,10 @@ function roomAsDel(id, inv) {
 
 /* 가구 위 소품 높이 미세 조절 (d = 0 이면 처음대로) */
 function topDz(id, d) { const room = myRoom(), it = room.items.find(i => i.id === id); if (!it) return; it.dz = d ? Math.max(-40, Math.min(60, (it.dz || 0) + d)) : 0; if (!it.dz) delete it.dz; saveP(); render(); }
+
+/* 고른 가구를 반 칸씩 밀기 (벽 장식은 ↑↓ 가 높이 4px) */
+function nudgeItem(id, dc, dr) {
+  const room = myRoom(), it = room.items.find(i => i.id === id); if (!it) return;
+  if (it.r === -1) { if (dr) { const h = dimsOf(it.k, it.dir).h, wy = Math.max(0, Math.min(WALL_LIM - h, wyOf(it) + dr * 4)); return moveItem(it, { c: it.c, r: -1, wy }); } return moveItem(it, { c: it.c + dc * .5, r: -1, wy: it.wy }); }
+  moveItem(it, { c: it.c + dc * .5, r: it.r + dr * .5 });
+}
