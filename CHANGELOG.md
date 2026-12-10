@@ -760,3 +760,7 @@
 - `push-server/index.js`: 기다려 달라고 한 호출을 시간이 되면 다시 울림 → **알림 서버 다시 배포 필요** (Railway가 저장소에서 자동 배포하면 그대로 됨).
 - `firestore.rules`: PL이 답할 때 기다릴 시간(until · waitMin)도 저장할 수 있게, 규칙 버전 r228 → **규칙 다시 게시 필요**.
 - 적용: `index.html`, `push-server/index.js`, `firestore.rules`, `sw.js`, `CHANGELOG.md` (캐시 v228).
+
+## 폰 메뉴 글자 안 잘리게 (v229)
+- 폰 화면의 위쪽 메뉴 버튼을 **아이콘 위 · 글자 아래**로 바꿔 「대시보드 · 스케줄러 · 저택 지도 · 추리 보드 · 내 정보」가 「…」로 잘리지 않게 함 (한 줄 5칸이어도 다 보임).
+- 적용: `index.html`, `sw.js`, `CHANGELOG.md` (캐시 v229).

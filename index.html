@@ -370,7 +370,7 @@ p.muted.empty::before{content:"· · ·";display:block;letter-spacing:.3em;opaci
 body.chat-on.dock-mob #app{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
 body.chat-on.dock-mob #chatDock{visibility:hidden;transition:transform .25s,visibility 0s .25s}
 body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transform .25s}
-@media(max-width:560px){nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{min-width:0;padding:8px 2px!important;font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html.px nav button.on::before{display:none}}
+@media(max-width:560px){nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{min-width:0;padding:6px 2px!important;font-size:.84rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}nav button .ni{font-size:1.05rem;line-height:1.1}nav button .nl{font-size:.74rem;white-space:nowrap;letter-spacing:-.02em}html.px nav button.on::before{display:none}}   /* 폰: 아이콘 위 · 글자 아래 (안 잘리게) */
 </style>
 </head>
 <body>
@@ -703,7 +703,7 @@ function render(){
   // 폰: 묶음 이름 없이 한 줄로 합치고, 빈칸이 가장 적게 남는 열 수로
   const mob=window.matchMedia('(max-width:560px)').matches,ng=mob&&groups.length>1?[['',groups.flatMap(g=>g[1])]]:groups;
   const nCol=n=>n<=4?n:[4,3,5].reduce((b,c)=>((c-n%c)%c)<((b-n%b)%b)?c:b,4);
-  app.innerHTML=headerHtml()+ng.map((g,gi)=>`${ng.length>1?`<div class="navlabel">${g[0]}</div>`:''}<nav class="${gi===ng.length-1?'sub':''}"${mob?` style="grid-template-columns:repeat(${nCol(g[1].length)},1fr)"`:''}>${g[1].map(([k,v])=>`<button class="${tab===k?'on':''}" onclick="go('${k}')">${v}${badge(k)}</button>`).join('')}</nav>`).join('')+
+  app.innerHTML=headerHtml()+ng.map((g,gi)=>`${ng.length>1?`<div class="navlabel">${g[0]}</div>`:''}<nav class="${gi===ng.length-1?'sub':''}"${mob?` style="grid-template-columns:repeat(${nCol(g[1].length)},1fr)"`:''}>${g[1].map(([k,v])=>{const m=mob&&String(v).match(/^(\S+)\s+([\s\S]+)$/);return `<button class="${tab===k?'on':''}" onclick="go('${k}')">${m?`<span class="ni">${m[1]}</span><span class="nl">${m[2]}${badge(k)}</span>`:v+badge(k)}</button>`;}).join('')}</nav>`).join('')+
     `${typeof FEATS!=='undefined'&&FEATS[tab]?`<div style="margin:-4px 0 10px">${tab==='lockpick'?`<button class="sm" onclick="${typeof LP_T!=='undefined'&&LP_T?`RV='${LP_T.owner}';`:''}go('visit')">← 방으로</button>`:`<button class="sm" onclick="go('map')">← 저택 지도로</button>`}${MAP_PLACE?` <span class="muted">📍 ${esc(MAP_PLACE)}</span>`:''}</div>`:''}<div id="view">${(VIEWS[tab]||(()=>''))()}</div>`;
   markEmpty(app);
   $('#schedWrap').style.display=(IS_ADMIN&&tab==='sched')?'block':'none';
