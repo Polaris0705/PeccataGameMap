@@ -202,14 +202,18 @@ function speakerOf(m) {
   if (m.kind === 'ooc') return { name: m.pname || '?', sub: 'OOC' };
   return { name: cname(m.code), sub: m.pname || '' };
 }
+/* KP가 「이탈 공개」한 캐릭터: 탈락 그림(code~dep)이 있으면 그것, 없으면 원래 그림을 흑백으로 */
+function charGone(code) { return !!(code && typeof PUB !== 'undefined' && PUB && PUB.dep && PUB.dep[code] && PUB.dep[code].shown); }
 function charImgOf(code) {
   if (!code) return '';
+  if (charGone(code)) { const d = (PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']; if (d) return d; }
   const u = USERS.find(x => x.ho === code && x.charImg);
   return (u && u.charImg) || (PORTRAITS.tokens || {})[code] || (PORTRAITS.portraits || {})[code] || '';
 }
 function avatarHtml(code, name, uid) {
   const src = code ? charImgOf(code) : (uid && (userOf(uid) || {}).avatar) || '';
-  return src ? `<img src="${src}" alt="">` : esc((name || '?').slice(0, 1));
+  const gray = code && charGone(code) && !((PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']);
+  return src ? `<img src="${src}" alt=""${gray ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : esc((name || '?').slice(0, 1));
 }
 function diceHtml(d) {
   const det = (d.terms || []).map(x => x.rolls ? `${esc(x.t)}[${x.rolls.join(',')}]` : esc(x.t)).join(' ');

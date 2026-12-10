@@ -1672,7 +1672,7 @@ function derivePublic(st){
   const color=n=>(st.customColors||{})[n]||PAL[((st.pcIdx||{})[n]??0)%8];
   const occ={};
   Object.entries(st.schedule||{}).forEach(([c,o])=>{const k=Object.keys(o||{});if(k.length){occ[c]={};k.forEach(x=>occ[c][x]=1);}});
-  const dep={};Object.entries(st.departures||{}).forEach(([c,d])=>dep[c]={day:d.day,slot:d.slot});
+  const dep={};Object.entries(st.departures||{}).forEach(([c,d])=>dep[c]=d.shown?{day:d.day,slot:d.slot,shown:1}:{day:d.day,slot:d.slot});
   return clean({
     days:st.days,slotsPerDay:st.slotsPerDay,dayNames:st.dayNames,names:st.names,
     maps:maps.filter(m=>m.revealed).map(m=>({key:m.key,name:m.name,ver:m.ver||0})),

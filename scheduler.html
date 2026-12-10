@@ -499,6 +499,11 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
             <label>이탈 사유</label>
             <input type="text" id="depReason" placeholder="예: 사망, 납치, 귀가...">
           </div>
+          <div class="frow">
+            <label>탈락 그림 (없으면 원래 그림을 흑백으로)</label>
+            <div id="depImgRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"></div>
+          </div>
+          <div class="frow" id="depRevealRow"></div>
           <div style="margin-top:4px;">
             <button class="btn dng sm" onclick="clearDeparture()" style="font-size:11px;">이탈 해제</button>
           </div>
@@ -654,14 +659,20 @@ function isHO(c){return HOS.includes(c);}
 function charBg(c){return isHO(c)?'var(--accent3)':'#eef2fb';}
 function charFg(c){return isHO(c)?'var(--accent)':'#2a5a9b';}
 function charSc(c){return c.replace('NPC','N').replace('HO','');}
+/* 이탈 공개된 캐릭터: 탈락용 그림(c~dep)이 있으면 그것, 없으면 원래 그림을 흑백으로 */
+function depShown(c){const d=S.departures[c];return !!(d&&d.shown);}
+function depPassed(c){const d=S.departures[c];if(!d||!S.now)return false;return S.now.d>d.day||(S.now.d===d.day&&S.now.s>=d.slot);}
+function effImg(c,kind){const g=depShown(c),dp=g?(kind==='tok'?(S.tokens[c+'~dep']||S.portraits[c+'~dep']):(S.portraits[c+'~dep']||S.tokens[c+'~dep'])):'';
+  if(dp)return{src:dp,gray:false};const src=kind==='tok'?(S.tokens[c]||S.portraits[c]):S.portraits[c];return{src:src||'',gray:g};}
+const GRAYCSS='filter:grayscale(1) brightness(.7);';
 function tokenTag(c,size=20){
-  const t=S.tokens[c]||S.portraits[c];
-  if(t)return`<img style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;" src="${t}">`;
+  const E=effImg(c,'tok'),t=E.src;
+  if(t)return`<img style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;${E.gray?GRAYCSS:''}" src="${t}">`;
   return`<div style="width:${size}px;height:${size}px;border-radius:50%;background:${charBg(c)};color:${charFg(c)};font-size:${size>14?8:6}px;display:flex;align-items:center;justify-content:center;font-family:var(--font);font-weight:700;">${charSc(c)}</div>`;
 }
 function portraitTag(c,w=26,h=26,r=3){
-  const p=S.portraits[c];
-  if(p)return`<img style="width:${w}px;height:${h}px;border-radius:${r}px;object-fit:cover;border:1px solid var(--border2);" src="${p}">`;
+  const E=effImg(c,'port'),p=E.src;
+  if(p)return`<img style="width:${w}px;height:${h}px;border-radius:${r}px;object-fit:cover;border:1px solid var(--border2);${E.gray?GRAYCSS:''}" src="${p}">`;
   return`<div style="width:${w}px;height:${h}px;border-radius:${r}px;background:${charBg(c)};color:${charFg(c)};font-size:9px;display:flex;align-items:center;justify-content:center;font-family:var(--font);font-weight:700;border:1px solid var(--border);">${charSc(c)}</div>`;
 }
 
@@ -688,21 +699,21 @@ function renderSidebar(){
     codes.forEach(c=>{
       const n=filled(c),max=totalSlots();
       const dot=n===0?'s-free':n<max?'s-partial':'s-busy';
-      const port=S.portraits[c],tok=S.tokens[c];
+      const EP=effImg(c,'port'),ET=effImg(c,'tok'),port=EP.src,tok=S.tokens[c]&&ET.src,gP=EP.gray?` style="${GRAYCSS}"`:'',gT=ET.gray?` style="${GRAYCSS}"`:'';
       h+=`<div class="char-item">
         <div class="portrait-wrap" title="포트레이트 업로드">
-          ${port?`<img src="${port}" alt="">`:`<div class="portrait-ph" style="background:${charBg(c)};color:${charFg(c)};">${charSc(c)}</div>`}
+          ${port?`<img src="${port}" alt=""${gP}>`:`<div class="portrait-ph" style="background:${charBg(c)};color:${charFg(c)};">${charSc(c)}</div>`}
           <div class="portrait-hover"><span>PORT</span></div>
           <input type="file" accept="image/*" onchange="loadPortrait(event,'${c}')">
         </div>
         <div class="token-wrap" title="토큰 업로드">
-          ${tok?`<img src="${tok}" alt="">`:`<div class="token-ph" style="background:${charBg(c)};color:${charFg(c)};">${charSc(c)[0]||'?'}</div>`}
+          ${tok?`<img src="${tok}" alt=""${gT}>`:`<div class="token-ph" style="background:${charBg(c)};color:${charFg(c)};">${charSc(c)[0]||'?'}</div>`}
           <div class="token-hover"><span>TOK</span></div>
           <input type="file" accept="image/*" onchange="loadToken(event,'${c}')">
         </div>
         <div class="char-info">
           <div class="char-name${S.departures[c]?' departed-name':''}" onclick="openNameEdit('${c}')" title="클릭 → 이름 변경">${S.names[c]}</div>
-          ${S.departures[c]?`<div style="font-size:9px;color:var(--text3);">✈ ${departureLabel('${c}')}</div>`:''}
+          ${S.departures[c]?`<div style="font-size:9px;color:var(--text3);">✈ ${departureLabel(c)}${depShown(c)?' · 공개됨':depPassed(c)?` <button class="btn sm" style="font-size:9px;padding:1px 5px" onclick="event.stopPropagation();depReveal('${c}',true)">이탈 공개</button>`:''}</div>`:''}
           <div class="char-code">${c}</div>
         </div>
         <div class="status-dot ${dot}"></div>
@@ -762,8 +773,27 @@ function openDepartureEdit(c){
     rebuildDepSlots(1);
   }
   ds.onchange=()=>rebuildDepSlots(+ds.value);
+  depImgUI();
   document.getElementById('departureModal').classList.add('open');
 }
+/* 탈락 그림 (초상화 · 토큰) 올리기 · 지우기 · 이탈 공개 */
+function depImgUI(){
+  const c=_depChar,box=(k,lab,r)=>{const v=(k==='p'?S.portraits:S.tokens)[c+'~dep'];
+    return`<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--text2);">${lab}
+      <label style="width:44px;height:44px;border-radius:${r};overflow:hidden;border:1px dashed var(--border2);display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--bg3);">
+        ${v?`<img src="${v}" style="width:100%;height:100%;object-fit:cover;">`:'<span style="font-size:18px;color:var(--text3)">＋</span>'}
+        <input type="file" accept="image/*" style="display:none" onchange="depImgLoad(event,'${k}')"></label>
+      ${v?`<button class="btn sm" style="font-size:9px;padding:1px 5px" onclick="depImgDel('${k}')">지우기</button>`:''}</div>`;};
+  document.getElementById('depImgRow').innerHTML=box('p','초상화','4px')+box('t','토큰','50%');
+  const dep=S.departures[c],rv=document.getElementById('depRevealRow');
+  if(!dep){rv.innerHTML='<div style="font-size:11px;color:var(--text3)">이탈을 적용한 뒤, 이탈 칸이 지나면 「이탈 공개」로 그림을 바꿀 수 있어요.</div>';return;}
+  rv.innerHTML=dep.shown?`<div style="font-size:11px;color:var(--text2)">✓ 이탈 공개됨 · KP · PL 화면에서 탈락 그림으로 보여요. <button class="btn sm" style="font-size:10px" onclick="depReveal('${c}',false)">공개 취소</button></div>`
+    :depPassed(c)?`<button class="btn pri sm" onclick="depReveal('${c}',true)">🕯 이탈 공개 (그림 바꾸기)</button>`
+    :'<div style="font-size:11px;color:var(--text3)">이탈 칸이 지나면(▶ 다음 칸으로) 「이탈 공개」 버튼이 생겨요.</div>';
+}
+function depImgLoad(ev,k){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{(k==='p'?S.portraits:S.tokens)[_depChar+'~dep']=e.target.result;depImgUI();renderSidebar();renderSchedule();};r.readAsDataURL(f);}
+function depImgDel(k){delete (k==='p'?S.portraits:S.tokens)[_depChar+'~dep'];depImgUI();renderSidebar();renderSchedule();}
+function depReveal(c,on){const d=S.departures[c];if(!d)return;if(on)d.shown=true;else delete d.shown;if(document.getElementById('departureModal').classList.contains('open'))depImgUI();renderSidebar();renderSchedule();}
 function setDepMode(mode){
   _depMode=mode;
   document.getElementById('depModeSlot').className='tog'+(mode==='slot'?' sel':'');
@@ -780,7 +810,7 @@ function confirmDeparture(){
   const day=+document.getElementById('depDay').value;
   const slot=_depMode==='day'?1:+document.getElementById('depSlot').value;
   const reason=document.getElementById('depReason').value.trim()||'이탈';
-  S.departures[_depChar]={day,slot,reason,_dayMode:_depMode==='day'};
+  const old=S.departures[_depChar]||{};S.departures[_depChar]={day,slot,reason,_dayMode:_depMode==='day'};if(old.shown)S.departures[_depChar].shown=true;
   closeOverlay('departureModal');
   renderSchedule();
 }
@@ -989,7 +1019,7 @@ function setScheduleType(type){
 function rebuildParts(){
   document.getElementById('mParts').innerHTML=ALL.map(c=>{
     const sel=MS.parts.includes(c);
-    const realImg=(S.tokens[c]||S.portraits[c])?`<img src="${S.tokens[c]||S.portraits[c]}" style="width:18px;height:18px;border-radius:50%;object-fit:cover;">`:`<div class="tog-ph" style="background:${charBg(c)};color:${charFg(c)};">${charSc(c)}</div>`;
+    const realImg=effImg(c,'tok').src?`<img src="${effImg(c,'tok').src}" style="width:18px;height:18px;border-radius:50%;object-fit:cover;${effImg(c,'tok').gray?GRAYCSS:''}">`:`<div class="tog-ph" style="background:${charBg(c)};color:${charFg(c)};">${charSc(c)}</div>`;
     return`<button class="tog${sel?' sel':''}" onclick="togPart('${c}')">${realImg}${S.names[c]}</button>`;
   }).join('');
 }
@@ -1179,11 +1209,11 @@ function redrawMap(){
       for(;;){cols=Math.max(1,Math.floor((pl.w-6+gap)/(tok_r*2+gap)));rows=Math.ceil(chars.length/cols);if(rows*(tok_r*2+gap)<=avH-6)break;if(tok_r<=4){if(avH<pl.h){avH=pl.h;tok_r=Math.max(5,20*MK);continue;}break;}tok_r-=.5;}
       chars.forEach((c,i)=>{
         const r=Math.floor(i/cols),k=i%cols,tx=pl.x+4+(tok_r*2+gap)*k,ty=Math.max(pl.y+2,pl.y+pl.h-4-(rows-r)*(tok_r*2+gap)+gap);
-        const tokSrc=S.tokens[c]||S.portraits[c];
+        const tE=effImg(c,'tok'),tokSrc=tE.src;
         if(tokSrc){
           const tImg=new Image();tImg.src=tokSrc;
           ctx.save();ctx.beginPath();ctx.arc(tx+tok_r,ty+tok_r,tok_r,0,Math.PI*2);ctx.clip();
-          ctx.drawImage(tImg,tx,ty,tok_r*2,tok_r*2);ctx.restore();
+          if(tE.gray)ctx.filter='grayscale(1) brightness(.7)';ctx.drawImage(tImg,tx,ty,tok_r*2,tok_r*2);ctx.restore();
           ctx.beginPath();ctx.arc(tx+tok_r,ty+tok_r,tok_r,0,Math.PI*2);
           ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5;ctx.stroke();
         } else {
