@@ -649,7 +649,7 @@ async function onAuth(u){
   if(IS_ADMIN){
     sub(B.onCol('itemDefs',l=>{DEFS=l.sort((a,b)=>(a.at||0)-(b.at||0));softRender();}));
     sub(B.onCol('recipes',l=>{RECIPES=l;softRender();}));
-    sub(B.onCol('calls',l=>{const pv={};CALLS.forEach(c=>pv[c.id]=c);if(CALLS.length||l.length)l.forEach(c=>{const p=pv[c.id];if(p&&c.id!==ME.uid&&!p.ack&&c.ack&&c.reply&&c.reply!=='ok'){const u=userOf(c.id);toast(`🔔 ${u?(u.ho?cname(u.ho):uname(u)):'?'}: ${REPLY[c.reply]}`);try{beep();}catch(e){}}});CALLS=l;softRender();}));
+    sub(B.onCol('calls',l=>{const pv={};CALLS.forEach(c=>pv[c.id]=c);if(CALLS.length||l.length)l.forEach(c=>{const p=pv[c.id];if(p&&c.id!==ME.uid&&!p.ack&&c.ack&&c.reply&&c.reply!=='ok'){const u=userOf(c.id);toast(`🔔 ${u?(u.ho?cname(u.ho):uname(u)):'?'}: ${replyTxt(c)}`);try{beep();}catch(e){}}});CALLS=l;softRender();}));
     mountScheduler();
   }
   sub(B.onDoc('calls/'+u.uid,d=>{onCall(d);}));   // KP도 HO를 맡을 수 있으니 모두 호출을 받음
@@ -796,9 +796,9 @@ let titleTimer=null;
 function onCall(d){
   CALL=d;const bar=$('#callBar');
   if(d&&!d.ack){
-    $('#callMsg').textContent=(d.pre?'⏳ ':'')+(d.msg||'차례!');$('#callSub').textContent=`${d.by||'KP'} · ${ago(d.at)}`;bar.style.display='block';bar.classList.toggle('pre',!!d.pre);
+    $('#callMsg').textContent=(d.pre?'⏳ ':'')+(d.again?'(다시) ':'')+(d.msg||'차례!');$('#callSub').textContent=`${d.by||'KP'} · ${ago(d.at)}${d.again?` · ${d.again+1}번째 호출`:''}`;bar.style.display='block';bar.classList.toggle('pre',!!d.pre);
     const CL=(d.links||[]).filter(l=>l&&l.url),sl=CL.length?(CL.length===1?`<button class="slbtn" onclick="slOpen(0)">🔗 ${esc(CL[0].name||'링크')}</button>`:`<button class="slbtn" onclick="slPick()">🔗 링크 ${CL.length}</button>`):'';
-    $('#callBtns').innerHTML=d.pre?`<button class="primary" onclick="ackCall('ok')">알겠음</button>${sl}`:`<button class="primary" onclick="ackCall('go');slOpen(0)">지금 갈게${CL.length?' 🔗':''}</button><button onclick="ackCall('5m')">5분만</button><button onclick="ackCall('no')">지금 어려움</button>${sl}`;
+    $('#callBtns').innerHTML=d.pre?`<button class="primary" onclick="ackCall('ok')">알겠음</button>${sl}`:`<button class="primary" onclick="ackCall('go');slOpen(0)">지금 갈게${CL.length?' 🔗':''}</button>${d.again?`<button onclick="callWaitAsk()">⏳ 조금만 더</button><button onclick="ackCall('cant')">못 가요</button>`:`<button onclick="ackCall('5m')">5분만</button><button onclick="ackCall('no')">지금 어려움</button>`}${sl}`;
     clearInterval(window.RERING);let n=0;window.RERING=setInterval(()=>{if(!CALL||CALL.ack||n>=3)return clearInterval(window.RERING);n++;beep();try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
       try{if(document.hidden&&window.Notification&&Notification.permission==='granted')new Notification(CONFIG.title,{body:'(다시) '+(CALL.msg||'차례!')});}catch(e){}},150000);   // 확인 안 하면 2분 30초마다 다시 (3번까지)
     if(d.at!==lastCallAt){lastCallAt=d.at;beep();
@@ -811,7 +811,13 @@ function callPad(){const bar=$('#callBar');document.body.style.paddingTop=bar&&b
 window.addEventListener('resize',()=>{try{callPad()}catch(e){}});
 try{window.matchMedia('(max-width:560px)').addEventListener('change',()=>{try{softRender()}catch(e){}});}catch(e){}
 function gatherGo(i){if(CALL&&!CALL.ack&&String(CALL.msg||'').startsWith('📣'))ackCall('go');selectPlace(i);}
-function ackCall(r){if(CALL)B.update('calls/'+ME.uid,{ack:true,reply:r||'ok',ackAt:Date.now()});}
+function ackCall(r,min){if(!CALL)return;const now=Date.now(),o={ack:true,reply:r||'ok',ackAt:now,until:0,waitMin:0};
+  if(r==='5m'){o.until=now+5*60000;o.waitMin=5;}if(r==='wait'){const m=Math.max(1,Math.min(60,min|0||5));o.until=now+m*60000;o.waitMin=m;}   // 시간이 되면 다시 울림 (알림 서버 · KP 화면)
+  B.update('calls/'+ME.uid,o).catch(e=>toast('응답을 보내지 못했어요: '+(e.code||e.message)));
+  if(o.until)toast(`${o.waitMin}분 뒤에 다시 알려 드릴게요`);}
+function callWaitAsk(){modal(`<h2 style="color:var(--gold2);margin-top:0">⏳ 얼마나 더 기다려 주면 될까요?</h2><p class="muted">고른 시간이 지나면 다시 호출이 울려요.</p>
+  <div class="row" style="gap:6px;flex-wrap:wrap">${[5,10,15,20,30].map(m=>`<button onclick="closeModal();ackCall('wait',${m})">${m}분</button>`).join('')}</div>
+  <button style="margin-top:12px;width:100%" onclick="closeModal()">취소</button>`);}
 function askNotify(){if(!window.Notification)return toast('이 브라우저는 알림을 지원하지 않아요');Notification.requestPermission().then(p=>toast(p==='granted'?'알림을 켬':'알림이 허용되지 않음'));}
 
 /* ================= 앱 설치 / 푸시 ================= */
@@ -1012,7 +1018,7 @@ function gsModal(){const e=window._eg;
    <h3>🤖 파티 게임 봇 이름</h3><p class="muted" style="margin:0 0 4px">방장이 봇을 추가하면 이 중에서 무작위로 붙어요 (한 방에 겹치지 않게) · 모자라면 기본 이름</p>
    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">${BOT_NAMES.map((n,i)=>`<input placeholder="${esc(n)}" maxlength="12" value="${esc((e.botNames||[])[i]||'')}" oninput="_eg.botNames[${i}]=this.value">`).join('')}</div>
    <h3>방 · 글자</h3><div class="row" style="gap:6px;flex-wrap:wrap"><button class="sm" onclick="openRoomSettings()">🗺 방 기능 · 세부 지도 설정</button><button class="sm" onclick="closeModal();txToggle(true)">✏ 화면 글자 고치기</button></div>
-   <div class="row"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveGameSettings()">저장</button></div>`);}
+   <div class="row" style="margin-top:16px"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveGameSettings()">저장</button></div>`);}
 async function saveGameSettings(){const e=window._eg;e.perDay=Math.max(1,Math.min(20,e.perDay|0||3));e.coins=Math.max(1,Math.min(500,e.coins|0||5));
   const links=(e.links||[]).map(l=>({name:String(l.name||'').trim().slice(0,20),url:String(l.url||'').trim()})).filter(l=>l.url);delete e.links;const botNames=(e.botNames||[]).map(n=>String(n||'').trim().slice(0,12));delete e.botNames;
   try{await B.set('settings/game',{egg:clean(e),links,botNames},true);}catch(x){return toast('저장 실패: '+(x.code||x.message));}closeModal();toast('저장했어요');}
@@ -1046,7 +1052,7 @@ function checkAtt(){
 /* ================= 진행도 ================= */
 function freshP(){return {coins:CONFIG.startCoins,earned:0,plotCount:3,plots:Array.from({length:6},()=>({seed:null,start:0,dur:0})),riddles:{},owned:['t0'],title:'t0',frame:'',secret:false,memo:''};}
 /* Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 (KP에게만 알림) — 규칙을 바꾸면 firestore.rules 의 rulesver 이름과 같이 올림 */
-const RULES_VER='r226';
+const RULES_VER='r228';
 async function rulesCheck(){try{await B.get('rulesver/'+RULES_VER);rulesBar(false);}catch(e){if(/permission|insufficient/i.test((e&&(e.code||e.message))||''))rulesBar(true);}}
 function rulesBar(on){let el=document.getElementById('rulesBar');if(!on){if(el)el.remove();return;}if(el)return;el=document.createElement('div');el.id='rulesBar';
   el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9000;background:#5a1a1a;color:#fff;border:1px solid #c66;border-radius:8px;padding:10px 12px;font-size:.88rem;box-shadow:0 4px 14px rgba(0,0,0,.4)';
@@ -1319,8 +1325,8 @@ async function gatherSend(){
 }
 function gatherReply(g){
   const c=CALL;if(!c||!String(c.msg||'').startsWith('📣')||(c.at||0)<(g.at||0)-60000)return '';
-  if(!c.ack)return `<div class="row" style="margin-top:8px;gap:6px"><span class="muted" style="flex:0 0 auto">응답:</span><button class="sm primary" onclick="ackCall('go');slOpen(0)">지금 갈게${callLinks().length?' 🔗':''}</button><button class="sm" onclick="ackCall('5m')">5분만</button><button class="sm" onclick="ackCall('no')">어려움</button></div>`;
-  return `<p class="muted" style="margin:6px 0 0">내 응답: <b>${REPLY[c.reply]||'확인 ✓'}</b></p>`;
+  if(!c.ack)return `<div class="row" style="margin-top:8px;gap:6px"><span class="muted" style="flex:0 0 auto">응답:</span><button class="sm primary" onclick="ackCall('go');slOpen(0)">지금 갈게${callLinks().length?' 🔗':''}</button>${c.again?`<button class="sm" onclick="callWaitAsk()">⏳ 조금만 더</button><button class="sm" onclick="ackCall('cant')">못 가요</button>`:`<button class="sm" onclick="ackCall('5m')">5분만</button><button class="sm" onclick="ackCall('no')">어려움</button>`}</div>`;
+  return `<p class="muted" style="margin:6px 0 0">내 응답: <b>${replyTxt(c)}</b></p>`;
 }
 function clearGather(){B.set('settings/rooms',{gather:null},true);}
 /* ---- 이스터에그 은화 ---- */
@@ -1763,10 +1769,16 @@ async function reject(id){window._bookList=!!window._bookListBack;await B.update
 /* ================= KP: 호출·대기열 ================= */
 let QADD={label:'',codes:[]};
 const callOf=uid=>CALLS.find(c=>c.id===uid);
-const REPLY={go:'✓ 갈게',ok:'확인 ✓','5m':'⏳ 5분만',no:'✕ 어려움'};
+const REPLY={go:'✓ 갈게',ok:'확인 ✓','5m':'⏳ 5분만',wait:'⏳ 조금만 더',no:'✕ 어려움',cant:'✕ 못 가요'};
+const CALL_KEEP=30*60000;   // 답은 30분 동안만 보여 줌
+function replyTxt(c){if((c.reply==='5m'||c.reply==='wait')&&c.until){const left=Math.ceil((c.until-Date.now())/60000);return c.reply==='wait'?`⏳ ${c.waitMin||''}분 더 기다려 달래요${left>0?` · ${left}분 남음`:''}`:`⏳ 5분만${left>0?` · ${left}분 남음`:''}`;}return REPLY[c.reply]||'확인 ✓';}
+/* 기다려 달라고 한 시간이 지나면 다시 호출 (알림 서버가 먼저 하고, 서버가 멈췄을 때만 KP 화면이 대신) */
+function callReRing(){if(!IS_ADMIN)return;const now=Date.now();CALLS.forEach(c=>{if(c.ack&&c.until&&now>c.until+90000&&(c.reply==='5m'||c.reply==='wait'))B.update('calls/'+c.id,{ack:false,at:now,again:(c.again||0)+1,until:0,reply:'',waitMin:0}).catch(()=>{});});}
+setInterval(()=>{try{callReRing();if(typeof tab!=='undefined'&&(tab==='kqueue'||tab==='kdash'))softRender();}catch(e){}},30000);
 function callState(uid){const c=callOf(uid),u=userOf(uid),pf=u&&u.push===false?' <span title="푸시 알림이 꺼져 있어요 (앱을 열어 둬야 호출을 받아요)">🔕</span>':'';if(!c)return pf;
-  if(c.ack)return `<span class="badge ${c.reply==='no'?'rejected':c.reply==='5m'?'pending':'approved'}">${REPLY[c.reply]||'확인 ✓'}</span>${pf}`;
-  const m=Math.floor((Date.now()-(c.at||0))/60000);return `<span class="badge ${m>=3?'rejected':'pending'}">${c.pre?'예고':'호출'} ${m>=3?`⚠ ${m}분째 미확인`:'중…'}</span>${pf}`;}
+  if(c.ack){const wt=(c.reply==='5m'||c.reply==='wait')&&c.until;if(!wt&&Date.now()-(c.ackAt||0)>CALL_KEEP)return pf;
+    const late=wt&&Date.now()>c.until;return `<span class="badge ${c.reply==='no'||c.reply==='cant'?'rejected':wt?'pending':'approved'}">${late?'⏰ 다시 부르는 중…':replyTxt(c)}</span>${wt||late?'':` <small class="muted">${ago(c.ackAt||c.at)}</small>`}${pf}`;}
+  const m=Math.floor((Date.now()-(c.at||0))/60000);return `<span class="badge ${m>=3?'rejected':'pending'}">${c.pre?'예고':'호출'}${c.again?` (${c.again+1}번째)`:''} ${m>=3?`⚠ ${m}분째 미확인`:'중…'}</span>${pf}`;}
 VIEWS.kqueue=()=>{
   const ps=players();
   const cur=QUEUE.find(q=>q.status==='current');

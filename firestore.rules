@@ -91,7 +91,8 @@ service cloud.firestore {
     match /calls/{uid} {
       allow read: if isMe(uid) || isAdmin();
       allow write: if isAdmin();
-      allow update: if isMe(uid) && onlyChanges(['ack', 'reply', 'ackAt']);
+      allow update: if isMe(uid) && onlyChanges(['ack', 'reply', 'ackAt', 'until', 'waitMin'])
+        && request.resource.data.ack == true;   // PL은 답하기만 (다시 울리기는 알림 서버 · KP)
     }
 
     match /drops/{id} {
@@ -191,7 +192,7 @@ service cloud.firestore {
 
     // 규칙 버전 표시: 앱의 RULES_VER 와 같은 이름만 읽힘 → KP 앱이 「규칙을 다시 게시해 주세요」를 띄울지 판단 (규칙을 바꿀 때마다 둘 다 올림)
     match /rulesver/{v} {
-      allow get: if signedIn() && v == 'r226';
+      allow get: if signedIn() && v == 'r228';
     }
 
     match /settings/{id} {

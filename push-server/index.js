@@ -57,6 +57,28 @@ function watch(col) {
 }
 ['calls', 'bookings', 'items'].forEach(watch);
 
+/* 「5분만」 · 「조금만 더」로 기다려 달라고 한 호출: 시간이 되면 다시 울림 (calls/{uid} 를 ack:false 로 되돌리면 위의 watch 가 푸시를 보냄) */
+const reRingT = new Map();
+db.collection('calls').onSnapshot(s => {
+  s.docChanges().forEach(ch => {
+    const id = ch.doc.id, c = ch.type === 'removed' ? null : ch.doc.data();
+    clearTimeout(reRingT.get(id)); reRingT.delete(id);
+    if (!c || !c.ack || !c.until || !['5m', 'wait'].includes(c.reply)) return;
+    const until = c.until;
+    reRingT.set(id, setTimeout(async () => {
+      reRingT.delete(id);
+      try {
+        const ref = db.doc('calls/' + id);
+        await db.runTransaction(async tx => {
+          const d = (await tx.get(ref)).data();
+          if (!d || !d.ack || d.until !== until) return;   // 그 사이 다시 답했거나 KP가 새로 호출함
+          tx.update(ref, { ack: false, at: Date.now(), again: (d.again || 0) + 1, until: 0, reply: '', waitMin: 0 });
+        });
+      } catch (e) { lastError = 'rering: ' + e.message; console.error(lastError); }
+    }, Math.max(0, until - Date.now())));
+  });
+}, e => { lastError = 'calls rering: ' + e.message; console.error(lastError); });
+
 // 채팅 언급·귓속말: 앱이 pings 문서를 남기면 보내고 지움
 db.collection('pings').onSnapshot(s => {
   s.docChanges().forEach(ch => {
