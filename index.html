@@ -663,6 +663,7 @@ async function onAuth(u){
   if(typeof socialOnAuth==='function')socialOnAuth(sub);
   if(typeof boardOnAuth==='function')boardOnAuth(sub);
   if(typeof dropOnAuth==='function')dropOnAuth(sub);
+  if(IS_ADMIN)rulesCheck();
   if(typeof avOnAuth==='function')avOnAuth(sub);
   if(typeof roomOnAuth==='function')roomOnAuth(u);
 }
@@ -1044,6 +1045,13 @@ function checkAtt(){
 
 /* ================= 진행도 ================= */
 function freshP(){return {coins:CONFIG.startCoins,earned:0,plotCount:3,plots:Array.from({length:6},()=>({seed:null,start:0,dur:0})),riddles:{},owned:['t0'],title:'t0',frame:'',secret:false,memo:''};}
+/* Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 (KP에게만 알림) — 규칙을 바꾸면 firestore.rules 의 rulesver 이름과 같이 올림 */
+const RULES_VER='r226';
+async function rulesCheck(){try{await B.get('rulesver/'+RULES_VER);rulesBar(false);}catch(e){if(/permission|insufficient/i.test((e&&(e.code||e.message))||''))rulesBar(true);}}
+function rulesBar(on){let el=document.getElementById('rulesBar');if(!on){if(el)el.remove();return;}if(el)return;el=document.createElement('div');el.id='rulesBar';
+  el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9000;background:#5a1a1a;color:#fff;border:1px solid #c66;border-radius:8px;padding:10px 12px;font-size:.88rem;box-shadow:0 4px 14px rgba(0,0,0,.4)';
+  el.innerHTML='<b>⚠ Firestore 규칙을 다시 게시해 주세요</b><br>앱은 새 버전인데 규칙이 예전 그대로라 일부 기능이 막힐 수 있어요. Firebase 콘솔 → Firestore Database → 규칙에 저장소의 <code>firestore.rules</code>를 붙여 넣고 게시해 주세요. <div style="margin-top:6px;display:flex;gap:6px"><button class="sm" onclick="rulesCheck()">다시 확인</button><button class="sm" onclick="this.closest(\'#rulesBar\').remove()">닫기</button></div>';
+  document.body.appendChild(el);}
 function saveP(){if(typeof RAS!=='undefined'&&RAS){if(P&&P.room)B.update('progress/'+RAS,{room:clean(P.room)}).catch(e=>toast('저장하지 못했어요: '+(e.code||e.message)));return;}if(ME&&P)B.set('progress/'+ME.uid,clean(P));}
 function earn(n){P.coins+=n;P.earned+=n;if(typeof logAct==='function')logAct(n);if(n>0&&typeof noteTry==='function')noteTry();saveP();if(n>0)sfx('coin');}
 function spend(n){if(P.coins<n){toast('은화가 부족');return false;}P.coins-=n;if(typeof logAct==='function')logAct(-n);saveP();return true;}

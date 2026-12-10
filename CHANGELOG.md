@@ -744,3 +744,9 @@
 - 지급 · 방에 놓기 · 조합 결과에도 도트 정보가 그대로 따라감.
 - `firestore.rules`: PL이 자기 물건의 그림 필드만 바꿀 수 있게 허용 → **규칙 다시 게시 필요**.
 - 적용: `itemdot.js`(새 파일), `index.html`, `handout.js`, `drops.js`, `firestore.rules`, `sw.js`, `CHANGELOG.md` (캐시 v226).
+
+## 규칙 게시 알림 (v227)
+- KP로 들어오면 Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 확인함. 예전 규칙이면 화면 아래에 **「Firestore 규칙을 다시 게시해 주세요」** 알림이 뜸 (다시 확인 · 닫기).
+- `firestore.rules`에 규칙 버전 표시(`rulesver`) 추가 → **규칙 다시 게시 필요** (v226 변경분과 함께).
+- 앞으로 규칙을 바꿀 때마다 앱의 `RULES_VER`와 규칙의 `rulesver` 이름을 같이 올림.
+- 적용: `index.html`, `firestore.rules`, `sw.js`, `CHANGELOG.md` (캐시 v227).

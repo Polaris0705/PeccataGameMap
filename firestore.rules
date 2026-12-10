@@ -189,6 +189,11 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/rooms/$(request.resource.data.room));
     }
 
+    // 규칙 버전 표시: 앱의 RULES_VER 와 같은 이름만 읽힘 → KP 앱이 「규칙을 다시 게시해 주세요」를 띄울지 판단 (규칙을 바꿀 때마다 둘 다 올림)
+    match /rulesver/{v} {
+      allow get: if signedIn() && v == 'r226';
+    }
+
     match /settings/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
