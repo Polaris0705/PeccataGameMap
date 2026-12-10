@@ -117,7 +117,9 @@ service cloud.firestore {
         && request.resource.data.defId == get(/databases/$(database)/documents/drops/$(request.resource.data.dropId)).data.defId
         && request.resource.data.revealed == false;
       allow update: if signedIn() && resource.data.owner == request.auth.uid
-        && onlyChanges(['owner', 'ownerName', 'fromName', 'seen', 'inspectReq']);
+        && (onlyChanges(['owner', 'ownerName', 'fromName', 'seen', 'inspectReq'])
+          // 자기 물건 그림을 도트 편집기로 고치기
+          || (onlyChanges(['img', 'imgPx', 'imgW', 'imgH', 'imgN', 'imgMs']) && request.resource.data.img is string && request.resource.data.img.size() < 400000));
       allow delete: if signedIn() && resource.data.owner == request.auth.uid;
       allow create: if signedIn()
         && request.resource.data.owner == request.auth.uid

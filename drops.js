@@ -30,6 +30,7 @@ const DROP_PIX = {};
 function dropPic(d) {
   if (!d.img) return null; const c = DROP_PIX[d.img]; if (c) return c.ok ? c.im : null;
   const e = DROP_PIX[d.img] = { ok: false }, src = new Image();
+  if ((d.imgN || 1) > 1 && typeof itemPicFirst === 'function') { itemPicFirst(d, f => { if (!f) return; try { const url = typeof pixelize === 'function' ? pixelize(f, { w: 16, h: 16 }) : f.src, im = new Image(); im.onload = () => { e.im = im; e.ok = true; if (typeof IMGV !== 'undefined') IMGV++; dropSoft(); }; im.src = url; } catch (x) {} }); return null; }   // 움직이는 그림은 첫 장면만
   src.onload = () => { try { const url = typeof pixelize === 'function' ? pixelize(src, { w: 16, h: 16 }) : d.img, im = new Image(); im.onload = () => { e.im = im; e.ok = true; if (typeof IMGV !== 'undefined') IMGV++; dropSoft(); }; im.src = url; } catch (x) {} };
   src.src = d.img; return null;
 }
@@ -75,7 +76,7 @@ async function dropPick(L, furn) {
   if (!got.length) return; sfx('ok'); if (typeof buzz === 'function') buzz(30);
   const where = furn && FURN[furn.k] ? `${FURN[furn.k].name} 안에서 ` : '';
   modal(`<div style="text-align:center;font-size:2.2rem">✨</div><h2 style="text-align:center;color:var(--gold2);margin:4px 0">${where}무언가를 찾았어요</h2>
-    ${got.map(d => `<div class="card" style="display:flex;gap:10px;align-items:center">${d.img ? `<img class="thumb" src="${d.img}" style="width:56px;height:56px">` : '<div class="noimg" style="width:56px;height:56px">📦</div>'}<div><b>${esc(d.name || '아이템')}</b><div class="muted">${esc(d.desc || '')}</div></div></div>`).join('')}
+    ${got.map(d => `<div class="card" style="display:flex;gap:10px;align-items:center">${d.img ? itemPic(d, 56, 'border-radius:6px;flex:0 0 auto') : '<div class="noimg" style="width:56px;height:56px">📦</div>'}<div><b>${esc(d.name || '아이템')}</b><div class="muted">${esc(d.desc || '')}</div></div></div>`).join('')}
     <p class="muted" style="text-align:center">🎒 소지품에 넣었어요.</p><div class="row" style="justify-content:center"><button class="primary" onclick="closeModal()">확인</button><button onclick="closeModal();go('items')">🎒 소지품 보기</button></div>`);
 }
 
@@ -126,5 +127,5 @@ function dropPanel(owner) {
   if (!IS_ADMIN) return ''; const L = DROPS.filter(d => d.owner === owner);
   return `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><button class="${DROP_ON ? 'primary' : ''}" onclick="dropToggle()">📦 아이템 놓기${DROP_ON ? ' (켜짐)' : ''}</button><span class="muted" style="font-size:.8rem">${DROP_ON ? '방에서 놓을 자리를 눌러요. 옷장·금고 같은 가구를 누르면 안에 넣을 수 있어요' : '놓은 아이템은 방에서 눌러 고칠 수 있어요'}</span></div>
    ${L.length ? `<div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${L.map(d => { const f = dropFurn(d), n = USERS.filter(u => dropGot(d, u.id)).length;
-     return `<button class="sm" onclick="dropEditModal('${d.id}')" style="display:flex;align-items:center;gap:6px;flex:0 0 auto">${d.img ? `<img src="${d.img}" style="width:24px;height:24px;object-fit:cover;image-rendering:pixelated">` : '📦'}<span>${esc(d.name || '아이템')}<br><small class="muted">${f && FURN[f.k] ? esc(FURN[f.k].name) + (d.inside ? ' 안' : ' 위') : '바닥'}${d.inside ? '' : d.mode === 'spark' ? ' · ✨' : ''} · 주움 ${n}/${(d.vis || []).length}</small></span></button>`; }).join('')}</div>` : ''}`;
+     return `<button class="sm" onclick="dropEditModal('${d.id}')" style="display:flex;align-items:center;gap:6px;flex:0 0 auto">${d.img ? itemPic(d, 24, 'image-rendering:pixelated') : '📦'}<span>${esc(d.name || '아이템')}<br><small class="muted">${f && FURN[f.k] ? esc(FURN[f.k].name) + (d.inside ? ' 안' : ' 위') : '바닥'}${d.inside ? '' : d.mode === 'spark' ? ' · ✨' : ''} · 주움 ${n}/${(d.vis || []).length}</small></span></button>`; }).join('')}</div>` : ''}`;
 }

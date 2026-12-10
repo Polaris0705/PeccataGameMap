@@ -1485,14 +1485,15 @@ VIEWS.items=()=>{
   return `${typeof notesPanel==='function'?notesPanel():''}<div class="panel"><h2>소지품</h2>
    ${COMBINE?`<p style="color:var(--gold2)">조합할 물건을 하나 더 골라 주세요. <button class="sm" onclick="COMBINE=null;render()">그만두기</button></p>`:'<p class="muted">물건을 눌러 살펴보거나, 건네주거나, 다른 물건과 조합할 수 있어요.</p>'}
    ${mine.length?`<div class="inv">${mine.map(i=>`<div class="slotx ${COMBINE===i.id?'sel':''}" onclick="${COMBINE?`doCombine('${i.id}')`:`openItem('${i.id}')`}">
-     ${i.img?`<img src="${i.img}" alt="">`:'<div class="noimg">📦</div>'}<div style="font-size:.88rem">${esc(i.name)}${!i.seen?'<span class="dot"></span>':''}${i.revealed?' ✦':''}</div></div>`).join('')}</div>`:'<p class="muted">아직 가진 물건이 없어요.</p>'}</div>`;
+     ${i.img?itemPic(i,76,'border-radius:6px'):'<div class="noimg">📦</div>'}<div style="font-size:.88rem">${esc(i.name)}${!i.seen?'<span class="dot"></span>':''}${i.revealed?' ✦':''}</div></div>`).join('')}</div>`:'<p class="muted">아직 가진 물건이 없어요.</p>'}</div>`;
 };
 function openItem(id){MODAL_ITEM=id;refreshItemModal();const it=ITEMS.find(x=>x.id===id);if(it&&!it.seen&&it.owner===ME.uid)B.update('items/'+id,{seen:true}).catch(()=>{});}
 function refreshItemModal(){
   const it=ITEMS.find(x=>x.id===MODAL_ITEM);
   if(!it||it.owner!==ME.uid){closeModal();return;}
   const others=players().filter(u=>u.id!==ME.uid&&u.ho);
-  modal(`<div style="text-align:center">${it.img?`<img src="${it.img}" style="max-width:100%;max-height:260px;border-radius:8px">`:'<div class="noimg" style="margin:auto">📦</div>'}</div>
+  modal(`<div style="text-align:center">${it.img?itemPic(it,{w:300,h:260},'max-width:100%;max-height:260px;border-radius:8px'):'<div class="noimg" style="margin:auto">📦</div>'}
+   <div><button class="sm" style="margin-top:6px" onclick="myItemDot('${it.id}')">🎨 그림 ${it.img?'고치기':'그리기'}</button></div></div>
    <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>
    ${hoBody(it)}
    ${it.revealed&&it.hiddenText?`<div class="hintbox"><b>✦ 자세히 살펴보니…</b><br><span class="story">${esc(it.hiddenText)}</span></div>`:''}
@@ -1517,7 +1518,7 @@ async function doCombine(id){
   if(r.consume!==false){ops.push({op:'del',path:'items/'+a.id},{op:'del',path:'items/'+b.id});}
   ops.push({op:'set',path:'items/'+nid,data:clean({defId:r.result,owner:ME.uid,ownerName:PROF.name,name:r.name,desc:r.desc||'',img:r.img||'',...hoFields(r),via:rk,revealed:false,seen:true,at:Date.now()})});
   try{await B.batch(ops);}catch(e){toast('조합에 실패: '+(e.code||e.message));return;}
-  render();modal(`<div style="text-align:center">${r.img?`<img src="${r.img}" style="max-width:100%;max-height:220px;border-radius:8px">`:''}</div><h2 style="color:var(--gold2)">⚗ 조합 성공!</h2><p>「${esc(r.name)}」을(를) 얻었다.</p>${hoBody(r)}<button onclick="closeModal()">닫기</button>`);
+  render();modal(`<div style="text-align:center">${r.img?itemPic(r,{w:300,h:220},'max-width:100%;max-height:220px;border-radius:8px'):''}</div><h2 style="color:var(--gold2)">⚗ 조합 성공!</h2><p>「${esc(r.name)}」을(를) 얻었다.</p>${hoBody(r)}<button onclick="closeModal()">닫기</button>`);
 }
 
 /* ================= 메모 (공용) ================= */
@@ -1796,13 +1797,13 @@ VIEWS.kitems=()=>{
   const opt=sel=>DEFS.map(d=>`<option value="${d.id}" ${d.id===sel?'selected':''}>${esc(d.name)}</option>`).join('');
   return `${req.length?`<div class="panel" style="border-color:var(--gold)"><h2>🔍 살펴보기 요청 (${req.length})</h2>${req.map(i=>`<div class="card"><div class="h"><div><b>${esc(i.name)}</b> <span class="muted">· ${esc(i.ownerName||'')}</span></div><div class="row" style="flex:0 0 auto"><button class="sm primary" onclick="revealItem('${i.id}')">숨은 글 공개</button><button class="sm" onclick="B.update('items/${i.id}',{inspectReq:false})">실패 처리</button></div></div>${defOf(i.defId)&&defOf(i.defId).hidden?`<div class="muted">숨은 글: ${esc(defOf(i.defId).hidden)}</div>`:'<div class="muted">숨은 글이 없는 아이템</div>'}</div>`).join('')}</div>`:''}
   <div class="panel"><h2>${ITF.id?'아이템 수정':'아이템 만들기'}</h2>
-   <div class="row" style="align-items:flex-start"><div style="flex:0 0 90px;text-align:center">${ITF.img?`<img class="thumb" src="${ITF.img}">`:'<div class="noimg">📦</div>'}<label class="sm" style="display:block;margin-top:4px;cursor:pointer;color:var(--gold2);font-size:.8rem">이미지<input type="file" accept="image/*" style="display:none" onchange="itemImg(this)"></label></div>
+   <div class="row" style="align-items:flex-start"><div style="flex:0 0 90px;text-align:center">${ITF.img?itemPic(ITF,76,'border-radius:6px;background:var(--inbg)'):'<div class="noimg">📦</div>'}<label class="sm" style="display:block;margin-top:4px;cursor:pointer;color:var(--gold2);font-size:.8rem">이미지<input type="file" accept="image/*" style="display:none" onchange="itemImg(this)"></label><a href="javascript:void 0" class="sm" style="display:block;margin-top:2px;color:var(--gold2);font-size:.8rem" onclick="itfDot()">🎨 도트</a></div>
    <div style="flex:1;min-width:200px"><label class="f">이름</label><input value="${esc(ITF.name)}" oninput="ITF.name=this.value">
    ${hoEditorHtml()}
    <label class="f">숨은 글 (살펴보기 성공 시 공개)</label><textarea oninput="ITF.hidden=this.value">${esc(ITF.hidden)}</textarea></div></div>
    <div class="row" style="margin-top:8px"><button class="primary" onclick="saveDef()">${ITF.id?'수정 저장':'만들기'}</button>${ITF.id?'<button onclick="ITF={id:null,name:\'\',desc:\'\',hidden:\'\',img:\'\',fmt:\'\',cat:\'gen\',paper:\'\',lh:\'\',css:\'\'};render()">새로 만들기로</button>':''}</div></div>
   <div class="panel"><h2>아이템 목록 (${DEFS.length})</h2>
-   ${DEFS.map(d=>`<div class="card"><div class="h"><div class="row" style="flex-wrap:nowrap">${d.img?`<img class="thumb" style="width:44px;height:44px" src="${d.img}">`:''}<div><b>${esc(d.name)}</b>${hoCatBadge(d)}<div class="muted">${esc((d.desc||'').slice(0,50))}${d.hidden?' · 숨은 글 있음':''}</div></div></div>
+   ${DEFS.map(d=>`<div class="card"><div class="h"><div class="row" style="flex-wrap:nowrap">${d.img?itemPic(d,44,'border-radius:6px;background:var(--inbg);flex:0 0 auto'):''}<div><b>${esc(d.name)}</b>${hoCatBadge(d)}<div class="muted">${esc((d.desc||'').slice(0,50))}${d.hidden?' · 숨은 글 있음':''}</div></div></div>
      <div class="row" style="flex:0 0 auto"><select id="give_${d.id}" style="width:auto">${ps.map(u=>`<option value="${u.id}">${esc(cname(u.ho))} · ${esc(uname(u))}</option>`).join('')}</select><button class="sm primary" onclick="giveDef('${d.id}')" ${ps.length?'':'disabled'}>지급</button><button class="sm" onclick="editDef('${d.id}')">수정</button><button class="sm" onclick="dupDef('${d.id}')">복제</button><button class="sm danger" onclick="delDef('${d.id}')">삭제</button></div></div></div>`).join('')||'<p class="muted">아직 만든 아이템이 없어요.</p>'}</div>
   <div class="panel"><h2>조합법</h2><p class="muted">PL이 두 물건을 조합하면 결과 아이템이 생겨요.</p>
    ${DEFS.length>=2?`<div class="row"><select onchange="RCF.a=this.value"><option value="">재료 A</option>${opt(RCF.a)}</select><span>+</span><select onchange="RCF.b=this.value"><option value="">재료 B</option>${opt(RCF.b)}</select><span>→</span><select onchange="RCF.r=this.value"><option value="">결과</option>${opt(RCF.r)}</select></div>
@@ -1811,17 +1812,17 @@ VIEWS.kitems=()=>{
   <div class="panel"><h2>지급된 물건 (${ITEMS.length})</h2><table><tr><th>물건</th><th>가진 사람</th><th>상태</th><th></th></tr>
    ${ITEMS.map(i=>`<tr><td>${esc(i.name)}${i.via?' <span class="muted">(조합)</span>':''}</td><td>${esc(i.ownerName||(userOf(i.owner)?uname(userOf(i.owner)):''))}</td><td>${i.revealed?'✦ 공개됨':i.inspectReq?'🔍 요청':''}</td><td style="white-space:nowrap">${!i.revealed?`<button class="sm" onclick="revealItem('${i.id}')">숨은 글 공개</button>`:''}<button class="sm danger" onclick="if(confirm('회수할까요?'))B.del('items/${i.id}')">회수</button></td></tr>`).join('')}</table></div>`;
 };
-async function itemImg(inp){const f=inp.files[0];if(!f)return;ITF.img=(typeof gifMaybe==='function'&&await gifMaybe(f,360,300000))||await compressImage(await readFile(f),480,.8);render();}
+async function itemImg(inp){const f=inp.files[0];if(!f)return;itemPicClear(ITF);ITF.img=(typeof gifMaybe==='function'&&await gifMaybe(f,360,300000))||await compressImage(await readFile(f),480,.8);render();}
 async function saveDef(){
   if(!ITF.name.trim())return toast('이름을 입력해 주세요');
-  if(typeof heSync==='function')heSync();if(typeof HE_MODE!=='undefined'&&HE_MODE==='html'){const t=document.getElementById('hoHtml');if(t)ITF.fmt=t.value;}const fm=ITF.fmt?hoSan(ITF.fmt):'';const d=clean({name:ITF.name.trim(),desc:(fm?hoText(fm):ITF.desc).trim(),hidden:ITF.hidden.trim(),img:ITF.img||'',fmt:fm,cat:ITF.cat||'gen',paper:ITF.paper||'',lh:ITF.lh||'',css:(ITF.css||'').slice(0,20000)});if(fm.length>60000)return toast('설명글이 너무 길어요');
+  if(typeof heSync==='function')heSync();if(typeof HE_MODE!=='undefined'&&HE_MODE==='html'){const t=document.getElementById('hoHtml');if(t)ITF.fmt=t.value;}const fm=ITF.fmt?hoSan(ITF.fmt):'';const d=clean({name:ITF.name.trim(),desc:(fm?hoText(fm):ITF.desc).trim(),hidden:ITF.hidden.trim(),img:ITF.img||'',fmt:fm,cat:ITF.cat||'gen',paper:ITF.paper||'',lh:ITF.lh||'',css:(ITF.css||'').slice(0,20000),imgPx:ITF.imgPx||0,imgW:ITF.imgW||0,imgH:ITF.imgH||0,imgN:ITF.imgN||0,imgMs:ITF.imgMs||0});if(fm.length>60000)return toast('설명글이 너무 길어요');
   if(ITF.id){await B.update('itemDefs/'+ITF.id,d);
-    const rs=RECIPES.filter(r=>r.result===ITF.id);for(const r of rs)await B.update('recipes/'+r.id,{name:d.name,desc:d.desc,img:d.img,fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||''});}
+    const rs=RECIPES.filter(r=>r.result===ITF.id);for(const r of rs)await B.update('recipes/'+r.id,{name:d.name,desc:d.desc,img:d.img,fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',imgPx:d.imgPx||0,imgW:d.imgW||0,imgH:d.imgH||0,imgN:d.imgN||0,imgMs:d.imgMs||0});}
   else await B.add('itemDefs',{...d,at:Date.now()});
   ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:''};render();toast('저장했어요');
 }
-function dupDef(id){const d=defOf(id);if(!d)return;ITF={id:null,name:(d.name||'')+' (사본)',desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||''};render();window.scrollTo(0,0);toast('양식에 복사했어요. 내용을 고친 뒤 만들기를 눌러 주세요');}
-function editDef(id){const d=defOf(id);ITF={id,name:d.name,desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||''};render();window.scrollTo(0,0);}
+function dupDef(id){const d=defOf(id);if(!d)return;ITF={id:null,name:(d.name||'')+' (사본)',desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',...itemPicFields(d)};render();window.scrollTo(0,0);toast('양식에 복사했어요. 내용을 고친 뒤 만들기를 눌러 주세요');}
+function editDef(id){const d=defOf(id);ITF={id,name:d.name,desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',...itemPicFields(d)};render();window.scrollTo(0,0);}
 async function delDef(id){if(!confirm('아이템 정의를 삭제할까요? (이미 지급된 물건은 남아요)'))return;await B.del('itemDefs/'+id);for(const r of RECIPES.filter(r=>r.a===id||r.b===id||r.result===id))await B.del('recipes/'+r.id);}
 async function giveDef(id){const d=defOf(id),uid=$('#give_'+id).value,u=userOf(uid);
   await B.add('items',clean({defId:id,owner:uid,ownerName:uname(u),name:d.name,desc:d.desc||'',img:d.img||'',...hoFields(d),revealed:false,seen:false,at:Date.now()}));toast(`${uname(u)}에게 「${d.name}」 지급`);}
@@ -1874,5 +1875,6 @@ setInterval(()=>{if(ME&&P&&(tab==='garden'||tab==='lobby')&&!modalOpen())softRen
 <script src="board.js"></script>
 <script src="drops.js"></script>
 <script src="handout.js"></script>
+<script src="itemdot.js"></script>
 </body>
 </html>

@@ -87,7 +87,7 @@ function hoBody(it) {
     : `<div class="story" style="line-height:${lh};white-space:normal">${inner}</div>`;
 }
 /* 지급 · 놓기 · 조합 때 옮겨 붙일 필드 */
-function hoFields(d) { const o = {}; ['fmt', 'cat', 'paper', 'lh', 'css'].forEach(k => { if (d && d[k]) o[k] = d[k]; }); return o; }
+function hoFields(d) { const o = {}; ['fmt', 'cat', 'paper', 'lh', 'css', 'imgPx', 'imgW', 'imgH', 'imgN', 'imgMs'].forEach(k => { if (d && d[k]) o[k] = d[k]; }); return o; }   // 그림 도트 정보도 같이
 
 /* ---------- KP 편집기 (글자를 골라 서식) ---------- */
 let HE_RANGE = null;
@@ -144,7 +144,7 @@ function hoEditorHtml() {
 function hoPreview() {
   if (HE_MODE === 'html') { const t = document.getElementById('hoHtml'); if (t) { ITF.fmt = t.value; ITF.desc = hoText(t.value); } }
   const it = Object.assign(hoCur(), { name: ITF.name || '이름 없음', img: ITF.img });
-  modal(`<div style="text-align:center">${it.img ? `<img src="${it.img}" style="max-width:100%;max-height:260px;border-radius:8px">` : ''}</div>
+  modal(`<div style="text-align:center">${it.img ? itemPic(Object.assign({}, it, itemPicFields(ITF)), { w: 300, h: 260 }, 'max-width:100%;max-height:260px;border-radius:8px') : ''}</div>
    <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>${hoBody(it)}
    <button style="margin-top:12px;width:100%" onclick="closeModal()">닫기</button>`);
 }
