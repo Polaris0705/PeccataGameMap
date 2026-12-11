@@ -2499,7 +2499,7 @@ function RUID() { return RAS || (ME && ME.uid); }
 async function roomAsStart(uid) {
   if (!IS_ADMIN || RAS || !uid) return; let cur;
   try { cur = await B.get('progress/' + uid); } catch (e) { return toast('방을 불러오지 못했어요'); }
-  RAS_P = P; RAS = uid; P = Object.assign(freshP(), cur || {}); if (!P.room) P.room = defaultRoom();
+  RAS_P = P; RAS = uid; P = Object.assign(freshP(), cur || {}); P_OWN = uid; if (!P.room) P.room = defaultRoom();
   RM.edit = true; RM.sel = null; RM.hover = null; ROOM_CV = null; go('room'); toast('방 관리를 시작했어요');
 }
 function roomAsEnd(next) {
@@ -2510,7 +2510,8 @@ function roomAsEnd(next) {
 async function roomAsFinish(notify, next) {
   const uid = RAS; closeModal(); if (!uid) return;
   try { await B.update('progress/' + uid, notify ? { room: clean(P.room), kpEd: Date.now() } : { room: clean(P.room) }); } catch (e) { return toast('저장하지 못했어요: ' + (e.code || e.message)); }
-  P = RAS_P; RAS = null; RAS_P = null; RM.edit = false; RM.sel = null; RM.hover = null; ROOM_CV = null;
+  const mine = RAS_P; RAS = null; RAS_P = null;
+  if (mine) { P = mine; P_OWN = ME.uid; } else { P = null; P_OWN = null; try { const g = await B.get('progress/' + ME.uid); if (g) { P = Object.assign(freshP(), g); P_OWN = ME.uid; } } catch (e) {} } RM.edit = false; RM.sel = null; RM.hover = null; ROOM_CV = null;
   toast(notify ? '저장하고 알렸어요' : '저장했어요');
   if (next) go(next); else { RV = uid; go('visit'); }
 }

@@ -561,7 +561,7 @@ function readFile(f){return new Promise(r=>{const fr=new FileReader();fr.onload=
 const authErr=e=>({'auth/email-already-in-use':'이미 가입된 이메일','auth/weak-password':'비밀번호는 6자 이상이어야 해요','auth/invalid-email':'이메일 형식이 올바르지 않아요','auth/invalid-credential':'이메일 또는 비밀번호가 틀려요','auth/wrong-password':'비밀번호가 틀려요','auth/user-not-found':'가입되지 않은 이메일','auth/too-many-requests':'시도가 너무 많아요. 잠시 후 다시 하기','auth/popup-closed-by-user':'로그인 창이 닫혔어요','auth/cancelled-popup-request':'로그인 창이 닫혔어요','auth/unauthorized-domain':'이 주소가 Firebase 승인된 도메인에 없어요 (README 3단계)','auth/operation-not-allowed':'Firebase 콘솔에서 Google 로그인을 켜 주세요','auth/account-exists-with-different-credential':'이 이메일은 다른 방식으로 가입돼 있음'}[e&&e.code]||('오류: '+(e&&(e.code||e.message)||e)));
 
 /* ================= 상태 ================= */
-let ME=null,PROF=null,IS_ADMIN=false,P=null,PUB=null;
+let ME=null,PROF=null,IS_ADMIN=false,P=null,PUB=null,P_OWN=null;   // P_OWN: 지금 P가 누구 진행인지 (KP가 PL 방을 고칠 때 섞이지 않게)
 let USERS=[],BOOKINGS=[],ITEMS=[],QUEUE=[],NOTES=[],PROGS=[],CALL=null,CALLS=[],DEFS=[],RECIPES=[];
 let unsubs=[],tab='',pendingRender=false,MODAL_ITEM=null;
 let MZ={},MZ_FULL=false,MZ_CROP=null;
@@ -608,7 +608,7 @@ let AUTH_SEQ=0;
 async function onAuth(u){
   const seq=++AUTH_SEQ;
   unsubs.forEach(f=>{try{f();}catch(e){}});unsubs=[];
-  ME=u;PROF=null;P=null;IS_ADMIN=false;CALL=null;attChecked=false;window.LOGIN_AT=Date.now();
+  ME=u;PROF=null;P=null;P_OWN=null;IS_ADMIN=false;CALL=null;attChecked=false;window.LOGIN_AT=Date.now();
   document.body.classList.remove('kp');
   const sw=$('#schedWrap');sw.innerHTML='';sw.style.display='none';
   if(typeof chatOnAuth==='function')chatOnAuth(null);
@@ -630,9 +630,9 @@ async function onAuth(u){
   sub(B.onDoc('progress/'+u.uid,d=>{
     if(typeof RAS!=='undefined'&&RAS){if(d)RAS_P=Object.assign(freshP(),d);return;}   // KP가 PL 방을 관리하는 동안은 내 진행도를 따로 보관
     if(!d){   // 진행 문서가 없다고 나와도 바로 새로 만들지 않고, 서버에 한 번 더 물어본 뒤에만 만듦 (잠깐 비어 보이는 경우에 기존 진행을 덮어쓰지 않게)
-      if(!P)P=freshP();const myUid=u.uid;
-      setTimeout(async()=>{try{if(!ME||ME.uid!==myUid)return;const g=await B.get('progress/'+myUid);if(!ME||ME.uid!==myUid)return;if(g){P=Object.assign(freshP(),g);softRender();}else{P=Object.assign(freshP(),P);saveP();}}catch(e){console.warn('progress check',e);}},1500);
-    }else P=Object.assign(freshP(),d);
+      if(!P){P=freshP();P_OWN=u.uid;}const myUid=u.uid;
+      setTimeout(async()=>{try{if(!ME||ME.uid!==myUid)return;const g=await B.get('progress/'+myUid);if(!ME||ME.uid!==myUid)return;if(typeof RAS!=='undefined'&&RAS)return;if(g){P=Object.assign(freshP(),g);P_OWN=myUid;softRender();}else if(P_OWN===myUid){P=Object.assign(freshP(),P);saveP();}}catch(e){console.warn('progress check',e);}},1500);
+    }else{P=Object.assign(freshP(),d);P_OWN=u.uid;}
     if(d&&d.kpEd&&!IS_ADMIN){const k='peccata_kped_'+u.uid;let sn=0;try{sn=+localStorage.getItem(k)||0}catch(e){}if(d.kpEd>sn){try{localStorage.setItem(k,d.kpEd)}catch(e){}setTimeout(()=>toast('🛠 KP가 내 방을 새로 꾸며 줬어요'),900);}}
     if(!TF)applyTheme();
     maybeAtt();
@@ -1061,7 +1061,7 @@ function rulesBar(on){let el=document.getElementById('rulesBar');if(!on){if(el)e
   el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9000;background:#5a1a1a;color:#fff;border:1px solid #c66;border-radius:8px;padding:10px 12px;font-size:.88rem;box-shadow:0 4px 14px rgba(0,0,0,.4)';
   el.innerHTML='<b>⚠ Firestore 규칙을 다시 게시해 주세요</b><br>앱은 새 버전인데 규칙이 예전 그대로라 일부 기능이 막힐 수 있어요. Firebase 콘솔 → Firestore Database → 규칙에 저장소의 <code>firestore.rules</code>를 붙여 넣고 게시해 주세요. <div style="margin-top:6px;display:flex;gap:6px"><button class="sm" onclick="rulesCheck()">다시 확인</button><button class="sm" onclick="this.closest(\'#rulesBar\').remove()">닫기</button></div>';
   document.body.appendChild(el);}
-function saveP(){if(typeof RAS!=='undefined'&&RAS){if(P&&P.room)B.update('progress/'+RAS,{room:clean(P.room)}).catch(e=>toast('저장하지 못했어요: '+(e.code||e.message)));return;}if(ME&&P)B.set('progress/'+ME.uid,clean(P));}
+function saveP(){if(typeof RAS!=='undefined'&&RAS){if(P&&P.room)B.update('progress/'+RAS,{room:clean(P.room)}).catch(e=>toast('저장하지 못했어요: '+(e.code||e.message)));return;}if(ME&&P){if(P_OWN!==ME.uid){console.warn('saveP: 다른 사람 진행이라 저장 안 함',P_OWN);return;}B.set('progress/'+ME.uid,clean(P));}}
 function earn(n){P.coins+=n;P.earned+=n;if(typeof logAct==='function')logAct(n);if(n>0&&typeof noteTry==='function')noteTry();saveP();if(n>0)sfx('coin');}
 function spend(n){if(P.coins<n){toast('은화가 부족');return false;}P.coins-=n;if(typeof logAct==='function')logAct(-n);saveP();return true;}
 const RC=k=>typeof roomCnt==='function'?roomCnt(k):0;
