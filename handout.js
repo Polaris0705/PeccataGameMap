@@ -17,7 +17,7 @@ const HO_PAPERS = {
   dark: { n: '검은 종이', css: 'background:#1d1b20;color:#ece6dc;border:1px solid #4a4550' }
 };
 const HO_LH = [['1.3', '좁게'], ['1.6', '보통'], ['1.9', '넓게'], ['2.2', '아주 넓게']];
-const HO_SIZES = [['1', '아주 작게'], ['2', '작게'], ['3', '보통'], ['4', '조금 크게'], ['5', '크게'], ['6', '아주 크게']];
+const HO_SIZES = [8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 22, 24, 28, 32, 36, 42, 48].map(n => [n + 'pt', n + 'pt']);
 const HO_TAGS = { B: 1, STRONG: 1, I: 1, EM: 1, U: 1, S: 1, STRIKE: 1, SPAN: 1, FONT: 1, DIV: 1, P: 1, BR: 1, H1: 1, H2: 1, H3: 1, H4: 1, UL: 1, OL: 1, LI: 1, HR: 1, BLOCKQUOTE: 1, SMALL: 1, SUP: 1, SUB: 1, TABLE: 1, THEAD: 1, TBODY: 1, TR: 1, TD: 1, TH: 1, IMG: 1, CENTER: 1, SECTION: 1, ARTICLE: 1, HEADER: 1, FOOTER: 1, FIGURE: 1, FIGCAPTION: 1, PRE: 1, CODE: 1, MARK: 1 };
 const HO_DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, LINK: 1, META: 1, svg: 1, SVG: 1, MATH: 1, TEMPLATE: 1, NOSCRIPT: 1 };
 const HO_PROPS = ['font-family', 'font-size', 'color', 'text-align', 'font-weight', 'font-style', 'text-decoration', 'text-decoration-line', 'background', 'background-color', 'background-image', 'background-size', 'background-position', 'background-repeat', 'border', 'border-top', 'border-bottom', 'border-left', 'border-right', 'border-color', 'border-style', 'border-width', 'border-radius', 'padding', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right', 'margin', 'margin-top', 'margin-bottom', 'margin-left', 'margin-right', 'letter-spacing', 'line-height', 'text-shadow', 'text-transform', 'text-indent', 'width', 'max-width', 'height', 'max-height', 'display', 'opacity', 'transform', 'box-shadow', 'vertical-align', 'float', 'clear', 'white-space', 'font-variant', 'filter'];
@@ -99,7 +99,7 @@ function heRange() { const ed = document.getElementById('hoEd'), ok = r => r && 
 function heRestore() { const ed = document.getElementById('hoEd'); if (!ed) return null; const r = heRange() || HE_RANGE; ed.focus(); if (r) { const s = document.getSelection(); s.removeAllRanges(); s.addRange(r); HE_RANGE = r.cloneRange(); } return ed; }
 function heCmd(cmd, val) {
   const ed = heRestore(); if (!ed) return;
-  if (cmd === 'fontSize') return heWrap('font-size', HO_FSZ[val] || '1em');
+  if (cmd === 'fontSize') return heWrap('font-size', /^\d+(\.\d+)?pt$/.test(val) ? val : HO_FSZ[val] || '1em');
   if (cmd === 'foreColor') return heWrap('color', val);
   if (cmd === 'fontName') return heWrap('font-family', val);
   try { document.execCommand('styleWithCSS', false, true); } catch (e) {}
