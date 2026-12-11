@@ -81,7 +81,7 @@ function hoCatBadge(it) { const c = it && it.cat; return c && c !== 'gen' && HO_
    · 편집기의 「↵폰」 · 「↵PC」 표시(span.hbk-m / hbk-p): 그 환경에서만 줄을 바꿈
    · 그냥 줄바꿈: 문장 끝(. ! ? 등)이 아닌 곳이면 넓은 화면(PC)에서는 풀고 한 칸 띄움. 문장 끝 · 빈 줄은 그대로 */
 const HO_END = /[.!?。…~”"」』)\]:;♡♥★☆>]$/, HO_LIST = /^\s*([-•·*※▶▷◆◇○●■□]|\d+[.)])/;
-(function () { const st = document.createElement('style'); st.textContent = '@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
+(function () { const st = document.createElement('style'); st.textContent = '@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}.hoFM .hbS>br,.hoFM .hbM>br,.hoFP .hbP>br{display:inline!important}.hoFM .hbS::after,.hoFM .hbM::after,.hoFP .hbP::after{content:none!important}.hoFM .hbP>br,.hoFP .hbS>br,.hoFP .hbM>br{display:none!important}.hoFM .hbP::after,.hoFP .hbS::after,.hoFP .hbM::after{content:" "!important}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
 function hoBreaks(html) {
   if (!html || !/<(br|div|span class="hbk)/i.test(html)) return html;
   const box = document.createElement('div'); box.innerHTML = html;
@@ -174,11 +174,17 @@ function hoEditorHtml() {
     <textarea id="hoCss" spellcheck="false" placeholder="& { border: 3px double #6b4426; }\n.title { font-size: 1.4em; text-align: center; }" style="min-height:140px;font-family:monospace;font-size:.82rem" oninput="HF().css=this.value;hoLive()">${esc(HF().css || '')}</textarea>
     <div class="muted" style="font-size:.82rem;margin-top:6px">실시간 미리보기</div><div id="hoLive" style="background:#2a2228;padding:10px;border-radius:4px">${hoBody(hoCur())}</div></details>`;
 }
-function hoPreview() {
+let HO_PV = '';   // 미리보기 환경: '' 지금 화면 · 'm' 폰 · 'p' PC
+function hoPreview(pv) {
+  if (pv !== undefined) HO_PV = pv;
   if (HE_MODE === 'html') { const t = document.getElementById('hoHtml'); if (t) { HF().fmt = t.value; HF().desc = hoText(t.value); } }
-  const it = Object.assign(hoCur(), { name: HF().name || '이름 없음', img: HF().img });
-  modal(`<div style="text-align:center">${it.img ? itemPic(Object.assign({}, it, itemPicFields(ITF)), { w: 300, h: 260 }, 'max-width:100%;max-height:260px;border-radius:8px') : ''}</div>
-   <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>${hoBody(it)}
+  const it = Object.assign(hoCur(), { name: ITF.name || '이름 없음', img: ITF.img }), W = HO_PV === 'm' ? 360 : HO_PV === 'p' ? 640 : 0;
+  const tg = [['', '지금 화면'], ['m', '📱 폰'], ['p', '🖥 PC']].map(([k, n]) => `<button class="${HO_PV === k ? 'on' : ''}" onclick="hoPreview('${k}')">${n}</button>`).join('');
+  modal(`<div class="toggles" style="justify-content:center;margin-bottom:8px">${tg}</div>
+   <div style="overflow-x:auto"><div class="${HO_PV === 'm' ? 'hoFM' : HO_PV === 'p' ? 'hoFP' : ''}" style="${W ? `width:${W}px;max-width:none;margin:0 auto;zoom:${Math.min(1, (Math.min(innerWidth - 32, 540) - 38) / W).toFixed(3)};` : ''}">
+   <div style="text-align:center">${it.img ? itemPic(Object.assign({}, it, itemPicFields(ITF)), { w: 300, h: 260 }, 'max-width:100%;max-height:260px;border-radius:8px') : ''}</div>
+   <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>${hoBody(it)}</div></div>
+   ${W ? `<p class="muted" style="font-size:.78rem;text-align:center;margin:6px 0 0">${HO_PV === 'm' ? '폰 폭(360px)' : 'PC 폭(640px)'} 기준 모습이에요${W > Math.min(innerWidth - 32, 540) - 38 ? ' · 화면에 맞게 줄여서 보여 줘요' : ''}</p>` : ''}
    <button style="margin-top:12px;width:100%" onclick="closeModal()">닫기</button>`);
 }
 
