@@ -91,8 +91,12 @@ function hoFields(d) { const o = {}; ['fmt', 'cat', 'paper', 'lh', 'css', 'imgPx
 
 /* ---------- KP 편집기 (글자를 골라 서식) ---------- */
 let HE_RANGE = null;
-document.addEventListener('selectionchange', () => { const s = document.getSelection(), ed = document.getElementById('hoEd'); if (s && s.rangeCount && ed && ed.contains(s.anchorNode)) HE_RANGE = s.getRangeAt(0).cloneRange(); });
-function heRestore() { const ed = document.getElementById('hoEd'); if (!ed) return null; ed.focus(); if (HE_RANGE) { const s = document.getSelection(); s.removeAllRanges(); s.addRange(HE_RANGE); } return ed; }
+/* 폰에서는 글꼴 · 크기 고르기 창을 열면 편집칸 선택이 풀려 버려서, 마지막으로 고른 글자(HE_PICK)를 따로 기억 — 글을 고치면 잊음 */
+let HE_PICK = null;
+document.addEventListener('selectionchange', () => { const s = document.getSelection(), ed = document.getElementById('hoEd'); if (s && s.rangeCount && ed && (ed === s.anchorNode || ed.contains(s.anchorNode))) { HE_RANGE = s.getRangeAt(0).cloneRange(); if (!HE_RANGE.collapsed) HE_PICK = HE_RANGE.cloneRange(); } });
+document.addEventListener('input', e => { if (e.target && e.target.id === 'hoEd') HE_PICK = null; }, true);
+function heRange() { const ed = document.getElementById('hoEd'), ok = r => r && !r.collapsed && ed && ed.contains(r.commonAncestorContainer); return ok(HE_RANGE) ? HE_RANGE : ok(HE_PICK) ? HE_PICK : null; }
+function heRestore() { const ed = document.getElementById('hoEd'); if (!ed) return null; const r = heRange() || HE_RANGE; ed.focus(); if (r) { const s = document.getSelection(); s.removeAllRanges(); s.addRange(r); HE_RANGE = r.cloneRange(); } return ed; }
 function heCmd(cmd, val) {
   const ed = heRestore(); if (!ed) return;
   if (cmd === 'fontSize') return heWrap('font-size', HO_FSZ[val] || '1em');
@@ -104,13 +108,13 @@ function heCmd(cmd, val) {
 }
 /* 고른 글자를 span 으로 감싸 스타일 하나를 입힘 (안쪽의 같은 스타일은 지움) */
 function heWrap(prop, val) {
-  const ed = document.getElementById('hoEd'), r = HE_RANGE; if (!ed || !r || r.collapsed || !ed.contains(r.commonAncestorContainer)) return toast('먼저 바꿀 글자를 골라 주세요');
+  const ed = document.getElementById('hoEd'), r = heRange(); if (!ed || !r) return toast('먼저 바꿀 글자를 골라 주세요');
   const frag = r.extractContents(); frag.querySelectorAll('[style]').forEach(el => { el.style.removeProperty(prop); if (!el.getAttribute('style')) el.removeAttribute('style'); });
   const sp = document.createElement('span'); sp.style.setProperty(prop, val); sp.appendChild(frag); r.insertNode(sp);
   ed.querySelectorAll('span:empty').forEach(x => x.remove());
-  const nr = document.createRange(); nr.selectNodeContents(sp); const sel = document.getSelection(); sel.removeAllRanges(); sel.addRange(nr); HE_RANGE = nr.cloneRange(); heSync();
+  const nr = document.createRange(); nr.selectNodeContents(sp); const sel = document.getSelection(); sel.removeAllRanges(); sel.addRange(nr); HE_RANGE = nr.cloneRange(); HE_PICK = nr.cloneRange(); heSync();
 }
-function heKeep() { const s = document.getSelection(), ed = document.getElementById('hoEd'); if (s && s.rangeCount && ed && ed.contains(s.anchorNode)) HE_RANGE = s.getRangeAt(0).cloneRange(); }
+function heKeep() { const s = document.getSelection(), ed = document.getElementById('hoEd'); if (s && s.rangeCount && ed && (ed === s.anchorNode || ed.contains(s.anchorNode))) { HE_RANGE = s.getRangeAt(0).cloneRange(); if (!HE_RANGE.collapsed) HE_PICK = HE_RANGE.cloneRange(); } }
 function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; ITF.fmt = ed.innerHTML; ITF.desc = hoText(ed.innerHTML); }
 function heFont(k) { if (!k) return; const F = FONTS[k]; if (!F) return; hoFontLoad(F.f); heCmd('fontName', F.f.replace(/"/g, "'")); }
 function heClear() { const ed = heRestore(); if (!ed) return; document.execCommand('removeFormat'); heSync(); }
