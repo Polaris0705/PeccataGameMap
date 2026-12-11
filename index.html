@@ -1514,7 +1514,7 @@ function refreshItemModal(){
    <div><button class="sm" style="margin-top:6px" onclick="myItemDot('${it.id}')">🎨 그림 ${it.img?'고치기':'그리기'}</button></div></div>
    <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>
    ${hoBody(it)}
-   ${it.revealed&&it.hiddenText?`<div class="hintbox"><b>✦ 자세히 살펴보니…</b><br><span class="story">${esc(it.hiddenText)}</span></div>`:''}
+   ${it.revealed&&(it.hiddenText||it.hfmt)?(it.hfmt||it.hpaper||it.hcss?hoBody({cat:it.cat,fmt:it.hfmt,desc:it.hiddenText,paper:it.hpaper||(it.cat==='handout'?'':'none'),lh:it.hlh,css:it.hcss}):`<div class="hintbox"><span class="story">${esc(it.hiddenText)}</span></div>`):''}
    ${it.fromName?`<p class="muted">${esc(it.fromName)}에게서 받은 물건</p>`:''}
    <div class="row" style="margin-top:10px">
     ${!it.revealed?`<button ${it.inspectReq?'disabled':''} onclick="inspectItem('${it.id}')">${it.inspectReq?'KP 확인 대기 중…':'🔍 자세히 살펴보기'}</button>`:''}
@@ -1813,7 +1813,7 @@ async function addQueue(){if(!QADD.label.trim()||!QADD.codes.length)return toast
   await B.add('queue',{label:QADD.label.trim(),codes:QADD.codes,status:'waiting',order:Date.now(),at:Date.now()});QADD={label:'',codes:[]};render();}
 
 /* ================= KP: 아이템 ================= */
-let ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:''},RCF={a:'',b:'',r:'',consume:true};
+let ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:'',hfmt:'',hpaper:'',hlh:'',hcss:''},RCF={a:'',b:'',r:'',consume:true};
 const defOf=id=>DEFS.find(d=>d.id===id);
 VIEWS.kitems=()=>{
   const ps=players().filter(u=>u.ho);
@@ -1824,8 +1824,8 @@ VIEWS.kitems=()=>{
    <div class="row" style="align-items:flex-start"><div style="flex:0 0 90px;text-align:center">${ITF.img?itemPic(ITF,76,'border-radius:6px;background:var(--inbg)'):'<div class="noimg">📦</div>'}<label class="sm" style="display:block;margin-top:4px;cursor:pointer;color:var(--gold2);font-size:.8rem">이미지<input type="file" accept="image/*" style="display:none" onchange="itemImg(this)"></label><a href="javascript:void 0" class="sm" style="display:block;margin-top:2px;color:var(--gold2);font-size:.8rem" onclick="itfDot()">🎨 도트</a></div>
    <div style="flex:1;min-width:200px"><label class="f">이름</label><input value="${esc(ITF.name)}" oninput="ITF.name=this.value">
    ${hoEditorHtml()}
-   <label class="f">숨은 글 (살펴보기 성공 시 공개)</label><textarea oninput="ITF.hidden=this.value">${esc(ITF.hidden)}</textarea></div></div>
-   <div class="row" style="margin-top:8px"><button class="primary" onclick="saveDef()">${ITF.id?'수정 저장':'만들기'}</button>${ITF.id?'<button onclick="ITF={id:null,name:\'\',desc:\'\',hidden:\'\',img:\'\',fmt:\'\',cat:\'gen\',paper:\'\',lh:\'\',css:\'\'};render()">새로 만들기로</button>':''}</div></div>
+</div></div>
+   <div class="row" style="margin-top:8px"><button class="primary" onclick="saveDef()">${ITF.id?'수정 저장':'만들기'}</button>${ITF.id?'<button onclick="ITF={id:null,name:\'\',desc:\'\',hidden:\'\',img:\'\',fmt:\'\',cat:\'gen\',paper:\'\',lh:\'\',css:\'\'};HE_T=\'main\';render()">새로 만들기로</button>':''}</div></div>
   <div class="panel"><h2>아이템 목록 (${DEFS.length})</h2>
    ${DEFS.map(d=>`<div class="card"><div class="h"><div class="row" style="flex-wrap:nowrap">${d.img?itemPic(d,44,'border-radius:6px;background:var(--inbg);flex:0 0 auto'):''}<div><b>${esc(d.name)}</b>${hoCatBadge(d)}<div class="muted">${esc((d.desc||'').slice(0,50))}${d.hidden?' · 숨은 글 있음':''}</div></div></div>
      <div class="row" style="flex:1 1 auto;flex-wrap:wrap;gap:6px;max-width:100%;justify-content:flex-end"><select id="give_${d.id}" style="flex:0 1 220px;width:auto;max-width:100%;min-width:0">${ps.map(u=>`<option value="${u.id}">${esc(cname(u.ho))} · ${esc(uname(u))}</option>`).join('')}</select><span class="row" style="flex:0 0 auto;flex-wrap:nowrap;gap:6px"><button class="sm primary" onclick="giveDef('${d.id}')" ${ps.length?'':'disabled'}>지급</button><button class="sm" onclick="editDef('${d.id}')">수정</button><button class="sm" onclick="dupDef('${d.id}')">복제</button><button class="sm danger" onclick="delDef('${d.id}')">삭제</button></span></div></div></div>`).join('')||'<p class="muted">아직 만든 아이템이 없어요.</p>'}</div>
@@ -1839,20 +1839,20 @@ VIEWS.kitems=()=>{
 async function itemImg(inp){const f=inp.files[0];if(!f)return;itemPicClear(ITF);ITF.img=(typeof gifMaybe==='function'&&await gifMaybe(f,360,300000))||await compressImage(await readFile(f),480,.8);render();}
 async function saveDef(){
   if(!ITF.name.trim())return toast('이름을 입력해 주세요');
-  if(typeof heSync==='function')heSync();if(typeof HE_MODE!=='undefined'&&HE_MODE==='html'){const t=document.getElementById('hoHtml');if(t)ITF.fmt=t.value;}const fm=ITF.fmt?hoSan(ITF.fmt):'';const d=clean({name:ITF.name.trim(),desc:(fm?hoText(fm):ITF.desc).trim(),hidden:ITF.hidden.trim(),img:ITF.img||'',fmt:fm,cat:ITF.cat||'gen',paper:ITF.paper||'',lh:ITF.lh||'',css:(ITF.css||'').slice(0,20000),imgPx:ITF.imgPx||0,imgW:ITF.imgW||0,imgH:ITF.imgH||0,imgN:ITF.imgN||0,imgMs:ITF.imgMs||0});if(fm.length>60000)return toast('설명글이 너무 길어요');
+  if(typeof heSync==='function')heSync();if(typeof HE_MODE!=='undefined'&&HE_MODE==='html'){const t=document.getElementById('hoHtml');if(t)HF().fmt=t.value;}const fm=ITF.fmt?hoSan(ITF.fmt):'',hfm=ITF.hfmt?hoSan(ITF.hfmt):'';const d=clean({name:ITF.name.trim(),desc:(fm?hoText(fm):ITF.desc).trim(),hidden:(hfm?hoText(hfm):(ITF.hidden||'')).trim(),hfmt:hfm,hpaper:ITF.hpaper||'',hlh:ITF.hlh||'',hcss:(ITF.hcss||'').slice(0,20000),img:ITF.img||'',fmt:fm,cat:ITF.cat||'gen',paper:ITF.paper||'',lh:ITF.lh||'',css:(ITF.css||'').slice(0,20000),imgPx:ITF.imgPx||0,imgW:ITF.imgW||0,imgH:ITF.imgH||0,imgN:ITF.imgN||0,imgMs:ITF.imgMs||0});if(fm.length>60000||hfm.length>60000)return toast('설명글이 너무 길어요');
   if(ITF.id){await B.update('itemDefs/'+ITF.id,d);
     const rs=RECIPES.filter(r=>r.result===ITF.id);for(const r of rs)await B.update('recipes/'+r.id,{name:d.name,desc:d.desc,img:d.img,fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',imgPx:d.imgPx||0,imgW:d.imgW||0,imgH:d.imgH||0,imgN:d.imgN||0,imgMs:d.imgMs||0});}
   else await B.add('itemDefs',{...d,at:Date.now()});
-  ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:''};render();toast('저장했어요');
+  ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:'',hfmt:'',hpaper:'',hlh:'',hcss:''};render();toast('저장했어요');
 }
-function dupDef(id){const d=defOf(id);if(!d)return;ITF={id:null,name:(d.name||'')+' (사본)',desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',...itemPicFields(d)};render();window.scrollTo(0,0);toast('양식에 복사했어요. 내용을 고친 뒤 만들기를 눌러 주세요');}
-function editDef(id){const d=defOf(id);ITF={id,name:d.name,desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',...itemPicFields(d)};render();window.scrollTo(0,0);}
+function dupDef(id){const d=defOf(id);if(!d)return;ITF={id:null,name:(d.name||'')+' (사본)',desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',...itemPicFields(d)};HE_T='main';render();window.scrollTo(0,0);toast('양식에 복사했어요. 내용을 고친 뒤 만들기를 눌러 주세요');}
+function editDef(id){const d=defOf(id);ITF={id,name:d.name,desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',...itemPicFields(d)};HE_T='main';render();window.scrollTo(0,0);}
 async function delDef(id){if(!confirm('아이템 정의를 삭제할까요? (이미 지급된 물건은 남아요)'))return;await B.del('itemDefs/'+id);for(const r of RECIPES.filter(r=>r.a===id||r.b===id||r.result===id))await B.del('recipes/'+r.id);}
 async function giveDef(id){const d=defOf(id),uid=$('#give_'+id).value,u=userOf(uid);
   await B.add('items',clean({defId:id,owner:uid,ownerName:uname(u),name:d.name,desc:d.desc||'',img:d.img||'',...hoFields(d),revealed:false,seen:false,at:Date.now()}));toast(`${uname(u)}에게 「${d.name}」 지급`);}
 async function revealItem(id){const it=ITEMS.find(x=>x.id===id),d=defOf(it.defId);
-  if(!d||!d.hidden){toast('숨은 글이 없는 아이템');await B.update('items/'+id,{inspectReq:false});return;}
-  await B.update('items/'+id,{revealed:true,hiddenText:d.hidden,inspectReq:false});toast('숨은 글을 공개했어요');}
+  if(!d||!(d.hidden||d.hfmt)){toast('숨은 글이 없는 아이템');await B.update('items/'+id,{inspectReq:false});return;}
+  await B.update('items/'+id,{revealed:true,hiddenText:d.hidden||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',inspectReq:false});toast('숨은 글을 공개했어요');}
 async function saveRecipe(){const {a,b,r,consume}=RCF;if(!a||!b||!r)return toast('재료 2개와 결과를 골라 주세요');if(a===b)return toast('서로 다른 재료를 골라 주세요');
   const d=defOf(r),k=[a,b].sort().join('__');
   await B.set('recipes/'+k,clean({a,b,result:r,name:d.name,desc:d.desc||'',img:d.img||'',...hoFields(d),consume}));RCF={a:'',b:'',r:'',consume:true};render();toast('조합법 추가했어요');}

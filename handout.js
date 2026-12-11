@@ -115,14 +115,21 @@ function heWrap(prop, val) {
   const nr = document.createRange(); nr.selectNodeContents(sp); const sel = document.getSelection(); sel.removeAllRanges(); sel.addRange(nr); HE_RANGE = nr.cloneRange(); HE_PICK = nr.cloneRange(); heSync();
 }
 function heKeep() { const s = document.getSelection(), ed = document.getElementById('hoEd'); if (s && s.rangeCount && ed && (ed === s.anchorNode || ed.contains(s.anchorNode))) { HE_RANGE = s.getRangeAt(0).cloneRange(); if (!HE_RANGE.collapsed) HE_PICK = HE_RANGE.cloneRange(); } }
-function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; ITF.fmt = ed.innerHTML; ITF.desc = hoText(ed.innerHTML); }
+/* 편집 대상: 설명(main) · 숨은 글(hid). 숨은 글은 hfmt · hidden · hpaper · hlh · hcss 칸에 따로 저장 (아이템 양식에만 있고, 공개될 때 물건에 복사) */
+let HE_T = 'main';
+const HE_HMAP = { fmt: 'hfmt', desc: 'hidden', paper: 'hpaper', lh: 'hlh', css: 'hcss' };
+const HE_PX = new Proxy({}, { get: (o, k) => ITF[HE_HMAP[k] || k], set: (o, k, v) => { ITF[HE_HMAP[k] || k] = v; return true; } });
+const HF = () => HE_T === 'hid' ? HE_PX : ITF;
+function heTarget(t) { heSync(); if (HE_MODE === 'html') { const x = document.getElementById('hoHtml'); if (x) { HF().fmt = hoSan(x.value); HF().desc = hoText(HF().fmt); } } HE_T = t; HE_RANGE = null; HE_PICK = null; render(); }
+function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; HF().fmt = ed.innerHTML; HF().desc = hoText(ed.innerHTML); }
 function heFont(k) { if (!k) return; const F = FONTS[k]; if (!F) return; hoFontLoad(F.f); heCmd('fontName', F.f.replace(/"/g, "'")); }
 function heClear() { const ed = heRestore(); if (!ed) return; document.execCommand('removeFormat'); heSync(); }
 function hoEditorHtml() {
   const B = (c, l, t, st) => `<button type="button" class="sm" title="${t}" style="min-width:30px;${st || ''}" onmousedown="event.preventDefault()" onclick="heCmd('${c}')">${l}</button>`;
-  const paperSel = ITF.paper || (ITF.cat === 'handout' ? 'parch' : 'none');
-  return `<label class="f">분류</label><select onchange="ITF.cat=this.value;render()">${Object.entries(HO_CATS).map(([k, n]) => `<option value="${k}" ${(ITF.cat || 'gen') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
-   <label class="f">설명 (PL에게 보여요) <span class="muted" style="font-weight:400">· 글자를 골라 서식을 바꿔요</span></label>
+  const paperSel = HF().paper || (HF().cat === 'handout' ? 'parch' : 'none');
+  return `<label class="f">분류</label><select onchange="HF().cat=this.value;render()">${Object.entries(HO_CATS).map(([k, n]) => `<option value="${k}" ${(HF().cat || 'gen') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+   <div class="toggles" style="margin:10px 0 4px"><button type="button" class="${HE_T === 'main' ? 'on' : ''}" onclick="heTarget('main')">📄 설명</button><button type="button" class="${HE_T === 'hid' ? 'on' : ''}" onclick="heTarget('hid')">🔍 숨은 글${ITF.hfmt || ITF.hidden ? ' ✓' : ''}</button></div>
+   <label class="f" style="margin-top:2px">${HE_T === 'hid' ? '숨은 글 (살펴보기 성공 시 공개) <span class="muted" style="font-weight:400">· 종이 · 줄간격 · CSS를 설명과 따로 정해요</span>' : '설명 (PL에게 보여요) <span class="muted" style="font-weight:400">· 글자를 골라 서식을 바꿔요</span>'}</label>
    <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:4px">
     <select style="width:auto;flex:0 0 auto" onchange="heFont(this.value);this.value=''"><option value="">글꼴</option>${Object.entries(FONTS).map(([k, F]) => `<option value="${k}">${F.n}</option>`).join('')}</select>
     <select style="width:auto;flex:0 0 auto" onchange="if(this.value)heCmd('fontSize',this.value);this.value=''"><option value="">크기</option>${HO_SIZES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
@@ -132,22 +139,22 @@ function hoEditorHtml() {
     <button type="button" class="sm" title="서식 지우기" onmousedown="event.preventDefault()" onclick="heClear()">지우기</button>
     <label class="sm" title="이미지 넣기" style="cursor:pointer;display:inline-flex;align-items:center">🖼<input type="file" accept="image/*" style="display:none" onchange="heImg(this)"></label>
     <button type="button" class="sm ${HE_MODE === 'html' ? 'primary' : ''}" title="HTML 직접 고치기" onclick="heMode()">&lt;/&gt; HTML</button></div>
-   ${HE_MODE === 'html' ? `<textarea id="hoHtml" spellcheck="false" style="min-height:160px;font-family:monospace;font-size:.82rem" oninput="ITF.fmt=this.value;ITF.desc=hoText(this.value);hoLive()">${esc(ITF.fmt ? hoSan(ITF.fmt) : esc(ITF.desc || '').replace(/\n/g, '<br>'))}</textarea>` : ''}
-   <div id="hoEd" contenteditable="true" oninput="heSync();hoLive()" ${HE_MODE === 'html' ? 'hidden' : ''} style="min-height:120px;max-height:50vh;overflow:auto;padding:12px;outline:none;white-space:normal;line-height:${ITF.lh || '1.6'};${(HO_PAPERS[paperSel] || HO_PAPERS.none).css || 'background:var(--panel);border:1px solid var(--accent)'};border-radius:3px">${ITF.fmt ? hoSan(ITF.fmt) : esc(ITF.desc || '').replace(/\n/g, '<br>')}</div>
+   ${HE_MODE === 'html' ? `<textarea id="hoHtml" spellcheck="false" style="min-height:160px;font-family:monospace;font-size:.82rem" oninput="HF().fmt=this.value;HF().desc=hoText(this.value);hoLive()">${esc(HF().fmt ? hoSan(HF().fmt) : esc(HF().desc || '').replace(/\n/g, '<br>'))}</textarea>` : ''}
+   <div id="hoEd" contenteditable="true" oninput="heSync();hoLive()" ${HE_MODE === 'html' ? 'hidden' : ''} style="min-height:120px;max-height:50vh;overflow:auto;padding:12px;outline:none;white-space:normal;line-height:${HF().lh || '1.6'};${(HO_PAPERS[paperSel] || HO_PAPERS.none).css || 'background:var(--panel);border:1px solid var(--accent)'};border-radius:3px">${HF().fmt ? hoSan(HF().fmt) : esc(HF().desc || '').replace(/\n/g, '<br>')}</div>
    <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap">
-    <label class="muted" style="font-size:.85rem">종이 <select style="width:auto" onchange="heSync();ITF.paper=this.value;render()">${Object.entries(HO_PAPERS).map(([k, p]) => `<option value="${k}" ${paperSel === k ? 'selected' : ''}>${p.n}</option>`).join('')}</select></label>
-    <label class="muted" style="font-size:.85rem">줄간격 <select style="width:auto" onchange="heSync();ITF.lh=this.value;render()">${HO_LH.map(([v, n]) => `<option value="${v}" ${(ITF.lh || '1.6') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="muted" style="font-size:.85rem">종이 <select style="width:auto" onchange="heSync();HF().paper=this.value;render()">${Object.entries(HO_PAPERS).map(([k, p]) => `<option value="${k}" ${paperSel === k ? 'selected' : ''}>${p.n}</option>`).join('')}</select></label>
+    <label class="muted" style="font-size:.85rem">줄간격 <select style="width:auto" onchange="heSync();HF().lh=this.value;render()">${HO_LH.map(([v, n]) => `<option value="${v}" ${(HF().lh || '1.6') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
     <button type="button" class="sm" onclick="heSync();hoPreview()">👁 PL 화면 미리보기</button></div>
-   <details id="hoCssBox" ${ITF.css || HE_CSS_OPEN ? 'open' : ''} ontoggle="HE_CSS_OPEN=this.open;if(this.open)hoStylesLoad()" style="margin-top:8px"><summary style="cursor:pointer;color:var(--gold2)">🎨 CSS 꾸미기${ITF.css ? ' (사용 중)' : ''}</summary>
+   <details id="hoCssBox" ${HF().css || HE_CSS_OPEN ? 'open' : ''} ontoggle="HE_CSS_OPEN=this.open;if(this.open)hoStylesLoad()" style="margin-top:8px"><summary style="cursor:pointer;color:var(--gold2)">🎨 CSS 꾸미기${HF().css ? ' (사용 중)' : ''}</summary>
     <p class="muted" style="font-size:.82rem;margin:4px 0">이 아이템의 종이 안에만 적용돼요. <code>&amp;</code>는 종이 자체, 다른 선택자는 종이 안쪽을 가리켜요. HTML 보기에서 <code>class</code>를 붙이면 세밀하게 꾸밀 수 있어요.</p>
     <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:4px"><select id="hoTpl" style="width:auto;flex:1 1 140px"><option value="">템플릿 고르기</option>${(HOSTY || []).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
      <button type="button" class="sm" onclick="hoTplLoad()">불러오기</button><button type="button" class="sm" onclick="hoTplSave()">템플릿으로 저장</button><button type="button" class="sm danger" onclick="hoTplDel()">삭제</button><button type="button" class="sm" onclick="hoCssSample()">예시 넣기</button></div>
-    <textarea id="hoCss" spellcheck="false" placeholder="& { border: 3px double #6b4426; }\n.title { font-size: 1.4em; text-align: center; }" style="min-height:140px;font-family:monospace;font-size:.82rem" oninput="ITF.css=this.value;hoLive()">${esc(ITF.css || '')}</textarea>
+    <textarea id="hoCss" spellcheck="false" placeholder="& { border: 3px double #6b4426; }\n.title { font-size: 1.4em; text-align: center; }" style="min-height:140px;font-family:monospace;font-size:.82rem" oninput="HF().css=this.value;hoLive()">${esc(HF().css || '')}</textarea>
     <div class="muted" style="font-size:.82rem;margin-top:6px">실시간 미리보기</div><div id="hoLive" style="background:#2a2228;padding:10px;border-radius:4px">${hoBody(hoCur())}</div></details>`;
 }
 function hoPreview() {
-  if (HE_MODE === 'html') { const t = document.getElementById('hoHtml'); if (t) { ITF.fmt = t.value; ITF.desc = hoText(t.value); } }
-  const it = Object.assign(hoCur(), { name: ITF.name || '이름 없음', img: ITF.img });
+  if (HE_MODE === 'html') { const t = document.getElementById('hoHtml'); if (t) { HF().fmt = t.value; HF().desc = hoText(t.value); } }
+  const it = Object.assign(hoCur(), { name: HF().name || '이름 없음', img: HF().img });
   modal(`<div style="text-align:center">${it.img ? itemPic(Object.assign({}, it, itemPicFields(ITF)), { w: 300, h: 260 }, 'max-width:100%;max-height:260px;border-radius:8px') : ''}</div>
    <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>${hoBody(it)}
    <button style="margin-top:12px;width:100%" onclick="closeModal()">닫기</button>`);
@@ -155,17 +162,17 @@ function hoPreview() {
 
 /* ---------- HTML 보기 · 이미지 · CSS 템플릿 · 실시간 미리보기 ---------- */
 let HE_MODE = 'rich', HE_CSS_OPEN = false, HOSTY = null, HE_LIVE_T = 0;
-function hoCur() { return { name: ITF.name, desc: ITF.desc, fmt: ITF.fmt, cat: ITF.cat, paper: ITF.paper, lh: ITF.lh, css: ITF.css }; }
+function hoCur() { return { name: HF().name, desc: HF().desc, fmt: HF().fmt, cat: HF().cat, paper: HF().paper, lh: HF().lh, css: HF().css }; }
 function hoLive() { clearTimeout(HE_LIVE_T); HE_LIVE_T = setTimeout(() => { const el = document.getElementById('hoLive'); if (el) el.innerHTML = hoBody(hoCur()); }, 250); }
-function heMode() { if (HE_MODE === 'rich') heSync(); else { const t = document.getElementById('hoHtml'); if (t) { ITF.fmt = hoSan(t.value); ITF.desc = hoText(ITF.fmt); } } HE_MODE = HE_MODE === 'rich' ? 'html' : 'rich'; render(); }
+function heMode() { if (HE_MODE === 'rich') heSync(); else { const t = document.getElementById('hoHtml'); if (t) { HF().fmt = hoSan(t.value); HF().desc = hoText(HF().fmt); } } HE_MODE = HE_MODE === 'rich' ? 'html' : 'rich'; render(); }
 async function heImg(inp) {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
   const url = await compressImage(await readFile(f), 480, .82); if (!url) return; const tag = `<img src="${url}" alt="" style="max-width:100%">`;
-  if (HE_MODE === 'html') { const t = document.getElementById('hoHtml'); if (!t) return; const p = t.selectionStart || t.value.length; t.value = t.value.slice(0, p) + tag + t.value.slice(p); ITF.fmt = t.value; ITF.desc = hoText(t.value); hoLive(); return; }
+  if (HE_MODE === 'html') { const t = document.getElementById('hoHtml'); if (!t) return; const p = t.selectionStart || t.value.length; t.value = t.value.slice(0, p) + tag + t.value.slice(p); HF().fmt = t.value; HF().desc = hoText(t.value); hoLive(); return; }
   const ed = heRestore(); if (!ed) return; document.execCommand('insertHTML', false, tag); heSync(); hoLive();
 }
 async function hoStylesLoad(force) { if (HOSTY && !force) return; try { const d = await B.get('settings/hostyles'); HOSTY = (d && d.list) || []; } catch (e) { HOSTY = HOSTY || []; } const sel = document.getElementById('hoTpl'); if (sel) sel.innerHTML = '<option value="">템플릿 고르기</option>' + HOSTY.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join(''); }
-function hoTplLoad() { const id = ($('#hoTpl') || {}).value, t = (HOSTY || []).find(x => x.id === id); if (!t) return toast('템플릿을 골라 주세요'); if (ITF.css && !confirm('지금 CSS를 템플릿으로 바꿀까요?')) return; ITF.css = t.css; const ta = $('#hoCss'); if (ta) ta.value = t.css; hoLive(); toast(`「${t.name}」 불러왔어요`); }
+function hoTplLoad() { const id = ($('#hoTpl') || {}).value, t = (HOSTY || []).find(x => x.id === id); if (!t) return toast('템플릿을 골라 주세요'); if (HF().css && !confirm('지금 CSS를 템플릿으로 바꿀까요?')) return; HF().css = t.css; const ta = $('#hoCss'); if (ta) ta.value = t.css; hoLive(); toast(`「${t.name}」 불러왔어요`); }
 async function hoTplSave() {
   const css = ($('#hoCss') || {}).value || ''; if (!css.trim()) return toast('저장할 CSS가 없어요'); const name = (prompt('템플릿 이름', '') || '').trim().slice(0, 30); if (!name) return;
   await hoStylesLoad(); const list = (HOSTY || []).slice(), old = list.find(x => x.name === name);
@@ -194,5 +201,5 @@ p:first-of-type::first-letter {
   font-size: 1.8em;
   font-weight: bold;
 }`;
-  const ta = $('#hoCss'); if (ITF.css && !confirm('지금 CSS를 예시로 바꿀까요?')) return; ITF.css = ex; if (ta) ta.value = ex; hoLive();
+  const ta = $('#hoCss'); if (HF().css && !confirm('지금 CSS를 예시로 바꿀까요?')) return; HF().css = ex; if (ta) ta.value = ex; hoLive();
 }
