@@ -244,7 +244,7 @@ async function bdLinkDel(lid) { if (!confirm('이 실을 끊을까요?')) return
 /* ---------- 같이 쓰기 ---------- */
 function bdShare() {
   const d = bdDoc(ME.uid); window._bdWho = (d.who || []).slice();
-  const us = USERS.filter(u => u.id !== ME.uid && !isAdminUser(u)).sort((a, b) => String(a.ho || 'z').localeCompare(String(b.ho || 'z')));
+  const us = USERS.filter(u => u.id !== ME.uid && !isAdminUser(u)).sort(hoOrder);
   modal(`<h2 style="color:var(--gold2);margin-top:0">👥 같이 쓰기</h2><p class="muted" style="font-size:.85rem">고른 사람은 이 보드를 보고 카드·실을 붙이거나 고칠 수 있어요. KP는 늘 볼 수 있어요.</p>
     ${us.length ? `<div class="toggles" id="bdWho">${us.map(u => `<span class="chip ${window._bdWho.includes(u.id) ? 'on' : ''}" onclick="bdWhoTog('${u.id}',this)">${esc((u.ho ? hoName(u.ho) + ' · ' : '') + uname(u))}</span>`).join('')}</div>` : '<p class="muted">아직 다른 PL 없음</p>'}
     <div class="row" style="margin-top:12px"><button onclick="closeModal()">취소</button><button class="primary" onclick="bdShareSave()">저장</button></div>`);

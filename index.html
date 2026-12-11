@@ -584,7 +584,9 @@ const cname=c=>(PUB&&PUB.names&&PUB.names[c])||(c==='TEST'?'테스트':c);
    HO 없이 바로 PL 화면(HO는 TEST) · KP가 아닌 사람 화면의 회원 목록·진행 기록에서 숨김 */
 const ID_DOM='@id.hamkata.app',idToEmail=e=>e.includes('@')?e:e+ID_DOM,isTestEmail=e=>(e||'').toLowerCase().startsWith('test_'),isTestU=u=>!!u&&isTestEmail(u.email);
 let USERS_RAW=[],PROGS_RAW=[];
-function testFilter(){const T=new Set(USERS_RAW.filter(isTestU).map(u=>u.id)),keep=x=>IS_ADMIN||!T.has(x.id)||(ME&&x.id===ME.uid);USERS=USERS_RAW.filter(keep);PROGS=PROGS_RAW.filter(keep);}
+function testFilter(){const T=new Set(USERS_RAW.filter(isTestU).map(u=>u.id)),keep=x=>IS_ADMIN||!T.has(x.id)||(ME&&x.id===ME.uid);USERS=USERS_RAW.filter(keep).sort(hoOrder);PROGS=PROGS_RAW.filter(keep);}
+/* 사람 순서: HO 번호순(HO1, HO2 …), HO 없는 계정은 뒤로 · 같으면 이름순 */
+function hoOrder(a,b){const n=u=>{const m=String(u.ho||'').match(/\d+/);return u.ho?(m?+m[0]:500):1000;};return n(a)-n(b)||String(a.ho||'').localeCompare(String(b.ho||''))||String(a.name||'').localeCompare(String(b.name||''),'ko');}
 const dayName=d=>(PUB&&PUB.dayNames&&PUB.dayNames[d-1])||('Day '+(d-1));
 const slotsOf=d=>(PUB&&PUB.slotsPerDay&&PUB.slotsPerDay[d-1])||3;
 const myHo=()=>PROF&&PROF.ho||'';
@@ -1627,7 +1629,7 @@ VIEWS.shop=()=>{
 function buy(id){const it=SHOP.find(x=>x.id===id);if(!spend(Math.round(it.cost*shopMul())))return;P.owned.push(id);equip(id);toast(`${it.name} 구매!`);}
 function equip(id){const it=SHOP.find(x=>x.id===id);if(it.kind==='title')P.title=id;else P.frame=id;saveP();render();}
 function rankRows(){
-  return players().map(u=>{const p=PROGS.find(x=>x.id===u.id)||{};
+  return players().filter(u=>!isTestU(u)).map(u=>{const p=PROGS.find(x=>x.id===u.id)||{};
     return {u,earned:p.earned||0,coins:p.coins||0,title:titleTxt(p,u),solved:Object.values(p.riddles||{}).filter(r=>r.solved).length};}).sort((a,b)=>b.earned-a.earned);
 }
 /* ================= KP: 스케줄러 연동 ================= */

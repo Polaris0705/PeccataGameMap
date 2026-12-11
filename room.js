@@ -2224,7 +2224,7 @@ VIEWS.visit = () => {
       ${typeof fortBadge === 'function' ? `<div style="margin:4px 0">${fortBadge(PROGS.find(p => p.id === RV), RV === ME.uid)}</div>` : ''}${roomCvHtml(room, 'roomcv')}${typeof dropPanel === 'function' ? dropPanel(RV) : ''}${effectsHtml(room)}
       ${likes.length ? `<p class="muted" style="margin:6px 0 0">❤ ${likes.map(l => esc(l.name || '')).join(', ')}</p>` : ''}</div>${gbHtml(RV)}`;
   }
-  const us = USERS.filter(u => u.ho).sort((a, b) => String(a.ho).localeCompare(String(b.ho)));
+  const us = USERS.filter(u => u.ho).sort(hoOrder);
   return `<div style="margin:-4px 0 10px"><button class="sm" onclick="go('room')">← 내 방으로</button></div>
    <div class="panel"><h2 style="margin-top:0">👀 놀러 가기</h2><p class="muted">다른 손님 방 구경 · 좋아요 · 방명록</p>
    <div class="grid g2">${us.map(u => `<div class="item rcard" onclick="RV='${u.id}';render();window.scrollTo(0,0)" style="cursor:pointer;display:block">

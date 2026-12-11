@@ -92,7 +92,7 @@ async function dropPick(L, furn) {
 let DROPF = null;
 function dropToggle() { DROP_ON = !DROP_ON; toast(DROP_ON ? '아이템을 놓을 자리를 방에서 눌러 주세요' : '아이템 놓기를 껐어요'); render(); }
 function dropVisHtml(vis, owner) {
-  const ps = players().filter(u => u.ho).sort((a, b) => String(a.ho).localeCompare(String(b.ho)));
+  const ps = players().filter(u => u.ho).sort(hoOrder);
   return `<label class="f">볼 수 있는 PL (볼 수 있는 사람마다 하나씩 주울 수 있어요)</label><div class="row" style="flex-wrap:wrap;gap:4px 12px">${ps.map(u => `<label class="row" style="gap:4px;flex:0 0 auto"><input type="checkbox" class="dropvis" value="${u.id}" ${vis.includes(u.id) ? 'checked' : ''} style="width:auto">${esc(u.ho ? u.ho + ' ' : '')}${esc(uname(u))}${u.id === owner ? ' (방 주인)' : ''}</label>`).join('') || '<span class="muted">HO를 고른 PL이 없어요</span>'}</div>`;
 }
 const dropVisVal = () => [...document.querySelectorAll('.dropvis')].filter(c => c.checked).map(c => c.value);
