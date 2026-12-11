@@ -192,7 +192,7 @@ service cloud.firestore {
 
     // 규칙 버전 표시: 앱의 RULES_VER 와 같은 이름만 읽힘 → KP 앱이 「규칙을 다시 게시해 주세요」를 띄울지 판단 (규칙을 바꿀 때마다 둘 다 올림)
     match /rulesver/{v} {
-      allow get: if signedIn() && v == 'r228';
+      allow get: if signedIn() && v == 'r244';
     }
 
     match /settings/{id} {
@@ -287,6 +287,11 @@ service cloud.firestore {
       allow create: if isAdmin() || (signedIn() && request.resource.data.by == request.auth.uid && request.resource.data.kind == 'pl');
       allow update: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid && resource.data.kind == 'pl' && request.resource.data.by == request.auth.uid && request.resource.data.kind == 'pl');
       allow delete: if isAdmin() || (signedIn() && resource.data.by == request.auth.uid);
+    }
+    // 운세 · 게임 고정 그림을 KP가 바꾼 것 (도트 관리)
+    match /artOv/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
     }
     match /avOv/{id} {
       allow read: if signedIn();

@@ -663,6 +663,7 @@ async function onAuth(u){
   sub(B.onDoc('settings/titles',d=>{KT=(d&&d.list)||[];softRender();}));
   sub(B.onDoc('settings/shop',d=>{if(typeof shopApply==='function')shopApply(d);softRender();}));
   if(typeof furnOnAuth==='function')furnOnAuth(sub);
+  if(typeof artOnAuth==='function')artOnAuth(sub);
   if(typeof socialOnAuth==='function')socialOnAuth(sub);
   if(typeof boardOnAuth==='function')boardOnAuth(sub);
   if(typeof dropOnAuth==='function')dropOnAuth(sub);
@@ -694,7 +695,7 @@ function render(){
   const groups=IS_ADMIN?kpTabs():PL_TABS;
   const flat=groups.flatMap(g=>g[1]);
   if(IS_ADMIN&&KP_ALIAS[tab]&&!(tab==='kavatar'))tab=KP_ALIAS[tab];
-  if(!flat.find(t=>t[0]===tab)&&!(typeof FEATS!=='undefined'&&FEATS[tab]&&featOpen(tab))&&!(tab==='visit'&&(PROF.ho||IS_ADMIN))&&!(['kdata','kfurn','kavatar'].includes(tab)&&IS_ADMIN)&&!(tab==='room'&&typeof RAS!=='undefined'&&RAS))tab=flat[0][0];
+  if(!flat.find(t=>t[0]===tab)&&!(typeof FEATS!=='undefined'&&FEATS[tab]&&featOpen(tab))&&!(tab==='visit'&&(PROF.ho||IS_ADMIN))&&!(['kdata','kfurn','kavatar','kart'].includes(tab)&&IS_ADMIN)&&!(tab==='room'&&typeof RAS!=='undefined'&&RAS))tab=flat[0][0];
   const badge=k=>{
     if(k==='sched'){const n=BOOKINGS.filter(b=>b.status==='pending').length;return n?` <span class="dot"></span>${n}`:'';}
     if(k==='kdash'){const n=CALLS.filter(c=>c.msg&&!c.ack).length;return n?` <span class="dot"></span>${n}`:'';}
@@ -1055,7 +1056,7 @@ function checkAtt(){
 /* ================= 진행도 ================= */
 function freshP(){return {coins:CONFIG.startCoins,earned:0,plotCount:3,plots:Array.from({length:6},()=>({seed:null,start:0,dur:0})),riddles:{},owned:['t0'],title:'t0',frame:'',secret:false,memo:''};}
 /* Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 (KP에게만 알림) — 규칙을 바꾸면 firestore.rules 의 rulesver 이름과 같이 올림 */
-const RULES_VER='r228';
+const RULES_VER='r244';
 async function rulesCheck(){try{await B.get('rulesver/'+RULES_VER);rulesBar(false);}catch(e){if(/permission|insufficient/i.test((e&&(e.code||e.message))||''))rulesBar(true);}}
 function rulesBar(on){let el=document.getElementById('rulesBar');if(!on){if(el)el.remove();return;}if(el)return;el=document.createElement('div');el.id='rulesBar';
   el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9000;background:#5a1a1a;color:#fff;border:1px solid #c66;border-radius:8px;padding:10px 12px;font-size:.88rem;box-shadow:0 4px 14px rgba(0,0,0,.4)';
@@ -1102,7 +1103,7 @@ VIEWS.lobby=()=>{
    </div>
    ${typeof msPanel==='function'?msPanel():''}
    ${appPanel()}
-   <div class="panel"><h2>안내</h2>${typeof tourStart==='function'?'<button style="margin-bottom:8px" onclick="tourStart()">📖 처음 안내 다시 보기</button>':''}<p class="muted">• 차례가 되면 알림 막대와 소리가 남 (화면을 한 번 눌러 두기).<br>• 다른 창에서도 받으려면 → <a href="#" style="color:var(--gold2)" onclick="event.preventDefault();askNotify()">브라우저 알림 켜기</a></p></div>`;
+   <div class="panel"><h2>안내</h2>${!IS_ADMIN&&typeof tourStart==='function'?'<button style="margin-bottom:8px" onclick="tourStart()">📖 처음 안내 다시 보기</button>':''}<p class="muted">• 차례가 되면 알림 막대와 소리가 남 (화면을 한 번 눌러 두기).<br>• 다른 창에서도 받으려면 → <a href="#" style="color:var(--gold2)" onclick="event.preventDefault();askNotify()">브라우저 알림 켜기</a></p></div>`;
 };
 
 /* ---- 진행 시간대 ---- */
@@ -1872,6 +1873,7 @@ VIEWS.players=()=>{
 /* ================= 타이머 ================= */
 setInterval(()=>{if(ME&&P&&(tab==='garden'||tab==='lobby')&&!modalOpen())softRender();},1000);
 </script>
+<script src="artmgr.js"></script>
 <script src="gifkit.js"></script>
 <script src="chat.js"></script>
 <script src="games.js"></script>

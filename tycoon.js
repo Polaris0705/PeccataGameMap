@@ -82,7 +82,7 @@ function tyIcon(p, k, x, y, t) {   // 재료·디저트 아이콘 (약 14×14)
 /* ---------- 도트 그림 (img/tycoon): 못 불러오면 아래 코드 그림 ---------- */
 const TYI = {};
 ['bg', 'bg2', 'sky', 'kbg', 'cup', 'cupmask', 'scone_s', 'macaron_s', 'cake_s', 'burnt_s', 'scone_m', 'macaron_m', 'cake_m', 'black', 'green', 'herb', 'milk', 'honey', 'lemon', 'cream', 'trash', 'scone', 'macaron', 'cake', 'burnt', 'plant', 'chand', 'portrait', 'lamp', 'kettle', 'case', 'oven',
- ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [`g${i}`, `g${i}a`])].forEach(n => { const im = new Image(); im.onload = () => { TYI[n] = im; if (n === 'cupmask') tyMaskPrep(im); }; im.src = `img/tycoon/${n}.png`; });
+ ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => [`g${i}`, `g${i}a`])].forEach(n => { const im = new Image(); im.onload = () => { TYI[n] = im; if (n === 'cupmask') tyMaskPrep(im); }; artLoad(`img/tycoon/${n}.png`, im); });
 const TY_GN = 8;
 try { document.fonts && document.fonts.load("10px 'Galmuri9'"); } catch (e) {}
 // k = 화면 픽셀 / 그림 픽셀 (정수라 도트가 고르게 보임). 1 = 1칸의 1/4

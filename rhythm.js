@@ -18,8 +18,8 @@ const rLat = () => (+RSEL.lat || 0) / 1000;
 /* 줄 수 (3·4·5) · 줄마다 키 */
 const KEYDEF = { 3: ['a', 's', 'd'], 4: ['d', 'f', 'j', 'k'], 5: ['d', 'f', ' ', 'j', 'k'] }, LANE_IC = ['🍴', '🔪', '🥄', '🫖', '🍵'];
 /* 도트 그림 (img/rhythm): 식기 8종 · 찻주전자 · 개수대 배경 · 판정 놋쇠 봉 · 수세미 · 화살표 · 거품. 못 불러오면 코드 그림 */
-const RIMG = {}; ['dish0', 'dish1', 'dish2', 'dish3', 'dish4', 'dish5', 'dish6', 'dish7', 'teapot', 'bg', 'rail', 'sponge', 'arrow', 'bubble'].forEach(n => { const im = new Image(); im.onload = () => RIMG[n] = im; im.src = `img/rhythm/${n}.png`; });
-const LANE_PIC = ['dish3', 'dish5', 'dish4', 'teapot', 'dish2'], lanePic = (i, h) => `<img src="img/rhythm/${LANE_PIC[i]}.png" alt="${LANE_IC[i]}" style="height:${h}px;image-rendering:pixelated;pointer-events:none;display:block;margin:0 auto">`;
+const RIMG = {}; ['dish0', 'dish1', 'dish2', 'dish3', 'dish4', 'dish5', 'dish6', 'dish7', 'teapot', 'bg', 'rail', 'sponge', 'arrow', 'bubble'].forEach(n => { const im = new Image(); im.onload = () => RIMG[n] = im; artLoad(`img/rhythm/${n}.png`, im); });
+const LANE_PIC = ['dish3', 'dish5', 'dish4', 'teapot', 'dish2'], lanePic = (i, h) => `<img src="${artUrl(`img/rhythm/${LANE_PIC[i]}.png`)}" alt="${LANE_IC[i]}" style="height:${h}px;image-rendering:pixelated;pointer-events:none;display:block;margin:0 auto">`;
 const RN = () => [3, 4, 5].includes(+RSEL.lanes) ? +RSEL.lanes : 3;
 if (Array.isArray(RSEL.keys) && RSEL.keys.length === 3) { RSEL.keysN = Object.assign({}, RSEL.keysN, { 3: RSEL.keys }); delete RSEL.keys; }
 const keysFor = n => { const k = (RSEL.keysN || {})[n]; return Array.isArray(k) && k.length === n ? k : KEYDEF[n]; };

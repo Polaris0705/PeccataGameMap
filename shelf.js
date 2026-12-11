@@ -8,7 +8,7 @@ FEATS.books = { n: '서재 선반 정리', ic: '📚', d: '같은 물건 셋을 
 const SH_ITEMS = ['빨간 책', '파란 책', '초록 책', '보라 책', '두루마리', '잉크와 깃펜', '촛대', '모래시계', '지구본', '편지', '열쇠', '회중시계'];
 /* 도트 그림 (img/games/s_*.png): 물건 12종 · 칸 · 벽. 뒷줄은 미리 어둡게 만든 그림. 못 불러오면 코드 그림 */
 const SHI = {}, SHD = {};
-[...Array(12).keys()].map(i => 's_' + i).concat(['s_box', 's_bg']).forEach(n => { const im = new Image(); im.onload = () => { SHI[n] = im; if (/^s_\d/.test(n)) try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,10,6,.5)'; g.fillRect(0, 0, c.width, c.height); SHD[n] = c; } catch (e) {} }; im.src = `img/games/${n}.png`; });
+[...Array(12).keys()].map(i => 's_' + i).concat(['s_box', 's_bg']).forEach(n => { const im = new Image(); im.onload = () => { SHI[n] = im; if (/^s_\d/.test(n)) try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(20,10,6,.5)'; g.fillRect(0, 0, c.width, c.height); SHD[n] = c; } catch (e) {} }; artLoad(`img/games/${n}.png`, im); });
 function shPic(t, x, y, dim) {   // 16 × 22칸 안에 아래 가운데 맞춤
   const s = SH, im = dim ? SHD['s_' + t] : SHI['s_' + t]; if (!s || !im) return false; const g = s.g, S = s.S, k = Math.min(16 / im.width, 22 / im.height), w = im.width * k, h = im.height * k;
   g.drawImage(im, Math.round((x + 8 - w / 2) * S), Math.round((y + 22 - h) * S), Math.round(w * S), Math.round(h * S)); return true;

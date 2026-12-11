@@ -32,7 +32,7 @@ const fortName = t => `${FORT_NUM[t.card]} ${sinName(FORT_SINS[t.card])}${t.rev 
 
 /* ---------- 카드 그림 (48×80 도트) ---------- */
 // 도트 그림 (img/fortune): 칠죄종 7장 그림 칸 + 뒷면. 불러오면 다시 그림. 못 불러오면 아래 코드 그림
-const FORT_IMG = {}; [...FORT_SINS, 'back'].forEach(n => { const im = new Image(); im.onload = () => { FORT_IMG[n] = im; try { fortPaintAll(); } catch (e) {} }; im.src = `img/fortune/${n}.png`; });
+const FORT_IMG = {}; [...FORT_SINS, 'back'].forEach(n => { const im = new Image(); im.onload = () => { FORT_IMG[n] = im; try { fortPaintAll(); } catch (e) {} }; artLoad(`img/fortune/${n}.png`, im); });
 function fortPaint(cv, card, rev, back) {
   const W = 48, H = 80, g = cv.getContext('2d'); cv.width = W * 2; cv.height = H * 2; g.imageSmoothingEnabled = false; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);   // 2배 촘촘 (반 칸 = 도트 하나)
   const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, GOLD = '#d8b25a', GOLD2 = '#f4dc90', DK = '#140e1c';

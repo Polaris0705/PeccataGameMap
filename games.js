@@ -28,7 +28,7 @@ const SIN_EMB = { wrath: '🔥', greed: '💰', sloth: '💤', gluttony: '🍗',
 VIEWS.memory = () => `<div class="panel"><h2>🃏 카드 짝맞추기</h2><p class="muted">같은 그림끼리 짝을 찾아요. 적게 뒤집을수록 은화 ↑ · ${capTxt('memory')}</p>
   <div id="gbox"><button class="primary" style="width:100%" onclick="memStart()">시작</button></div></div>`;
 const MEM_PIC = { '🗝️': 'key', '🕯️': 'candle', '🌹': 'rose', '🍷': 'wine', '📜': 'scroll', '🦉': 'owl', '🔮': 'ball', '⌛': 'glass' };
-const memPic = v => MEM_PIC[v] ? `<img src="img/games/m_${MEM_PIC[v]}.png" alt="${v}" onerror="this.replaceWith('${v}')">` : v;
+const memPic = v => MEM_PIC[v] ? `<img src="${artUrl(`img/games/m_${MEM_PIC[v]}.png`)}" alt="${v}" onerror="this.replaceWith('${v}')">` : v;
 function memStart() {
   const icons = ['🗝️', '🕯️', '🌹', '🍷', '📜', '🦉', '🔮', '⌛'];
   const cards = shuffle([...icons, ...icons]).map(v => ({ v, open: false, done: false }));

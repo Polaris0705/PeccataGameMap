@@ -123,8 +123,8 @@ setInterval(() => {      // 지난주 1위 칭호
 
 /* ================= 찻잔 떨어뜨리기 (합치기 + 오늘의 죄 + 죄의 문) ================= */
 const DROP_T = [[7, '🍬', '별사탕', '#f2a8c8', 1], [10, '🍡', '경단', '#efd2dc', 3], [13, '🍪', '쿠키', '#cf9a5c', 6], [16, '🍵', '찻잔', '#8fbf86', 10], [20, '🧁', '컵케이크', '#e898b2', 16], [24, '🥧', '파이', '#cf9048', 25], [28, '🍮', '푸딩', '#e8c058', 40], [33, '🍰', '조각 케이크', '#f4e4d2', 60], [38, '🎂', '홀케이크', '#f0cce0', 100]];
-const DIMG = {}; [...Array(9).keys()].map(i => 'd' + i).concat(['d_bg']).forEach(n => { const im = new Image(); im.onload = () => DIMG[n] = im; im.src = `img/games/${n}.png`; });
-const dPic = (t, h) => `<img src="img/games/d${t}.png" alt="${DROP_T[t][1]}" style="height:${h}px;image-rendering:pixelated;vertical-align:middle">`;
+const DIMG = {}; [...Array(9).keys()].map(i => 'd' + i).concat(['d_bg']).forEach(n => { const im = new Image(); im.onload = () => DIMG[n] = im; artLoad(`img/games/${n}.png`, im); });
+const dPic = (t, h) => `<img src="${artUrl(`img/games/d${t}.png`)}" alt="${DROP_T[t][1]}" style="height:${h}px;image-rendering:pixelated;vertical-align:middle">`;
 const SIN_RULE = {
   wrath: '상자가 가끔 들썩여요', greed: '황금 다과가 나와요 (2배 + 은화)', sloth: '다과가 천천히 떨어져요', gluttony: '가끔 작은 다과가 먹혀요',
   pride: '점수 ×1.3, 대신 금방 끝나요', envy: '「보관」으로 하나를 맡아 둬요', lust: '통통 튀고, 다음 셋이 보여요'

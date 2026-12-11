@@ -70,7 +70,7 @@ VIEWS.lockpick = () => !LP_T ? `<div class="panel"><h2>🔐 자물쇠 따기</h2
 /* ================= 금고 다이얼 (자물쇠 따기의 다른 판) ================= */
 /* 끌어서 돌림 · 숫자 40칸 · 왼쪽(시계 반대) → 오른쪽(시계) → 왼쪽, 맞는 숫자에서 손을 떼면 한 자리 풀림
    가까울수록 딸깍 소리·진동·불빛이 세짐. 자물쇠가 많을수록 힌트 범위가 좁고 시간이 짧음 */
-const DIAL_IMG = new Image(); DIAL_IMG.src = 'img/games/safe_door.png';
+const DIAL_IMG = new Image(); artLoad('img/games/safe_door.png', DIAL_IMG);
 try { if (typeof SFX !== 'undefined' && !SFX.tick) { SFX.tick = [[1500, .012]]; SFX.tick2 = [[1100, .03]]; } } catch (e) {}
 // 방 주인이 금고 색을 바꿨으면 다이얼 화면 금고 문도 같은 색으로 (방 그림과 같은 기준색·방식)
 function dialDoor(col) {
