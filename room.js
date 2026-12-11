@@ -13,6 +13,8 @@ let ROOM_EXT_PL = true;   // settings/game.roomExt.pl — false면 PL은 가구�
 function roomFitsLv(room, lv) { const [cols, rows] = ROOM_SIZES[lv], c0 = Math.floor((COLS - cols) / 2);
   return (room.items || []).every(i => { if (!FURN[i.k]) return true; const w = fw(i.k, i.dir); if (i.c < c0 || i.c + w > c0 + cols) return false; return i.r < 0 || i.r + fd(i.k, i.dir) <= rows; }); }
 function roomLv(room) { const lv = room && room.sz != null ? room.sz : room && room.ext != null ? room.ext : 4; return Math.max(0, Math.min(4, lv | 0)); }
+/* 방 칸 수와 전체 칸 수의 차이가 홀수면 방이 반 칸 왼쪽에 놓임 → 놀러 가기 작은 그림(rthumb)은 그린 뒤 반 칸 오른쪽으로 옮겨 가운데 맞춤 (큰 방 화면은 방에 맞춰 확대해서 따로 안 옮김) */
+function roomShiftX(room) { const [cols] = ROOM_SIZES[roomLv(room)]; return (COLS - cols) % 2 ? T / 2 : 0; }
 function roomBounds(room) { const [cols, rows] = ROOM_SIZES[roomLv(room)]; return { c0: Math.floor((COLS - cols) / 2), cols, rows }; }
 let RB = { c0: 0, cols: COLS, rows: ROWS };   // 지금 그리는 방 경계 (그리기 함수용)
 /* 화면에 보일 범위(방 + 테두리) */
@@ -2104,7 +2106,8 @@ function paintRoom(cv, room, opts) {
   const buf = PR_BUF || (PR_BUF = document.createElement('canvas')); if (buf.width !== cv.width || buf.height !== cv.height) { buf.width = cv.width; buf.height = cv.height; }
   const bg = buf.getContext('2d'); bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, buf.width, buf.height);
   try { paintRoomTo(cv, bg, room, opts); } catch (e) { console.warn('paintRoom', e); return; }   // 그리다 실패하면 이전 화면 그대로
-  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.drawImage(buf, 0, 0);
+  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  const sh = cv.classList.contains('rthumb') ? roomShiftX(room) : 0, dx = Math.round(sh * cv.width / RW); cv._sh = sh; if (dx) g.drawImage(buf, 0, 0, dx, buf.height, 0, 0, dx, buf.height); g.drawImage(buf, dx, 0);
   cv._sig = roomSig(cv, room, opts);
 }
 /* 필요할 때만 다시 그리기: 방 내용·시간대·커튼·토큰·움직이는 가구 장면이 바뀌었을 때만 */
@@ -2260,7 +2263,7 @@ setInterval(() => {      // 140ms마다: 평소엔 두 번에 한 번 그리고,
 }, 140);
 
 /* ---------- 조작 ---------- */
-function cvPos(cv, ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width * RW, y: (ev.clientY - r.top) / r.height * RH }; }
+function cvPos(cv, ev) { const r = cv.getBoundingClientRect(); return { x: (ev.clientX - r.left) / r.width * RW - (cv._sh || 0), y: (ev.clientY - r.top) / r.height * RH }; }
 const ROOM_TALK = { cork: ['단서들이 붉은 실로 이어져 있다.'], sofa: ['푹신한 벨벳 소파.'], loveseat: ['둘이 앉기 딱 좋다.'], fireplace: ['장작이 타닥타닥 탄다.'], armchair: ['앉으면 잠들 것 같다.'], wclock: ['째깍, 째깍.'], gallery: ['추억이 담긴 액자들.'],
   cat: ['냐아.', '골골골…', '(꼬리를 살랑인다)'], gclock: ['똑딱, 똑딱.'], piano: ['♪ 도-미-솔'], harp: ['♪ 맑은 소리가 울린다.'], gramophone: ['♪ 오래된 왈츠가 흐른다.'], teaset: ['향긋한 홍차 냄새.'], safe: ['단단히 잠겨 있다.'], chest: ['무엇이 들었을까?'],
   mirror: ['거울 속의 나와 눈이 마주쳤다.'], envy: ['거울 속 눈이… 나를 본다?'], window: ['창밖 숲이 보인다.'], plant: ['잎이 싱그럽다.'], bed: ['폭신해 보인다.'], canopy: ['공주님 침대 같다.'],
