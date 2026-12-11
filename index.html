@@ -724,7 +724,7 @@ function headerHtml(){
      <button onclick="MENU=false;render();openProfile()">👤 프로필 편집</button>
      <button onclick="MENU=false;render();openTheme()">🎨 테마 · 글꼴</button>
      <button onclick="MENU=false;render();openAppModal()">📱 앱 · 알림</button>
-     ${IS_ADMIN?'<button onclick="MENU=false;render();openGameSettings()">⚙ 저택 설정 (KP)</button><button onclick="MENU=false;go(\'kdata\')">🗂 데이터 관리 (KP)</button><button onclick="MENU=false;go(\'kfurn\')">🪑 가구 · 토큰 (KP)</button>':''}
+     ${IS_ADMIN?'<button onclick="MENU=false;render();openGameSettings()">⚙ 저택 설정 (KP)</button><button onclick="MENU=false;go(\'kdata\')">🗂 데이터 관리 (KP)</button><button onclick="MENU=false;go(\'kfurn\')">🪑 가구 · 토큰 (KP)</button><button onclick="MENU=false;render();tourStart()">📖 KP 안내 다시 보기</button>':''}
      <hr><button class="danger" onclick="MENU=false;logout()">로그아웃</button></div>`:''}</div></div></header>`;
 }
 document.addEventListener('click',()=>{if(MENU){MENU=false;render();}});
@@ -1099,7 +1099,7 @@ VIEWS.lobby=()=>{
    </div>
    ${typeof msPanel==='function'?msPanel():''}
    ${appPanel()}
-   <div class="panel"><h2>안내</h2>${!IS_ADMIN&&typeof tourStart==='function'?'<button style="margin-bottom:8px" onclick="tourStart()">📖 처음 안내 다시 보기</button>':''}<p class="muted">• 차례가 되면 알림 막대와 소리가 남 (화면을 한 번 눌러 두기).<br>• 다른 창에서도 받으려면 → <a href="#" style="color:var(--gold2)" onclick="event.preventDefault();askNotify()">브라우저 알림 켜기</a></p></div>`;
+   <div class="panel"><h2>안내</h2>${typeof tourStart==='function'?'<button style="margin-bottom:8px" onclick="tourStart()">📖 처음 안내 다시 보기</button>':''}<p class="muted">• 차례가 되면 알림 막대와 소리가 남 (화면을 한 번 눌러 두기).<br>• 다른 창에서도 받으려면 → <a href="#" style="color:var(--gold2)" onclick="event.preventDefault();askNotify()">브라우저 알림 켜기</a></p></div>`;
 };
 
 /* ---- 진행 시간대 ---- */
