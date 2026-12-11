@@ -7,6 +7,7 @@
    주운 아이템은 items/{dropId}_{uid} (같은 사람이 두 번 못 주움)
 =================================================================== */
 let DROPS = [], DROP_ON = false;
+const DROP_SPK = new Image(); if (typeof artLoad === 'function') artLoad('img/fx/sparkle.png', DROP_SPK); else DROP_SPK.src = 'img/fx/sparkle.png';   // 가구 안 아이템 반짝이
 const DROP_IN = { wardrobe: 1, chest: 1, trunk: 1, safe: 1, greed: 1 };                                   // 처음부터 '안에 넣기'
 const DROP_CAN_IN = Object.assign({ nstand: 1, dresser: 1, desk: 1, cabinet: 1, dollhouse: 1, typewriter: 1 }, DROP_IN);   // 안에도 넣을 수 있는 가구
 function dropOnAuth(sub) {
@@ -41,13 +42,16 @@ function dropDraw(g, owner, t) {
     const p = dropPos(d), x = Math.round(p.x), y = Math.round(p.y);
     if (d.inside) { if (!p.b) return;   // 가구 안: 가구 앞면에 작은 반짝임이 천천히 깜빡임 (여러 개면 자리를 조금씩 옮김)
       const i = DROPS.filter(o => o.inside && o.fid === d.fid).indexOf(d), sx = Math.round(p.b.x + p.b.w * (.68 - .18 * (i % 3))), sy = Math.round(p.b.y + p.b.h * (.3 + .12 * (i % 2)));
-      const ph = ((t >> 1) + i * 5) % 14; if (ph > 9) return; const k = ph < 5 ? ph : 9 - ph, a = (IS_ADMIN && !(d.vis || []).length ? .5 : 1) * (.5 + k * .125);
+      const dimA = IS_ADMIN && !(d.vis || []).length ? .5 : 1;
+      if (DROP_SPK.complete && DROP_SPK.naturalWidth) { const fh = DROP_SPK.naturalWidth, N = Math.max(1, Math.round(DROP_SPK.naturalHeight / fh)), ph = (t + i * 7) % (N + 10); if (ph >= N) return;   // 도트 반짝이 (img/fx/sparkle.png · 장면을 세로로 이음) → 한 번 반짝이고 쉼
+        g.save(); g.globalAlpha = dimA; g.imageSmoothingEnabled = false; const S = g._S || 1; g.drawImage(DROP_SPK, 0, ph * fh, fh, fh, Math.round((sx - (fh >> 1)) * S), Math.round((sy - (fh >> 1)) * S), Math.round(fh * S), Math.round(fh * S)); g.restore(); return; }
+      const ph = ((t >> 1) + i * 5) % 14; if (ph > 9) return; const k = ph < 5 ? ph : 9 - ph, a = dimA * (.5 + k * .125);
       g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(176,128,40,.55)'; g.fillRect(sx - 1, sy - 1, 3, 3); if (k >= 2) { g.fillRect(sx - 3, sy, 7, 1); g.fillRect(sx, sy - 3, 1, 7); } g.fillStyle = '#fff2b0'; if (k >= 2) { g.fillRect(sx - 2, sy, 5, 1); g.fillRect(sx, sy - 2, 1, 5); } g.fillStyle = '#ffffff'; g.fillRect(sx, sy, 1, 1); g.restore(); return; }
     const dim = IS_ADMIN && !(d.vis || []).length ? .45 : 1; g.save(); g.globalAlpha = dim;
     if (d.mode === 'pic') {
       const im = dropPic(d), bob = (t >> 2) % 4 === 0 ? -1 : 0;
       g.fillStyle = 'rgba(20,10,4,.35)'; g.fillRect(x - 6, y - 1, 12, 2);
-      if (im) { g.fillStyle = '#1a1006'; g.fillRect(x - 9, y - 18 + bob, 18, 18); g.drawImage(im, x - 8, y - 17 + bob, 16, 16); }
+      if (im) { g.fillStyle = '#1a1006'; g.fillRect(x - 9, y - 18 + bob, 18, 18); { const S = g._S || 1; g.imageSmoothingEnabled = false; g.drawImage(im, Math.round((x - 8) * S), Math.round((y - 17 + bob) * S), Math.round(16 * S), Math.round(16 * S)); } }
       else { g.fillStyle = '#1a1006'; g.fillRect(x - 7, y - 13 + bob, 14, 12); g.fillStyle = '#c99a5a'; g.fillRect(x - 6, y - 12 + bob, 12, 10); g.fillStyle = '#8a5a2a'; g.fillRect(x - 1, y - 12 + bob, 2, 10); g.fillStyle = '#e8c070'; g.fillRect(x - 6, y - 12 + bob, 12, 1); }
       const s = (t >> 1) % 6; if (s < 3) { g.fillStyle = '#fff8d0'; g.fillRect(x + 6, y - 19 + bob - s, 1, 3); g.fillRect(x + 5, y - 18 + bob - s, 3, 1); }
     } else {   // 반짝이만

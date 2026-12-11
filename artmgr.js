@@ -5,6 +5,7 @@
      id = 경로에서 img/ 와 .png 를 빼고 / → ~   (예: img/games/d0.png → games~d0)
    ============================================================ */
 let ART_OV = {}; const ART_REG = [];
+const ART_FRAMES = { 'img/fx/sparkle.png': 6 };   // 장면을 세로로 이은 그림: 장면 수
 const artId = p => String(p).replace(/^img\//, '').replace(/\.png$/, '').replace(/\//g, '~');
 function artUrl(p) { const o = ART_OV[artId(p)]; return (o && o.url) || p; }
 /* 고정 그림 불러오기: 바꾼 그림이 생기거나 없어지면 같은 Image 에 다시 넣어서 onload 가 다시 돌게 */
@@ -24,6 +25,7 @@ const ART_STATIC = {
   fortune: { n: '🔮 운세', files: ['back', 'pride', 'greed', 'lust', 'envy', 'gluttony', 'wrath', 'sloth'].map(n => 'img/fortune/' + n + '.png') },
   games: { n: '🎲 게임', files: ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8', 'd_bg', 'm_back', 'm_front', 'm_ball', 'm_candle', 'm_glass', 'm_key', 'm_owl', 'm_rose', 'm_scroll', 'm_wine', 's_0', 's_1', 's_2', 's_3', 's_4', 's_5', 's_6', 's_7', 's_8', 's_9', 's_10', 's_11', 's_box', 's_bg', 'safe_door'].map(n => 'img/games/' + n + '.png') },
   rhythm: { n: '🍽 설거지', files: ['dish0', 'dish1', 'dish2', 'dish3', 'dish4', 'dish5', 'dish6', 'dish7', 'teapot', 'sponge', 'bubble', 'arrow', 'rail', 'bg'].map(n => 'img/rhythm/' + n + '.png') },
+  fx: { n: '✨ 효과', files: ['img/fx/sparkle.png'] },
   tycoon: { n: '☕ 찻집', files: ['bg', 'bg2', 'sky', 'kbg', 'cup', 'cupmask', 'black', 'green', 'herb', 'milk', 'honey', 'lemon', 'cream', 'trash', 'scone', 'scone_m', 'scone_s', 'macaron', 'macaron_m', 'macaron_s', 'cake', 'cake_m', 'cake_s', 'burnt', 'burnt_m', 'burnt_s', 'plant', 'chand', 'portrait', 'lamp', 'kettle', 'case', 'oven', ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => ['g' + i, 'g' + i + 'a'])].map(n => 'img/tycoon/' + n + '.png') },
 };
 const ART_TABS = [['furn', '🪑 가구'], ['item', '📦 아이템'], ['pic', '🖼 방 액자'], ...Object.entries(ART_STATIC).map(([k, v]) => [k, v.n])];
@@ -130,16 +132,16 @@ function artStaticHtml(g) {
   const F = G.files.filter(p => artMatch(artName(p)));
   return `<p class="muted" style="font-size:.8rem;margin:0 0 6px">올린 그림은 원래 크기에 맞춰 줄이거나 가운데에 놓아요. 512칸보다 큰 그림은 도트 편집기로는 못 고치고 받기 · 올리기만 돼요.</p>
   <div class="artg">${F.map(p => { const id = artId(p), ov = ART_OV[id];
-    return artCard(artThumb(artUrl(p), 1, 64), artName(p), ov ? '바꾼 그림' : '기본 그림',
+    return artCard(artThumb(artUrl(p), ART_FRAMES[p] || 1, 64), artName(p), ov ? '바꾼 그림' : '기본 그림',
       artBtn('🎨', '고치기', `artStEdit('${AQ(p)}')`) + artBtn('⬇', '받기', `artDown(artUrl('${AQ(p)}'),'${AQ(g + '_' + artName(p))}')`) + artBtn('⬆', '올리기', `artStUp('${AQ(p)}')`) + (ov ? artBtn('↺', '원래대로', `artStReset('${AQ(p)}')`) : '')); }).join('')}</div>`;
 }
-async function artStSize(p) { const im = await artImg(p); return im ? { W: im.naturalWidth, H: im.naturalHeight } : null; }   // 원래 그림 크기 기준
+async function artStSize(p) { const im = await artImg(p); return im ? { W: im.naturalWidth, H: im.naturalHeight } : null; }   // 원래 그림 크기 기준 (장면 여럿이면 전체 높이)   // 원래 그림 크기 기준
 async function artStSave(p, url) { if (url.length > 900000) return toast('그림이 너무 커요');
   try { await B.set('artOv/' + artId(p), { url, path: p, at: Date.now() }); toast('바꿨어요! 모든 사람 화면에 적용돼요'); } catch (e) { toast('저장하지 못했어요: ' + (e.code || e.message) + (/permission/i.test(e.code || e.message || '') ? ' — firestore.rules를 다시 게시해 주세요' : '')); } }
 async function artStEdit(p) { const s = await artStSize(p); if (!s) return toast('그림을 불러오지 못했어요');
   if (s.W > 512 || s.H > 512) return toast('512칸보다 커서 도트 편집기로는 못 고쳐요. 받아서 고친 뒤 올려 주세요');
-  const cur = artUrl(p), orig = cur !== p ? p : undefined;
-  dotEdit({ W: s.W, H: s.H, src: cur, orig, key: 'art_' + artId(p), title: artName(p), allowEmpty: false,
+  const cur = artUrl(p), orig = cur !== p ? p : undefined, n = ART_FRAMES[p] || 1;
+  dotEdit({ W: s.W, H: Math.round(s.H / n), n, ms: 280, src: cur, orig, key: 'art_' + artId(p), title: artName(p), allowEmpty: false,
     onSave(url) { if (url) artStSave(p, url); else if (ART_OV[artId(p)]) artStReset(p, true); }, onCancel() {} }); }
 function artStUp(p) { artPick(async url => { const s = await artStSize(p); if (!s) return toast('원래 그림을 불러오지 못했어요'); const fit = await artFit(url, s.W, s.H); if (!fit) return toast('그림을 열 수 없어요'); artStSave(p, fit); }); }
 async function artStReset(p, quiet) { if (!quiet && !confirm('원래 그림으로 되돌릴까요?')) return; try { await B.del('artOv/' + artId(p)); toast('원래 그림으로 돌렸어요'); } catch (e) { toast('되돌리지 못했어요: ' + (e.code || e.message)); } }
