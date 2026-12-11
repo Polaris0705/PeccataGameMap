@@ -2117,7 +2117,7 @@ function furnAnimates(k, dir) {   // t(시간)에 따라 그림이 바뀌는 가
     return ANIMK[key] = anim; } catch (e) { return ANIMK[key] = true; } }
 function roomSig(cv, room, opts) {
   const edit = opts && opts.edit; if (edit) return 'edit' + Date.now();   // 꾸미기 중에는 매번
-  const own = AV_PAINT_OWNER || (cv.id === 'roomCv' ? (tab === 'room' ? RUID() : RV) : null), now = Date.now();
+  const own = (typeof AV_PAINT_OWNER !== 'undefined' && AV_PAINT_OWNER) || (cv.id === 'roomCv' ? (tab === 'room' ? RUID() : RV) : null), now = Date.now();
   let s = JSON.stringify([room.wall, room.floor, room.cols, room.items]) + '|' + cv.width + '|' + IMGV + '|' + ((typeof curTod === 'function' && curTod()) || '') + '|' + JSON.stringify((own && CURT[own]) || {});
   for (const i of room.items) { if (i.imgMs) s += '|g' + Math.floor(now / i.imgMs); else if (FURN[i.k] && furnAnimates(i.k, i.dir)) s += '|t' + RM.t; }
   if (typeof roomHasFrames === 'function' && roomHasFrames(room)) s += '|f' + Math.floor(now / 60);
@@ -2135,7 +2135,7 @@ function paintRoomTo(cv, g, room, opts) {
   if (edit) { g.fillStyle = 'rgba(255,255,255,.09)'; const X0 = OX + RB.c0 * T; for (let c = 0; c <= RB.cols; c++) g.fillRect(X0 + c * T, FY, 1, RB.rows * T); for (let r = 0; r <= RB.rows; r++) g.fillRect(X0, FY + r * T, RB.cols * T, 1);
     for (let c = 0; c <= RB.cols; c++) g.fillRect(X0 + c * T, OY + 4, 1, WALL_H - 16); }
   const dragId = RM.drag && RM.drag.moved ? RM.drag.id : null;
-  const OWN = AV_PAINT_OWNER || (cv.id === 'roomCv' ? (tab === 'room' ? RUID() : RV) : null), CUO = !edit && !cv.classList.contains('rthumb') ? OWN : null;
+  const OWN = (typeof AV_PAINT_OWNER !== 'undefined' && AV_PAINT_OWNER) || (cv.id === 'roomCv' ? (tab === 'room' ? RUID() : RV) : null), CUO = !edit && !cv.classList.contains('rthumb') ? OWN : null;
   const AVL = (typeof avRoomList === 'function' && !edit && !cv.classList.contains('rthumb')) ? avRoomList(room, OWN) : [];
   drawOrder(room).forEach(i => {
     const b = itemBox(i, room); if (!b) return; const f = FURN[i.k];
