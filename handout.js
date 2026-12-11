@@ -67,7 +67,7 @@ function hoScopeCss(css, sc) {
   }
   return out;
 }
-function hoText(html) { const d = document.createElement('div'); d.innerHTML = hoSan(html).replace(/<span class="hbk-(m|p)"[^>]*>[^<]*<\/span>/g, '\n').replace(/\u200b/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n'); return (d.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
+function hoText(html) { const d = document.createElement('div'); d.innerHTML = hoSan(html).replace(/<span class="hbk-(m|p)"[^>]*>[^<]*<\/span>/g, '\n').replace(/\u200b/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>\s*<(div|p)(\s[^>]*)?>/gi, '\n').replace(/<(div|p)(\s[^>]*)?>/gi, '\n').replace(/<\/(div|p)>/gi, ''); return (d.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
 function hoFontLoad(html) {
   if (!html || typeof FONTS === 'undefined') return;
   Object.entries(FONTS).forEach(([k, F]) => {
@@ -81,7 +81,7 @@ function hoCatBadge(it) { const c = it && it.cat; return c && c !== 'gen' && HO_
    · 편집기의 「↵폰」 · 「↵PC」 표시(span.hbk-m / hbk-p): 그 환경에서만 줄을 바꿈
    · 그냥 줄바꿈: 문장 끝(. ! ? 등)이 아닌 곳이면 넓은 화면(PC)에서는 풀고 한 칸 띄움. 문장 끝 · 빈 줄은 그대로 */
 const HO_END = /[.!?。…~”"」』)\]:;♡♥★☆>]$/, HO_LIST = /^\s*([-•·*※▶▷◆◇○●■□]|\d+[.)])/;
-(function () { const st = document.createElement('style'); st.textContent = '@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}.hoFM .hbS>br,.hoFM .hbM>br,.hoFP .hbP>br{display:inline!important}.hoFM .hbS::after,.hoFM .hbM::after,.hoFP .hbP::after{content:none!important}.hoFM .hbP>br,.hoFP .hbS>br,.hoFP .hbM>br{display:none!important}.hoFM .hbP::after,.hoFP .hbS::after,.hoFP .hbM::after{content:" "!important}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
+(function () { const st = document.createElement('style'); st.textContent = '@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}.hoFM .hbS>br,.hoFM .hbM>br,.hoFP .hbP>br{display:inline!important}.hoFM .hbS::after,.hoFM .hbM::after,.hoFP .hbP::after{content:none!important}.hoFM .hbP>br,.hoFP .hbS>br,.hoFP .hbM>br{display:none!important}.hoFM .hbP::after,.hoFP .hbS::after,.hoFP .hbM::after{content:" "!important}#hoEd[data-ph]:empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
 function hoBreaks(html) {
   if (!html || !/<(br|div|span class="hbk)/i.test(html)) return html;
   const box = document.createElement('div'); box.innerHTML = html;
@@ -115,7 +115,8 @@ let HE_PICK = null;
 document.addEventListener('selectionchange', () => { const s = document.getSelection(), ed = document.getElementById('hoEd'); if (s && s.rangeCount && ed && (ed === s.anchorNode || ed.contains(s.anchorNode))) { HE_RANGE = s.getRangeAt(0).cloneRange(); if (!HE_RANGE.collapsed) HE_PICK = HE_RANGE.cloneRange(); } });
 document.addEventListener('input', e => { if (e.target && e.target.id === 'hoEd') HE_PICK = null; }, true);
 function heRange() { const ed = document.getElementById('hoEd'), ok = r => r && !r.collapsed && ed && ed.contains(r.commonAncestorContainer); return ok(HE_RANGE) ? HE_RANGE : ok(HE_PICK) ? HE_PICK : null; }
-function heRestore() { const ed = document.getElementById('hoEd'); if (!ed) return null; const r = heRange() || HE_RANGE; ed.focus(); if (r) { const s = document.getSelection(); s.removeAllRanges(); s.addRange(r); HE_RANGE = r.cloneRange(); } return ed; }
+/* ins: 그림 · 줄바꿈 넣기는 지금 커서 자리에 (기억해 둔 선택 글자를 덮어쓰지 않게) */
+function heRestore(ins) { const ed = document.getElementById('hoEd'); if (!ed) return null; const r = ins ? HE_RANGE : (heRange() || HE_RANGE); ed.focus(); if (r) { const s = document.getSelection(); s.removeAllRanges(); s.addRange(r); HE_RANGE = r.cloneRange(); } return ed; }
 function heCmd(cmd, val) {
   const ed = heRestore(); if (!ed) return;
   if (cmd === 'fontSize') return heWrap('font-size', /^\d+(\.\d+)?pt$/.test(val) ? val : HO_FSZ[val] || '1em');
@@ -138,14 +139,29 @@ function heKeep() { const s = document.getSelection(), ed = document.getElementB
 let HE_T = 'main';
 const HE_HMAP = { fmt: 'hfmt', desc: 'hidden', paper: 'hpaper', lh: 'hlh', css: 'hcss' };
 const HE_PX = new Proxy({}, { get: (o, k) => ITF[HE_HMAP[k] || k], set: (o, k, v) => { ITF[HE_HMAP[k] || k] = v; return true; } });
-const HF = () => HE_T === 'hid' ? HE_PX : ITF;
+let NOTEF = { fmt: '', desc: '' };   // 공용 메모 쓰는 칸
+const HF = () => HE_T === 'note' ? NOTEF : HE_T === 'hid' ? HE_PX : ITF;
 function heTarget(t) { heSync(); if (HE_MODE === 'html') { const x = document.getElementById('hoHtml'); if (x) { HF().fmt = hoSan(x.value); HF().desc = hoText(HF().fmt); } } HE_T = t; HE_RANGE = null; HE_PICK = null; render(); }
 function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; HF().fmt = ed.innerHTML; HF().desc = hoText(ed.innerHTML); }
-function heBreak(k) { const ed = heRestore(); if (!ed) return; document.execCommand('insertHTML', false, `<span class="hbk-${k}" contenteditable="false">↵${k === 'm' ? '폰' : 'PC'}</span>\u200b`); heKeep(); heSync(); hoLive(); }
+function heBreak(k) { const ed = heRestore(true); if (!ed) return; document.execCommand('insertHTML', false, `<span class="hbk-${k}" contenteditable="false">↵${k === 'm' ? '폰' : 'PC'}</span>\u200b`); heKeep(); heSync(); hoLive(); }
 function heEdHtml(h) { return String(h).replace(/<span class="hbk-(m|p)">/g, '<span class="hbk-$1" contenteditable="false">'); }
 function heFont(k) { if (!k) return; const F = FONTS[k]; if (!F) return; hoFontLoad(F.f); heCmd('fontName', F.f.replace(/"/g, "'")); }
 function heClear() { const ed = heRestore(); if (!ed) return; document.execCommand('removeFormat'); heSync(); }
+/* 공용 메모용 작은 편집기 (같은 #hoEd · 서식 도구를 씀) */
+function noteEditorHtml() {
+  HE_T = 'note'; if (HE_MODE === 'html') HE_MODE = 'rich';
+  const B = (c, l, t) => `<button type="button" class="sm" title="${t}" style="min-width:30px" onmousedown="event.preventDefault()" onclick="heCmd('${c}')">${l}</button>`;
+  return `<div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:4px">
+    <select style="width:auto;flex:0 0 auto" onchange="heFont(this.value);this.value=''"><option value="">글꼴</option>${Object.entries(FONTS).map(([k, F]) => `<option value="${k}">${F.n}</option>`).join('')}</select>
+    <select style="width:auto;flex:0 0 auto" onchange="if(this.value)heCmd('fontSize',this.value);this.value=''"><option value="">크기</option>${HO_SIZES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
+    <label class="sm" title="글자 색" style="display:inline-flex;align-items:center;gap:3px;cursor:pointer">🎨<input type="color" value="#3b2a17" style="width:28px;height:24px;padding:0;border:0" onchange="heCmd('foreColor',this.value)"></label>
+    ${B('bold', '<b>B</b>', '굵게')}${B('italic', '<i>I</i>', '기울임')}${B('underline', '<u>U</u>', '밑줄')}${B('strikeThrough', '<s>S</s>', '취소선')}${B('justifyCenter', '↔', '가운데 정렬')}
+    <button type="button" class="sm" title="서식 지우기" onmousedown="event.preventDefault()" onclick="heClear()">지우기</button>
+    <label class="sm" title="이미지 넣기" style="cursor:pointer;display:inline-flex;align-items:center">🖼<input type="file" accept="image/*" style="display:none" onchange="heImg(this)"></label></div>
+   <div id="hoEd" contenteditable="true" data-ph="알아낸 것, 추리, 전달할 말…" oninput="heSync()" style="min-height:90px;max-height:45vh;overflow:auto;padding:10px;outline:none;white-space:normal;line-height:1.6;background:var(--inbg);border:1px solid var(--line);border-radius:6px">${NOTEF.fmt ? heEdHtml(hoSan(NOTEF.fmt)) : ''}</div>`;
+}
 function hoEditorHtml() {
+  if (HE_T === 'note') HE_T = 'main';
   const B = (c, l, t, st) => `<button type="button" class="sm" title="${t}" style="min-width:30px;${st || ''}" onmousedown="event.preventDefault()" onclick="heCmd('${c}')">${l}</button>`;
   const paperSel = HF().paper || (HF().cat === 'handout' ? 'parch' : 'none');
   return `<label class="f">분류</label><select onchange="HF().cat=this.value;render()">${Object.entries(HO_CATS).map(([k, n]) => `<option value="${k}" ${(HF().cat || 'gen') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
@@ -197,7 +213,7 @@ async function heImg(inp) {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
   const url = await compressImage(await readFile(f), 480, .82); if (!url) return; const tag = `<img src="${url}" alt="" style="max-width:100%">`;
   if (HE_MODE === 'html') { const t = document.getElementById('hoHtml'); if (!t) return; const p = t.selectionStart || t.value.length; t.value = t.value.slice(0, p) + tag + t.value.slice(p); HF().fmt = t.value; HF().desc = hoText(t.value); hoLive(); return; }
-  const ed = heRestore(); if (!ed) return; document.execCommand('insertHTML', false, tag); heSync(); hoLive();
+  const ed = heRestore(true); if (!ed) return; document.execCommand('insertHTML', false, tag); HE_PICK = null; heSync(); hoLive();
 }
 async function hoStylesLoad(force) { if (HOSTY && !force) return; try { const d = await B.get('settings/hostyles'); HOSTY = (d && d.list) || []; } catch (e) { HOSTY = HOSTY || []; } const sel = document.getElementById('hoTpl'); if (sel) sel.innerHTML = '<option value="">템플릿 고르기</option>' + HOSTY.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join(''); }
 function hoTplLoad() { const id = ($('#hoTpl') || {}).value, t = (HOSTY || []).find(x => x.id === id); if (!t) return toast('템플릿을 골라 주세요'); if (HF().css && !confirm('지금 CSS를 템플릿으로 바꿀까요?')) return; HF().css = t.css; const ta = $('#hoCss'); if (ta) ta.value = t.css; hoLive(); toast(`「${t.name}」 불러왔어요`); }

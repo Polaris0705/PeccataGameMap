@@ -1544,11 +1544,14 @@ let memoTimer=null;
 VIEWS.memo=()=>`
   ${!IS_ADMIN?`<div class="panel"><h2>개인 메모</h2><p class="muted">나만 보는 메모. 자동으로 저장돼요.</p><textarea id="myMemo" style="min-height:160px" oninput="memoInput(this.value)">${esc(P.memo||'')}</textarea></div>`:''}
   <div class="panel"><h2>공용 메모</h2><p class="muted">모두가 보는 메모판.${IS_ADMIN?' KP가 쓴 글은 📌로 표시돼요.':''}</p>
-   <textarea id="noteIn" maxlength="1000" placeholder="알아낸 것, 추리, 전달할 말…"></textarea>
+   ${noteEditorHtml()}
    <button class="primary" style="margin-top:6px" onclick="addNote()">올리기</button>
-   ${NOTES.map(n=>`<div class="note ${n.kp?'kpnote':''}"><div class="m"><span>${n.kp?'📌 ':''}${esc(n.name)} · ${ago(n.at)}</span>${(n.uid===ME.uid||IS_ADMIN)?`<a href="#" style="color:var(--wine2)" onclick="event.preventDefault();delNote('${n.id}')">삭제</a>`:''}</div>${esc(n.text)}</div>`).join('')||'<p class="muted">아직 글이 없어요.</p>'}</div>`;
+   ${NOTES.map(n=>`<div class="note ${n.kp?'kpnote':''}"><div class="m"><span>${n.kp?'📌 ':''}${esc(n.name)} · ${ago(n.at)}</span>${(n.uid===ME.uid||IS_ADMIN)?`<a href="#" style="color:var(--wine2)" onclick="event.preventDefault();delNote('${n.id}')">삭제</a>`:''}</div>${n.fmt?(hoFontLoad(n.fmt),`<div style="white-space:normal">${hoBreaks(hoSan(n.fmt))}</div>`):esc(n.text)}</div>`).join('')||'<p class="muted">아직 글이 없어요.</p>'}</div>`;
 function memoInput(v){P.memo=v;clearTimeout(memoTimer);memoTimer=setTimeout(saveP,700);}
-async function addNote(){const t=$('#noteIn').value.trim();if(!t)return;await B.add('notes',{uid:ME.uid,name:PROF.name,kp:IS_ADMIN,text:t,at:Date.now()});$('#noteIn').value='';$('#noteIn').blur();}
+async function addNote(){heSync();const fm=hoSan(NOTEF.fmt||''),t=hoText(fm).trim(),img=/<img/i.test(fm);if(!t&&!img)return toast('메모를 적어 주세요');if(fm.length>700000)return toast('메모가 너무 커요. 그림을 줄이거나 나눠 올려 주세요');
+  const plain=!img&&!/<(span|b|i|u|s|strong|em|font|div style|p style|img)/i.test(fm);
+  try{await B.add('notes',clean({uid:ME.uid,name:PROF.name,kp:IS_ADMIN,text:t.slice(0,5000),fmt:plain?'':fm,at:Date.now()}));}catch(e){return toast('올리지 못했어요: '+(e.code||e.message));}
+  NOTEF={fmt:'',desc:''};const ed=document.getElementById('hoEd');if(ed){ed.innerHTML='';ed.blur();}render();}
 function delNote(id){B.del('notes/'+id);}
 
 /* ================= PL: 온실 ================= */
