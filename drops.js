@@ -23,7 +23,9 @@ function dropPos(d) {
   return { x: d.x || 0, y: d.y || 0 };
 }
 // 방에 그릴 것: 가구 안이 아닌 것 중 나에게 보이는 것 (KP는 전부, 안에 넣은 것은 작은 표시)
-const dropShown = owner => DROPS.filter(d => d.owner === owner && (IS_ADMIN || (!d.inside && dropCan(d))));
+// 가구 안: 아직 안 가져간 동안만 은은한 반짝임 (PL은 자기가 가져가면, KP는 볼 수 있는 PL이 모두 가져가면 사라짐)
+const dropAllGot = d => (d.vis || []).length > 0 && (d.vis || []).every(u => dropGot(d, u));
+const dropShown = owner => DROPS.filter(d => d.owner === owner && (IS_ADMIN ? !(d.inside && dropAllGot(d)) : dropCan(d)));
 
 /* ---------- 그리기 ---------- */
 const DROP_PIX = {};
@@ -37,8 +39,10 @@ function dropPic(d) {
 function dropDraw(g, owner, t) {
   dropShown(owner).forEach(d => {
     const p = dropPos(d), x = Math.round(p.x), y = Math.round(p.y);
-    if (d.inside) { if (!p.b) return; const bx = Math.round(p.b.x + p.b.w - 9), by = Math.round(p.b.y + 2);   // KP 표시: 가구 오른쪽 위 작은 상자
-      g.fillStyle = '#1a1006'; g.fillRect(bx - 1, by - 1, 9, 9); g.fillStyle = '#d8b25a'; g.fillRect(bx, by, 7, 7); g.fillStyle = '#8a5a20'; g.fillRect(bx, by + 3, 7, 1); g.fillRect(bx + 3, by, 1, 7); return; }
+    if (d.inside) { if (!p.b) return;   // 가구 안: 가구 앞면에 작은 반짝임이 천천히 깜빡임 (여러 개면 자리를 조금씩 옮김)
+      const i = DROPS.filter(o => o.inside && o.fid === d.fid).indexOf(d), sx = Math.round(p.b.x + p.b.w * (.68 - .18 * (i % 3))), sy = Math.round(p.b.y + p.b.h * (.3 + .12 * (i % 2)));
+      const ph = ((t >> 1) + i * 5) % 14; if (ph > 9) return; const k = ph < 5 ? ph : 9 - ph, a = (IS_ADMIN && !(d.vis || []).length ? .5 : 1) * (.5 + k * .125);
+      g.save(); g.globalAlpha = a; g.fillStyle = 'rgba(176,128,40,.55)'; g.fillRect(sx - 1, sy - 1, 3, 3); if (k >= 2) { g.fillRect(sx - 3, sy, 7, 1); g.fillRect(sx, sy - 3, 1, 7); } g.fillStyle = '#fff2b0'; if (k >= 2) { g.fillRect(sx - 2, sy, 5, 1); g.fillRect(sx, sy - 2, 1, 5); } g.fillStyle = '#ffffff'; g.fillRect(sx, sy, 1, 1); g.restore(); return; }
     const dim = IS_ADMIN && !(d.vis || []).length ? .45 : 1; g.save(); g.globalAlpha = dim;
     if (d.mode === 'pic') {
       const im = dropPic(d), bob = (t >> 2) % 4 === 0 ? -1 : 0;

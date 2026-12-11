@@ -819,3 +819,8 @@
 - 운세 · 게임 그림을 바꾸면 모든 사람 화면에 바로 적용돼요.
 - KP 안내 다시 보기 버튼은 이름 메뉴에만 남기고 「내 정보 → 안내」에서는 뺐어요.
 - 적용: `artmgr.js`(새 파일), `index.html`, `kpmenu.js`, `tour.js`, `fortune.js`, `games.js`, `games2.js`, `games3.js`, `rhythm.js`, `shelf.js`, `tycoon.js`, `firestore.rules`, `sw.js`, `CHANGELOG.md` (캐시 v244). **규칙 변경 있음 (r244) — `firestore.rules` 다시 게시.**
+
+## 가구 안 아이템 반짝임 (v245)
+- 금고 · 옷장처럼 가구 **안에** 넣은 아이템이 있으면, 그 가구 앞에 작은 반짝임이 천천히 깜빡여요. PL에게도 보여요(볼 수 있는 PL만).
+- PL은 가구를 눌러 가져가면 사라지고, KP 화면에서는 볼 수 있는 PL이 모두 가져가면 사라져요. 예전 KP용 노란 상자 표시는 없앴어요.
+- 적용: `drops.js`, `sw.js`, `CHANGELOG.md` (캐시 v245). 규칙 변경 없음.
