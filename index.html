@@ -629,7 +629,10 @@ async function onAuth(u){
   }));
   sub(B.onDoc('progress/'+u.uid,d=>{
     if(typeof RAS!=='undefined'&&RAS){if(d)RAS_P=Object.assign(freshP(),d);return;}   // KP가 PL 방을 관리하는 동안은 내 진행도를 따로 보관
-    if(!d){P=freshP();saveP();}else P=Object.assign(freshP(),d);
+    if(!d){   // 진행 문서가 없다고 나와도 바로 새로 만들지 않고, 서버에 한 번 더 물어본 뒤에만 만듦 (잠깐 비어 보이는 경우에 기존 진행을 덮어쓰지 않게)
+      if(!P)P=freshP();const myUid=u.uid;
+      setTimeout(async()=>{try{if(!ME||ME.uid!==myUid)return;const g=await B.get('progress/'+myUid);if(!ME||ME.uid!==myUid)return;if(g){P=Object.assign(freshP(),g);softRender();}else{P=Object.assign(freshP(),P);saveP();}}catch(e){console.warn('progress check',e);}},1500);
+    }else P=Object.assign(freshP(),d);
     if(d&&d.kpEd&&!IS_ADMIN){const k='peccata_kped_'+u.uid;let sn=0;try{sn=+localStorage.getItem(k)||0}catch(e){}if(d.kpEd>sn){try{localStorage.setItem(k,d.kpEd)}catch(e){}setTimeout(()=>toast('🛠 KP가 내 방을 새로 꾸며 줬어요'),900);}}
     if(!TF)applyTheme();
     maybeAtt();
