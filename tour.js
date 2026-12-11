@@ -41,11 +41,16 @@ function tourDraw() {
   const el = st.sel ? document.querySelector(st.sel) : null, r0 = el ? el.getBoundingClientRect() : null, r = r0 && r0.width > 0 && r0.height > 0 ? r0 : null, P_ = 6;
   const hole = r ? `<div style="position:absolute;left:${r.left - P_}px;top:${r.top - P_}px;width:${r.width + P_ * 2}px;height:${r.height + P_ * 2}px;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,6,8,.72);border:2px solid #e8c36a;pointer-events:none"></div>` : '<div style="position:absolute;inset:0;background:rgba(10,6,8,.72)"></div>';
   const below = !r || r.bottom < innerHeight * .55;
+  /* 넓은 화면: 카드를 짚은 버튼 쪽으로 붙이고, 문장 중간 줄바꿈은 풀기 (문장 끝 · 문단 줄바꿈은 그대로) */
+  const wide = innerWidth > 560, cw = Math.min(420, innerWidth - 24);
+  const cx = r && wide ? Math.max(12, Math.min(innerWidth - cw - 12, r.left + r.width / 2 - cw / 2)) : null;
+  const hpos = cx != null ? `left:${cx}px;width:${cw}px;box-sizing:border-box` : 'left:12px;right:12px;max-width:420px;margin:auto';
+  const txt = wide ? st.d.replace(/([^.>])<br>(?!<br>)/g, '$1 ') : st.d;
   const pushBtn = st.push && typeof PUSH_ON !== 'undefined' && !PUSH_ON && typeof enablePush === 'function' ? '<button class="sm" onclick="enablePush()">🔔 지금 알림 켜기</button>' : '';
-  o.innerHTML = hole + `<div style="position:absolute;left:12px;right:12px;${below ? `top:${r ? r.bottom + 14 : innerHeight * .3}px` : `bottom:${innerHeight - r.top + 14}px`};max-width:420px;margin:auto;background:var(--panel,#f4efe6);color:var(--text,#222);border:1px solid #c9a35a;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.45)">
+  o.innerHTML = hole + `<div style="position:absolute;${hpos};${below ? `top:${r ? r.bottom + 14 : innerHeight * .3}px` : `bottom:${innerHeight - r.top + 14}px`};background:var(--panel,#f4efe6);color:var(--text,#222);border:1px solid #c9a35a;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.45)">
     <div style="font-size:.78rem;color:#9a7a3a">${TI + 1} / ${L.length}</div>
     <div style="font-weight:bold;font-size:1.08rem;margin:2px 0 6px;color:var(--gold2,#7a1010)">${st.t}</div>
-    <div style="font-size:.92rem;line-height:1.6;word-break:keep-all">${st.d}</div>${pushBtn ? `<div style="margin-top:8px">${pushBtn}</div>` : ''}
+    <div style="font-size:.92rem;line-height:1.6;word-break:keep-all">${txt}</div>${pushBtn ? `<div style="margin-top:8px">${pushBtn}</div>` : ''}
     <div style="display:flex;gap:6px;margin-top:12px;justify-content:flex-end">
       <button class="sm" onclick="tourEnd()" style="margin-right:auto">건너뛰기</button>
       ${TI ? '<button class="sm" onclick="TI--;tourDraw()">이전</button>' : ''}
