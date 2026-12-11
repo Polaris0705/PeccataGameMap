@@ -84,6 +84,22 @@ VIEWS.kdata = () => {
   <div class="panel"><h2>⚠ 전체 초기화</h2><p class="muted">전체 PL 은화·방·쪽지·게임 기록 초기화 (계정·HO·아이템·스케줄 유지) · 백업 먼저</p>
    <button onclick="kdResetAll()" style="border-color:#a44;color:#f99">전체 진행 초기화</button></div>`;
 };
+/* 🏗 방 크기(증축) 관리 — KP 자기 방 포함 모든 방. 은화 없이 바로 정함 */
+function kdRoomExtHtml(rows) {
+  const lvOpts = cur => ROOM_SIZES.map(([c, r], i) => `<option value="${i}" ${i === cur ? 'selected' : ''}>${c}×${r}칸</option>`).join('');
+  return `<div class="panel"><h2>🏗 방 크기 (증축)</h2><p class="muted">방마다 크기를 바로 정해요. 은화는 들지 않고, KP 방도 여기서 정해요. 줄일 때는 바깥쪽 가구를 먼저 안쪽으로 옮겨야 해요.</p>
+   <label class="row" style="gap:6px;align-items:center;margin:6px 0"><input type="checkbox" style="width:auto" ${ROOM_EXT_PL ? 'checked' : ''} onchange="kdRoomExtPl(this.checked)"> PL이 가구점에서 은화로 직접 증축할 수 있음</label>
+   ${rows.filter(r => r.u.ho).map(({ u, p }) => { const room = p && p.room, cur = room ? (room.sz != null ? room.sz : room.ext | 0) : 0, ext = room ? room.ext | 0 : 0;
+     return `<div class="item" style="margin:6px 0"><div style="flex:1;min-width:0"><b>${esc(uname(u))}</b> <span class="muted">${esc(typeof cname === 'function' ? cname(u.ho) : u.ho)}${u.id === ME.uid ? ' · 내 방' : ''}</span>${room ? `<div class="muted" style="font-size:.8rem">지금 ${ROOM_SIZES[cur].join('×')}칸 · 넓힌 단계 ${ROOM_SIZES[ext].join('×')}칸</div>` : '<div class="muted" style="font-size:.8rem">아직 방이 없어요 (처음 들어가면 생겨요)</div>'}</div>
+       ${room ? `<select style="width:auto;flex:0 0 auto" onchange="kdRoomExt('${u.id}',+this.value)">${lvOpts(cur)}</select>` : ''}</div>`; }).join('') || '<p class="muted">HO를 맡은 사람이 없어요.</p>'}</div>`;
+}
+async function kdRoomExtPl(on) { try { await B.set('settings/game', { roomExt: { pl: !!on } }, true); ROOM_EXT_PL = !!on; toast(on ? 'PL도 직접 증축할 수 있어요' : '이제 증축은 KP만 정해요'); render(); } catch (e) { toast('저장하지 못했어요'); render(); } }
+async function kdRoomExt(uid, lv) {
+  try { const cur = await B.get('progress/' + uid), room = cur && cur.room; if (!room) { toast('아직 방이 없어요'); return render(); }
+    room.items = room.items || []; if (typeof migrateRoom === 'function') migrateRoom(room);
+    if (!roomFitsLv(room, lv)) { toast('바깥쪽 가구가 있어서 줄일 수 없어요. 방 관리에서 가구를 안쪽으로 옮겨 주세요'); return render(); }
+    const ext = Math.max(lv, 0); await B.update('progress/' + uid, { 'room.ext': ext, 'room.sz': lv });
+    toast(`${uname(userOf(uid))}님 방을 ${ROOM_SIZES[lv].join('×')}칸으로 정했어요`); } catch (e) { toast('바꾸지 못했어요: ' + (e.code || e.message)); render(); } }
 async function saveNoteCfg() {
   const v = id => +($('#' + id).value || 0), n = { on: $('#ncOn').checked, pct: Math.max(0, Math.min(100, v('ncPct'))), perDay: Math.max(0, Math.min(20, Math.round(v('ncDay')))), hold: Math.max(1, Math.min(12, Math.round(v('ncHold')))) };
   try { await B.set('settings/game', { notes: n }, true); NOTECFG = n; toast('쪽지 설정을 저장했어요'); render(); } catch (e) { toast('저장하지 못했어요'); }

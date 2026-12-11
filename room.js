@@ -9,6 +9,7 @@ const T = 32, COLS = 12, ROWS = 9, OX = 12, OY = 12, WALL_H = 120;
 const FY = OY + WALL_H, RW = OX * 2 + COLS * T, RH = FY + ROWS * T + OY;   // 408 × 444
 /* 방 크기: 처음엔 작게, 가구점 '증축 공사'로 넓힘 (가장 큰 방 = 12×9) — 방은 가운데에 놓이고 화면은 방에 맞춰 확대 */
 const ROOM_SIZES = [[8, 6], [9, 7], [10, 7], [11, 8], [12, 9]], ROOM_EXT_COST = [0, 300, 500, 800, 1200];
+let ROOM_EXT_PL = true;   // settings/game.roomExt.pl — false면 PL은 가구점에서 증축을 못 사고 KP가 데이터 관리에서 정함
 function roomFitsLv(room, lv) { const [cols, rows] = ROOM_SIZES[lv], c0 = Math.floor((COLS - cols) / 2);
   return (room.items || []).every(i => { if (!FURN[i.k]) return true; const w = fw(i.k, i.dir); if (i.c < c0 || i.c + w > c0 + cols) return false; return i.r < 0 || i.r + fd(i.k, i.dir) <= rows; }); }
 function roomLv(room) { const lv = room && room.sz != null ? room.sz : room && room.ext != null ? room.ext : 4; return Math.max(0, Math.min(4, lv | 0)); }
@@ -2348,7 +2349,7 @@ function rotateItem(id, inInv) {
   sfx('bad'); toast('돌릴 자리가 없어요');
 }
 function roomSizeSet(lv) { const room = myRoom(); if (lv > (room.ext | 0)) return; if (!roomFitsLv(room, lv)) return toast('바깥쪽 가구를 먼저 안쪽으로 옮겨 주세요'); room.sz = lv; saveP(); render(); }
-function roomExtBuy() { const room = myRoom(), nx = (room.ext | 0) + 1; if (nx >= ROOM_SIZES.length) return; const c = price(ROOM_EXT_COST[nx]); if (!confirm(`방을 ${ROOM_SIZES[nx].join('×')}칸으로 넓힐까요? (${c} 은화)`)) return; if (!spend(c)) return;
+function roomExtBuy() { if (!ROOM_EXT_PL && !IS_ADMIN && !RAS) return toast('증축은 KP가 해 줘요'); const room = myRoom(), nx = (room.ext | 0) + 1; if (nx >= ROOM_SIZES.length) return; const c = price(ROOM_EXT_COST[nx]); if (!confirm(`방을 ${ROOM_SIZES[nx].join('×')}칸으로 넓힐까요? (${c} 은화)`)) return; if (!spend(c)) return;
   room.ext = nx; room.sz = nx; saveP(); sfx('ok'); toast('증축했어요 · ' + ROOM_SIZES[nx].join('×') + '칸'); openFurnShop(); render(); }
 function roomEdit(on) { RM.edit = on; RM.sel = null; RM.hover = null; render(); }
 function roomSet(slot, k) { const room = myRoom(); room[slot] = k; sfx('tap'); saveP(); render(); }
@@ -2436,7 +2437,7 @@ function openFurnShop() {
   const owned = k => room.invc.filter(x => x.k === k).length + room.items.filter(i => i.k === k).length;
   let list = '';
   if (SHOPTAB === 'ext') { const lv = room.ext | 0;
-    list = ROOM_SIZES.map(([c, r], i) => `<div class="item" style="margin:6px 0"><div style="flex:1"><b>${c}×${r}칸</b>${i === lv ? ' <span class="badge live">지금</span>' : i < lv ? ' <span class="muted">완료</span>' : ''}</div>${i === lv + 1 ? `<button onclick="roomExtBuy()" ${P.coins < price(ROOM_EXT_COST[i]) ? 'disabled' : ''}>${price(ROOM_EXT_COST[i])} 은화</button>` : i > lv + 1 ? `<span class="muted">${price(ROOM_EXT_COST[i])} 은화</span>` : ''}</div>`).join('')
+    list = ROOM_SIZES.map(([c, r], i) => `<div class="item" style="margin:6px 0"><div style="flex:1"><b>${c}×${r}칸</b>${i === lv ? ' <span class="badge live">지금</span>' : i < lv ? ' <span class="muted">완료</span>' : ''}</div>${i === lv + 1 && !ROOM_EXT_PL && !IS_ADMIN && !RAS ? '<span class="muted" style="font-size:.82rem">KP가 넓혀 줘요</span>' : i === lv + 1 ? `<button onclick="roomExtBuy()" ${P.coins < price(ROOM_EXT_COST[i]) ? 'disabled' : ''}>${price(ROOM_EXT_COST[i])} 은화</button>` : i > lv + 1 ? `<span class="muted">${price(ROOM_EXT_COST[i])} 은화</span>` : ''}</div>`).join('')
       + '<p class="muted" style="font-size:.82rem">한 단계씩 넓혀요 · 넓힌 뒤에도 꾸미기에서 작은 크기로 돌릴 수 있어요</p>';
   } else if (SHOPTAB === 'dye') {
     list = `<div class="item" style="margin:6px 0"><div style="flex:1"><b>🎨 염료</b><div class="muted" style="font-size:.85rem">색을 다시 바꿀 때 1개씩 써요 (첫 한 번은 무료).</div><div>보유 <b>${room.dye}</b>개</div></div>

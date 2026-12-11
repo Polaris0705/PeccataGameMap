@@ -19,7 +19,7 @@
     const nm = names ? names() : '';
     const diag = DEMO ? '' : `<div class="panel"><h2>🔧 문제 해결</h2><p class="muted" style="margin:0 0 6px">저장이 안 되거나 KP 기능이 막힐 때</p><button class="sm" onclick="adminDiag()">KP 권한 진단</button></div>`;
     const art = `<div class="panel"><div class="row" style="justify-content:space-between;align-items:center;gap:6px"><div><h2 style="margin:0">🎨 도트 관리</h2><p class="muted" style="margin:4px 0 0">가구 · 아이템 · 방 액자 · 운세 · 게임 그림을 한곳에서 고치고 받고 올려요.</p></div><button class="primary" style="flex:0 0 auto" onclick="go('kart')">열기</button></div></div>`;
-    return art + pl + nm + data() + diag;
+    return art + (typeof kdRoomExtHtml === 'function' ? kdRoomExtHtml(dataPlayers()) : '') + pl + nm + data() + diag;
   };
 
   const furn = VIEWS.kfurn, lab = VIEWS.kavatar;
