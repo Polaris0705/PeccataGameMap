@@ -830,3 +830,7 @@
 - 바닥에 그림으로 놓은 아이템이 방 크기에 맞지 않게 그려지던 것 수정.
 - KP 화면 「내 정보」에서 PL용 「안내」 칸을 뺐어요.
 - 적용: `drops.js`, `artmgr.js`, `img/fx/sparkle.png`(새 파일), `index.html`, `sw.js`, `CHANGELOG.md` (캐시 v246). 규칙 변경 없음.
+
+## KP 소지품 열기 수정 (v247)
+- HO가 있는 KP가 「내 정보」에서 소지품 · 쪽지 보기를 누르면 대시보드로 가던 것 수정. 이제 소지품 화면이 열려요.
+- 적용: `index.html`, `sw.js`, `CHANGELOG.md` (캐시 v247). 규칙 변경 없음.

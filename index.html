@@ -695,7 +695,7 @@ function render(){
   const groups=IS_ADMIN?kpTabs():PL_TABS;
   const flat=groups.flatMap(g=>g[1]);
   if(IS_ADMIN&&KP_ALIAS[tab]&&!(tab==='kavatar'))tab=KP_ALIAS[tab];
-  if(!flat.find(t=>t[0]===tab)&&!(typeof FEATS!=='undefined'&&FEATS[tab]&&featOpen(tab))&&!(tab==='visit'&&(PROF.ho||IS_ADMIN))&&!(['kdata','kfurn','kavatar','kart'].includes(tab)&&IS_ADMIN)&&!(tab==='room'&&typeof RAS!=='undefined'&&RAS))tab=flat[0][0];
+  if(!flat.find(t=>t[0]===tab)&&!(typeof FEATS!=='undefined'&&FEATS[tab]&&featOpen(tab))&&!(tab==='visit'&&(PROF.ho||IS_ADMIN))&&!(['kdata','kfurn','kavatar','kart'].includes(tab)&&IS_ADMIN)&&!(tab==='items'&&IS_ADMIN&&PROF&&PROF.ho)&&!(tab==='room'&&typeof RAS!=='undefined'&&RAS))tab=flat[0][0];
   const badge=k=>{
     if(k==='sched'){const n=BOOKINGS.filter(b=>b.status==='pending').length;return n?` <span class="dot"></span>${n}`:'';}
     if(k==='kdash'){const n=CALLS.filter(c=>c.msg&&!c.ack).length;return n?` <span class="dot"></span>${n}`:'';}
