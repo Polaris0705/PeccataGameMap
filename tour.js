@@ -14,11 +14,11 @@ const TOUR = [
 /* KP 안내 — KP 계정으로 처음 들어왔을 때 한 번 (users/{uid}.kpTourSeen) */
 const TOUR_KP = [
   { sel: null, t: 'KP님, 어서 오세요', d: 'KP 화면에서 자주 쓰는 곳만 짧게 짚어 드릴게요.' },
-  { sel: 'nav button[onclick*="\'kdash\'"]', t: '대시보드', d: '조사 신청 승인, 대기열, 소집, 개별 호출이 다 여기 있어요.<br>PL이 「5분만」이나 「지금 어려움」을 누르면<br>호출 칸에 남은 시간과 답이 보여요.', go: 'kdash' },
-  { sel: 'nav button[onclick*="\'sched\'"]', t: '스케줄러', d: '하루 일정표를 짜고 조사 예약을 칸에 넣는 곳이에요.<br>NPC 이탈(✈)과 탈락 그림 공개도 여기서 해요.' },
-  { sel: 'nav button[onclick*="\'kitems\'"]', t: '아이템', d: '아이템과 핸드아웃을 만들고 PL에게 나눠 줘요.<br>핸드아웃은 글자 서식과 CSS로 꾸밀 수 있고,<br>그림은 도트 편집기로 직접 그릴 수 있어요.' },
+  { sel: 'nav button[onclick*="\'kdash\'"]', t: '대시보드', d: '조사 신청 승인, 대기열, 소집, 개별 호출이<br>다 여기 있어요.<br>PL이 「5분만」이나 「지금 어려움」을 누르면<br>호출 칸에 남은 시간과 답이 보여요.', go: 'kdash' },
+  { sel: 'nav button[onclick*="\'sched\'"]', t: '스케줄러', d: '하루 일정표를 짜고<br>조사 예약을 칸에 넣는 곳이에요.<br>NPC 이탈(✈)과 탈락 그림 공개도<br>여기서 해요.' },
+  { sel: 'nav button[onclick*="\'kitems\'"]', t: '아이템', d: '아이템과 핸드아웃을 만들고<br>PL에게 나눠 줘요.<br>핸드아웃은 글자 서식과 CSS로 꾸밀 수 있어요.<br>그림은 도트 편집기로 직접 그릴 수 있어요.' },
   { sel: '.pbtn', t: '관리 메뉴', d: '여기 이름을 누르면 KP 메뉴가 나와요.<br>「저택 설정」은 게임 전체 설정,<br>「데이터 관리」는 PL 진행 초기화,<br>「가구 · 토큰」은 가구와 캐릭터 그림 관리예요.' },
-  { sel: 'nav button[onclick*="\'map\'"]', t: 'PL 방 고치기', d: '지도에서 방을 눌러 구경하다가<br>「🛠 방 관리」를 누르면 그 PL 방을 고칠 수 있어요.<br>가구는 모두 무료예요.<br><br>이 안내는 이름 메뉴나 「내 정보 → 안내」에서<br>다시 볼 수 있어요.' },
+  { sel: 'nav button[onclick*="\'map\'"]', t: 'PL 방 고치기', d: '지도에서 방을 눌러 구경하다가<br>「🛠 방 관리」를 누르면<br>그 PL 방을 고칠 수 있어요.<br>가구는 모두 무료예요.<br><br>이 안내는 이름 메뉴나 「내 정보 → 안내」에서<br>다시 볼 수 있어요.' },
 ];
 const tourList = () => (typeof IS_ADMIN !== 'undefined' && IS_ADMIN ? TOUR_KP : TOUR);
 let TI = -1;
