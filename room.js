@@ -2330,11 +2330,11 @@ function picPick(id) {
 function pixelize(im, sz) {
   const W = sz.w, H = sz.h, ar = W / H, iw = im.naturalWidth || im.width, ih = im.naturalHeight || im.height;
   let sw = iw, sh = iw / ar; if (sh > ih) { sh = ih; sw = ih * ar; } const sx = (iw - sw) / 2, sy = (ih - sh) / 2;
-  // 두 단계로 줄여서 평균 색을 얻고, 색 단계를 줄여 도트 느낌으로
+  // 두 단계로 줄여서 평균 색을 얻고, 색 단계를 줄여 도트 느낌으로 (sz.alpha면 투명한 곳은 투명하게 남김)
   const mid = document.createElement('canvas'); mid.width = W * 4; mid.height = H * 4; const mg = mid.getContext('2d'); mg.imageSmoothingQuality = 'high'; mg.drawImage(im, sx, sy, sw, sh, 0, 0, mid.width, mid.height);
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(mid, 0, 0, W, H);
   const d = g.getImageData(0, 0, W, H), a = d.data, q = v => Math.max(0, Math.min(255, Math.round(Math.round(v / 255 * 7) / 7 * 255)));
-  for (let i = 0; i < a.length; i += 4) { const m = (a[i] + a[i + 1] + a[i + 2]) / 3; for (let k = 0; k < 3; k++) a[i + k] = q(m + (a[i + k] - m) * 1.15); a[i + 3] = 255; }
+  for (let i = 0; i < a.length; i += 4) { const m = (a[i] + a[i + 1] + a[i + 2]) / 3; for (let k = 0; k < 3; k++) a[i + k] = q(m + (a[i + k] - m) * 1.15); a[i + 3] = !sz.alpha ? 255 : a[i + 3] < 110 ? 0 : 255; if (!a[i + 3]) a[i] = a[i + 1] = a[i + 2] = 0; }
   g.putImageData(d, 0, 0); return cv.toDataURL('image/png');
 }
 function picClear(id) { const it = myRoom().items.find(i => i.id === id); if (!it) return; delete it.img; delete it.imgMs; saveP(); sfx('tap'); render(); }

@@ -46,7 +46,7 @@ function itemDotSize(S) {
   if (!p.cur.img) return itemDotOpen(S, S, null, 1, 220, p.title, p.done, p.cur);
   const im = new Image(); im.onload = () => {
     const iw = im.naturalWidth, ih = im.naturalHeight, W = iw >= ih ? S : Math.max(8, Math.round(S * iw / ih)), H = ih >= iw ? S : Math.max(8, Math.round(S * ih / iw));
-    let url; try { url = typeof pixelize === 'function' ? pixelize(im, { w: W, h: H }) : null; } catch (e) { url = null; }
+    let url; try { url = typeof pixelize === 'function' ? pixelize(im, { w: W, h: H, alpha: 1 }) : null; } catch (e) { url = null; }
     if (!url) { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, W, H); url = c.toDataURL('image/png'); }
     itemDotOpen(W, H, url, 1, 220, p.title, p.done, p.cur);
   };

@@ -30,8 +30,8 @@ const DROP_PIX = {};
 function dropPic(d) {
   if (!d.img) return null; const c = DROP_PIX[d.img]; if (c) return c.ok ? c.im : null;
   const e = DROP_PIX[d.img] = { ok: false }, src = new Image();
-  if ((d.imgN || 1) > 1 && typeof itemPicFirst === 'function') { itemPicFirst(d, f => { if (!f) return; try { const url = typeof pixelize === 'function' ? pixelize(f, { w: 16, h: 16 }) : f.src, im = new Image(); im.onload = () => { e.im = im; e.ok = true; if (typeof IMGV !== 'undefined') IMGV++; dropSoft(); }; im.src = url; } catch (x) {} }); return null; }   // 움직이는 그림은 첫 장면만
-  src.onload = () => { try { const url = typeof pixelize === 'function' ? pixelize(src, { w: 16, h: 16 }) : d.img, im = new Image(); im.onload = () => { e.im = im; e.ok = true; if (typeof IMGV !== 'undefined') IMGV++; dropSoft(); }; im.src = url; } catch (x) {} };
+  if ((d.imgN || 1) > 1 && typeof itemPicFirst === 'function') { itemPicFirst(d, f => { if (!f) return; try { const url = typeof pixelize === 'function' ? pixelize(f, { w: 16, h: 16, alpha: 1 }) : f.src, im = new Image(); im.onload = () => { e.im = im; e.ok = true; if (typeof IMGV !== 'undefined') IMGV++; dropSoft(); }; im.src = url; } catch (x) {} }); return null; }   // 움직이는 그림은 첫 장면만
+  src.onload = () => { try { const url = typeof pixelize === 'function' ? pixelize(src, { w: 16, h: 16, alpha: 1 }) : d.img, im = new Image(); im.onload = () => { e.im = im; e.ok = true; if (typeof IMGV !== 'undefined') IMGV++; dropSoft(); }; im.src = url; } catch (x) {} };
   src.src = d.img; return null;
 }
 function dropDraw(g, owner, t) {

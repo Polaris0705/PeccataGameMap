@@ -282,9 +282,15 @@ function deSheetBody() {
   if (k === 'act') { sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🔧 동작</b>${close}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
       <button onclick="deSheet('bg')">🖼 배경</button><button onclick="deSheet('room')">🏠 방에서 보기</button><button onclick="deSheet('fx')">✨ 외곽선 · 그림자 · 명암</button>
-      <button onclick="deSheet('');deRefPick()">📷 밑그림 올리기</button><button onclick="deSheet('imp')">🪑 가구 불러오기</button>
+      <button onclick="deSheet('bgx')">🪄 배경 지우기</button><button onclick="deSheet('');deRefPick()">📷 밑그림 올리기</button><button onclick="deSheet('imp')">🪑 가구 불러오기</button>
       <button onclick="deSheet('');deFlipAll()">⇋ 전체 뒤집기</button><button onclick="deSheet('');deClearAll()">🗑 이 레이어 지우기</button><button onclick="deSheet('');deFit()">⤢ 화면 맞춤</button>
     </div>`; return; }
+  if (k === 'bgx') { const tol = DE.bgTol == null ? 20 : DE.bgTol;
+    sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🪄 배경 지우기</b>${close}</div>
+    <p class="muted" style="margin:4px 0;font-size:.8rem">지금 레이어의 배경을 투명하게 해요.${deN() > 1 ? ' 모든 장면에 같이 적용돼요.' : ''}</p>
+    <div class="row" style="gap:6px;align-items:center;margin:6px 0"><span style="flex:0 0 auto">비슷한 색</span><input type="range" min="0" max="60" value="${tol}" style="flex:1 1 auto;width:auto" oninput="DE.bgTol=+this.value;$('#deBgTv').textContent=this.value"><span id="deBgTv" style="flex:0 0 2em;text-align:right">${tol}</span></div>
+    <p class="muted" style="margin:0 0 6px;font-size:.76rem">0이면 똑같은 색만, 높을수록 비슷한 색까지 지워요. 너무 많이 지워지면 ↶ 되돌리기 후 낮춰 보세요.</p>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="primary" onclick="deBgAuto()">가장자리 배경 자동으로</button><button onclick="deBgPickMode()">👆 누른 곳 기준으로</button></div>`; return; }
   if (k === 'hsl') { const [h, sa, l] = deHsl(DE.col);
     const row = (key, nm, v, max, st) => `<div class="row" style="gap:6px;align-items:center;margin:6px 0"><span style="flex:0 0 3em">${nm}</span><button onclick="deHslStep('${key}',-${st})">−</button><input type="range" min="0" max="${max}" value="${v}" style="flex:1 1 auto;width:auto" data-k="${key}" oninput="deHslSet()" onchange="deHslSet(true)"><button onclick="deHslStep('${key}',${st})">+</button><span id="deHv_${key}" style="flex:0 0 2.6em;text-align:right">${v}</span></div>`;
     sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🎚 지금 색에서 세밀하게</b><span id="deHslSw" class="sw" style="background:${DE.col};flex-basis:40px;width:40px"></span></div>
@@ -506,6 +512,26 @@ function deGradient(a, b) {
   deDraw(); deCols();
 }
 /* 범위: 지금 레이어·장면, 또는 모든 레이어/장면 (잠긴 레이어 빼고) */
+/* 배경 지우기: 지금 레이어 · 모든 장면. 시작점에서 비슷한 색으로 이어진 곳을 투명하게 (투명한 칸은 지나갈 수 있음) */
+function deBgTolD() { const t = DE.bgTol == null ? 20 : DE.bgTol; return t * t * 3 * 2.2; }   // 채널 차이 제곱합 기준
+function deBgFlood(px, seeds, ref) { const { W, H } = DE, D = deBgTolD(), seen = new Uint8Array(W * H), st = []; let n = 0;
+  const ok = (i, r) => { const k = i * 4; if (!px[k + 3]) return true; const a = px[k] - r[0], b = px[k + 1] - r[1], c = px[k + 2] - r[2]; return a * a + b * b + c * c <= D; };
+  seeds.forEach(i => { if (!seen[i] && ok(i, ref(i))) { seen[i] = 1; st.push([i, ref(i)]); } });
+  while (st.length) { const [i, r] = st.pop(), k = i * 4; if (px[k + 3]) { px[k] = px[k + 1] = px[k + 2] = px[k + 3] = 0; n++; }
+    const x = i % W, y = (i / W) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const j = ny * W + nx; if (!seen[j] && ok(j, r)) { seen[j] = 1; st.push([j, r]); } } }
+  return n; }
+function deBgRun(fn) { if (!deEditable()) return; const tg = deTargets(false, true); if (!tg.length) return toast('🔒 잠긴 레이어'); dePush(tg); let n = 0;
+  deL().frames.forEach(px => { n += fn(px); }); DE.dirty = true; deSync(); deDraw(); toast(n ? `배경 ${n}칸을 투명하게 했어요` : '지울 배경을 못 찾았어요. 비슷한 색을 올려 보세요'); }
+function deBgAuto() { const { W, H } = DE; deBgRun(px => {
+  const border = []; for (let x = 0; x < W; x++) border.push(x, (H - 1) * W + x); for (let y = 1; y < H - 1; y++) border.push(y * W, y * W + W - 1);
+  const op = border.filter(i => px[i * 4 + 3]); if (!op.length) return 0;
+  // 가장자리에서 가장 많은 색을 배경색으로 보고, 그 색과 비슷한 가장자리 칸에서만 시작 (물건이 가장자리에 닿아 있어도 덜 지워지게)
+  const cnt = new Map(); op.forEach(i => { const k = i * 4, q = (px[k] >> 4) << 8 | (px[k + 1] >> 4) << 4 | px[k + 2] >> 4; cnt.set(q, (cnt.get(q) || 0) + 1); });
+  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0][0], bg = [((top >> 8) & 15) * 16 + 8, ((top >> 4) & 15) * 16 + 8, (top & 15) * 16 + 8], D = Math.max(deBgTolD(), 3 * 24 * 24);
+  const seeds = op.filter(i => { const k = i * 4, a = px[k] - bg[0], b = px[k + 1] - bg[1], c = px[k + 2] - bg[2]; return a * a + b * b + c * c <= D; });
+  return deBgFlood(px, seeds, () => bg); }); }
+function deBgPickMode() { DE.bgPrev = DE.tool === 'bgx' ? DE.bgPrev : DE.tool; DE.tool = 'bgx'; deSheet(''); toast('지울 배경을 한 번 눌러 주세요'); }
+function deBgAt(x, y) { const i = y * DE.W + x; deBgRun(px => { const k = i * 4; if (!px[k + 3]) return 0; const r = [px[k], px[k + 1], px[k + 2]]; return deBgFlood(px, [i], () => r); }); }
 function deTargets(allL, allF) { const out = []; DE.layers.forEach((L, li) => { if (!allL && li !== DE.li) return; if (L.lock) return; L.frames.forEach((_, fi) => { if (!allF && fi !== DE.fi) return; out.push({ li, fi }); }); }); return out; }
 function deSwap(x, y) {
   const k = (y * DE.W + x) * 4, p = DE.scopeL ? deComp(DE.fi) : DE.px; if (!p[k + 3]) return toast('빈 칸'); const from = [p[k], p[k + 1], p[k + 2]], to = deCur();
@@ -713,6 +739,7 @@ function deBind() {
     const p = deAt(e), t = (e.button === 1 || e.button === 2) ? 'hand' : DE.tool;
     if (t === 'hand') { DE.drag = { pan: true, sx: e.clientX, sy: e.clientY, ox: DE.ox, oy: DE.oy }; return; }
     if (t === 'ref') { if (!DE.ref) return toast('먼저 밑그림을 올려 주세요'); DE.drag = { ref: true, fx: p.fx, fy: p.fy, rx: DE.ref.x, ry: DE.ref.y }; return; }
+    if (t === 'bgx') { if (!deIn(p)) return; DE.tool = DE.bgPrev || 'pen'; DE.bgPrev = null; deUI(); deBgAt(p.x, p.y); return; }
     if (t === 'pick') { if (!deIn(p)) return; const c = dePickAt(p.x, p.y); if (c) { DE.clear = false; DE.col = c; DE.recent = [c, ...DE.recent.filter(x => x !== c)].slice(0, 8); DE.tool = 'pen'; deUI(); toast('색을 선택했어요'); } return; }
     if (t === 'sel' && DE.float && DE.xf) { const f = DE.float, r = 12 / DE.z, hd = deXfHandles(f).find(h => Math.abs(p.fx - h.x) <= r && Math.abs(p.fy - h.y) <= r);
       if (hd) { deXfSrc(f); DE.drag = { xf: hd, r0: { x: f.x, y: f.y, w: f.w, h: f.h }, q0: f.q ? f.q.map(q => q.slice()) : null, fx: p.fx, fy: p.fy }; return; } }
