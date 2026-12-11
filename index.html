@@ -1099,7 +1099,7 @@ VIEWS.lobby=()=>{
    </div>
    ${typeof msPanel==='function'?msPanel():''}
    ${appPanel()}
-   <div class="panel"><h2>안내</h2><p class="muted">• 차례가 되면 알림 막대와 소리가 남 (화면을 한 번 눌러 두기).<br>• 다른 창에서도 받으려면 → <a href="#" style="color:var(--gold2)" onclick="event.preventDefault();askNotify()">브라우저 알림 켜기</a></p></div>`;
+   <div class="panel"><h2>안내</h2>${!IS_ADMIN&&typeof tourStart==='function'?'<button style="margin-bottom:8px" onclick="tourStart()">📖 처음 안내 다시 보기</button>':''}<p class="muted">• 차례가 되면 알림 막대와 소리가 남 (화면을 한 번 눌러 두기).<br>• 다른 창에서도 받으려면 → <a href="#" style="color:var(--gold2)" onclick="event.preventDefault();askNotify()">브라우저 알림 켜기</a></p></div>`;
 };
 
 /* ---- 진행 시간대 ---- */
@@ -1896,5 +1896,6 @@ setInterval(()=>{if(ME&&P&&(tab==='garden'||tab==='lobby')&&!modalOpen())softRen
 <script src="drops.js"></script>
 <script src="handout.js"></script>
 <script src="itemdot.js"></script>
+<script src="tour.js"></script>
 </body>
 </html>
