@@ -19,7 +19,7 @@ function itemPic(it, box, extra) {
   // 도트 그림: 상자 안에 비율대로, 장면이 여럿이면 세로로 이은 그림을 한 칸씩 넘김
   const k = Math.min(mw / W, mh / H), w = Math.max(1, Math.round(W * k)), h = Math.max(1, Math.round(H * k));
   const anim = N > 1 ? `animation:ipicY ${N * (it.imgMs || 220)}ms steps(${N - 1},jump-none) infinite;` : '';
-  return `<span role="img" style="display:inline-block;vertical-align:middle;width:${w}px;height:${h}px;max-width:100%;aspect-ratio:${W}/${H};background:url('${it.img}') 0 0/100% ${N * 100}% no-repeat;${px}${anim}${extra || ''}"></span>`;
+  return `<span role="img" style="${(extra || '').replace(/background(-color)?\s*:/g, 'background-color:')};display:inline-block;vertical-align:middle;width:${w}px;height:${h}px;max-width:100%;aspect-ratio:${W}/${H};background-image:url('${it.img}');background-position:0 0;background-size:100% ${N * 100}%;background-repeat:no-repeat;${px}${anim}"></span>`;
 }
 (function () { const st = document.createElement('style'); st.textContent = '@keyframes ipicY{from{background-position:0 0}to{background-position:0 100%}}'; document.head.appendChild(st); })();
 
