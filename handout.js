@@ -67,7 +67,7 @@ function hoScopeCss(css, sc) {
   }
   return out;
 }
-function hoText(html) { const d = document.createElement('div'); d.innerHTML = hoSan(html).replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n'); return (d.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
+function hoText(html) { const d = document.createElement('div'); d.innerHTML = hoSan(html).replace(/<span class="hbk-(m|p)"[^>]*>[^<]*<\/span>/g, '\n').replace(/\u200b/g, '').replace(/<br\s*\/?>/gi, '\n').replace(/<\/(div|p)>/gi, '\n'); return (d.textContent || '').replace(/\n{3,}/g, '\n\n').trim(); }
 function hoFontLoad(html) {
   if (!html || typeof FONTS === 'undefined') return;
   Object.entries(FONTS).forEach(([k, F]) => {
@@ -77,9 +77,28 @@ function hoFontLoad(html) {
 }
 function hoCatBadge(it) { const c = it && it.cat; return c && c !== 'gen' && HO_CATS[c] ? `<span class="badge" style="font-size:.72rem;margin-left:4px">${HO_CATS[c]}</span>` : ''; }
 /* 아이템 설명글 (서식 · 종이) */
+/* ---------- 접속 환경별 줄바꿈 (화면 폭 560px 기준) ----------
+   · 편집기의 「↵폰」 · 「↵PC」 표시(span.hbk-m / hbk-p): 그 환경에서만 줄을 바꿈
+   · 그냥 줄바꿈: 문장 끝(. ! ? 등)이 아닌 곳이면 넓은 화면(PC)에서는 풀고 한 칸 띄움. 문장 끝 · 빈 줄은 그대로 */
+const HO_END = /[.!?。…~”"」』)\]:;♡♥★☆>]$/, HO_LIST = /^\s*([-•·*※▶▷◆◇○●■□]|\d+[.)])/;
+(function () { const st = document.createElement('style'); st.textContent = '@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
+function hoBreaks(html) {
+  if (!html || !/<(br|div|span class="hbk)/i.test(html)) return html;
+  const box = document.createElement('div'); box.innerHTML = html;
+  // 편집기에서 Enter로 생긴 꾸밈 없는 줄(div)은 글 + 줄바꿈으로 펼침
+  const flat = el => { [...el.children].forEach(flat); [...el.querySelectorAll(':scope > div')].forEach(d => { if (d.attributes.length) return; const last = !d.nextSibling, frag = document.createDocumentFragment(); if (d.previousSibling && !(d.previousSibling.nodeName === 'BR')) frag.appendChild(document.createElement('br')); [...d.childNodes].forEach(n => frag.appendChild(n)); if (!last && !(frag.lastChild && frag.lastChild.nodeName === 'BR')) frag.appendChild(document.createElement('br')); d.replaceWith(frag); }); };
+  flat(box);
+  box.querySelectorAll('span.hbk-m,span.hbk-p').forEach(s => { const w = document.createElement('span'); w.className = s.classList.contains('hbk-m') ? 'hbM' : 'hbP'; w.appendChild(document.createElement('br')); s.replaceWith(w); });
+  const txtBefore = br => { let s = '', n = br.previousSibling; while (n && n.nodeName !== 'BR' && s.length < 40) { if (!(n.nodeType === 1 && /hb[MP]/.test(n.className))) s = (n.textContent || '') + s; n = n.previousSibling; } return n && n.nodeName === 'BR' && !s.trim() ? null : s; };
+  const txtAfter = br => { let s = '', n = br.nextSibling; while (n && n.nodeName !== 'BR' && s.length < 40) { s += n.textContent || ''; n = n.nextSibling; } return s; };
+  box.querySelectorAll('br').forEach(br => { if (br.parentNode.classList && /hb[MPS]/.test(br.parentNode.className)) return;
+    const b = txtBefore(br), a = txtAfter(br), nx = br.nextSibling; if (b == null || !b.trim() || HO_END.test(b.trim()) || !a.trim() || HO_LIST.test(a) || (nx && nx.nodeName === 'BR')) return;
+    const w = document.createElement('span'); w.className = 'hbS'; br.replaceWith(w); w.appendChild(br); });
+  return box.innerHTML;
+}
 function hoBody(it) {
   const paper = HO_PAPERS[it.paper || (it.cat === 'handout' ? 'parch' : 'none')] || HO_PAPERS.none, lh = it.lh || '1.6';
-  const inner = it.fmt ? hoSan(it.fmt) : esc(it.desc || '').replace(/\n/g, '<br>');
+  const inner = hoBreaks(it.fmt ? hoSan(it.fmt) : esc(it.desc || '').replace(/\n/g, '<br>'));
   if (it.fmt) hoFontLoad(it.fmt);
   if (!inner) return '';
   const sheet = it.cat === 'handout' || paper.css || it.css, sc = 'hs' + Math.random().toString(36).slice(2, 9), st = it.css ? `<style>${hoScopeCss(it.css, '.' + sc)}</style>` : '';
@@ -122,6 +141,8 @@ const HE_PX = new Proxy({}, { get: (o, k) => ITF[HE_HMAP[k] || k], set: (o, k, v
 const HF = () => HE_T === 'hid' ? HE_PX : ITF;
 function heTarget(t) { heSync(); if (HE_MODE === 'html') { const x = document.getElementById('hoHtml'); if (x) { HF().fmt = hoSan(x.value); HF().desc = hoText(HF().fmt); } } HE_T = t; HE_RANGE = null; HE_PICK = null; render(); }
 function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; HF().fmt = ed.innerHTML; HF().desc = hoText(ed.innerHTML); }
+function heBreak(k) { const ed = heRestore(); if (!ed) return; document.execCommand('insertHTML', false, `<span class="hbk-${k}" contenteditable="false">↵${k === 'm' ? '폰' : 'PC'}</span>\u200b`); heKeep(); heSync(); hoLive(); }
+function heEdHtml(h) { return String(h).replace(/<span class="hbk-(m|p)">/g, '<span class="hbk-$1" contenteditable="false">'); }
 function heFont(k) { if (!k) return; const F = FONTS[k]; if (!F) return; hoFontLoad(F.f); heCmd('fontName', F.f.replace(/"/g, "'")); }
 function heClear() { const ed = heRestore(); if (!ed) return; document.execCommand('removeFormat'); heSync(); }
 function hoEditorHtml() {
@@ -137,10 +158,11 @@ function hoEditorHtml() {
     ${B('bold', '<b>B</b>', '굵게')}${B('italic', '<i>I</i>', '기울임')}${B('underline', '<u>U</u>', '밑줄')}${B('strikeThrough', '<s>S</s>', '취소선')}
     ${B('justifyLeft', '⇤', '왼쪽 정렬')}${B('justifyCenter', '↔', '가운데 정렬')}${B('justifyRight', '⇥', '오른쪽 정렬')}
     <button type="button" class="sm" title="서식 지우기" onmousedown="event.preventDefault()" onclick="heClear()">지우기</button>
+    <button type="button" class="sm" title="폰(좁은 화면)에서만 줄바꿈" onmousedown="event.preventDefault()" onclick="heBreak('m')">↵폰</button><button type="button" class="sm" title="PC(넓은 화면)에서만 줄바꿈" onmousedown="event.preventDefault()" onclick="heBreak('p')">↵PC</button>
     <label class="sm" title="이미지 넣기" style="cursor:pointer;display:inline-flex;align-items:center">🖼<input type="file" accept="image/*" style="display:none" onchange="heImg(this)"></label>
     <button type="button" class="sm ${HE_MODE === 'html' ? 'primary' : ''}" title="HTML 직접 고치기" onclick="heMode()">&lt;/&gt; HTML</button></div>
    ${HE_MODE === 'html' ? `<textarea id="hoHtml" spellcheck="false" style="min-height:160px;font-family:monospace;font-size:.82rem" oninput="HF().fmt=this.value;HF().desc=hoText(this.value);hoLive()">${esc(HF().fmt ? hoSan(HF().fmt) : esc(HF().desc || '').replace(/\n/g, '<br>'))}</textarea>` : ''}
-   <div id="hoEd" contenteditable="true" oninput="heSync();hoLive()" ${HE_MODE === 'html' ? 'hidden' : ''} style="min-height:120px;max-height:50vh;overflow:auto;padding:12px;outline:none;white-space:normal;line-height:${HF().lh || '1.6'};${(HO_PAPERS[paperSel] || HO_PAPERS.none).css || 'background:var(--panel);border:1px solid var(--accent)'};border-radius:3px">${HF().fmt ? hoSan(HF().fmt) : esc(HF().desc || '').replace(/\n/g, '<br>')}</div>
+   <div id="hoEd" contenteditable="true" oninput="heSync();hoLive()" ${HE_MODE === 'html' ? 'hidden' : ''} style="min-height:120px;max-height:50vh;overflow:auto;padding:12px;outline:none;white-space:normal;line-height:${HF().lh || '1.6'};${(HO_PAPERS[paperSel] || HO_PAPERS.none).css || 'background:var(--panel);border:1px solid var(--accent)'};border-radius:3px">${HF().fmt ? heEdHtml(hoSan(HF().fmt)) : esc(HF().desc || '').replace(/\n/g, '<br>')}</div>
    <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap">
     <label class="muted" style="font-size:.85rem">종이 <select style="width:auto" onchange="heSync();HF().paper=this.value;render()">${Object.entries(HO_PAPERS).map(([k, p]) => `<option value="${k}" ${paperSel === k ? 'selected' : ''}>${p.n}</option>`).join('')}</select></label>
     <label class="muted" style="font-size:.85rem">줄간격 <select style="width:auto" onchange="heSync();HF().lh=this.value;render()">${HO_LH.map(([v, n]) => `<option value="${v}" ${(HF().lh || '1.6') === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
