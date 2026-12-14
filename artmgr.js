@@ -130,7 +130,7 @@ function artPicDel(uid, id) { if (!confirm('이 액자에서 그림을 뺄까요
 function artStaticHtml(g) {
   const G = ART_STATIC[g]; if (!G) return '';
   const F = G.files.filter(p => artMatch(artName(p)));
-  return `<p class="muted" style="font-size:.8rem;margin:0 0 6px">올린 그림은 원래 크기에 맞춰 줄이거나 가운데에 놓아요. 512칸보다 큰 그림은 도트 편집기로는 못 고치고 받기 · 올리기만 돼요.</p>
+  return `${g === 'fortune' ? '<p class="muted" style="font-size:.8rem;margin:0 0 6px">🔮 운세 카드는 올린 그림을 크게 그대로 써서 <b>카드 전체가 그 그림</b>이 돼요 (숫자 · 죄 이름은 아래에 작게). 원래대로를 누르면 도트 카드로 돌아가요.</p>' : ''}<p class="muted" style="font-size:.8rem;margin:0 0 6px">올린 그림은 원래 크기에 맞춰 줄이거나 가운데에 놓아요. 512칸보다 큰 그림은 도트 편집기로는 못 고치고 받기 · 올리기만 돼요.</p>
   <div class="artg">${F.map(p => { const id = artId(p), ov = ART_OV[id];
     return artCard(artThumb(artUrl(p), ART_FRAMES[p] || 1, 64), artName(p), ov ? '바꾼 그림' : '기본 그림',
       artBtn('🎨', '고치기', `artStEdit('${AQ(p)}')`) + artBtn('⬇', '받기', `artDown(artUrl('${AQ(p)}'),'${AQ(g + '_' + artName(p))}')`) + artBtn('⬆', '올리기', `artStUp('${AQ(p)}')`) + (ov ? artBtn('↺', '원래대로', `artStReset('${AQ(p)}')`) : '')); }).join('')}</div>`;
@@ -143,5 +143,10 @@ async function artStEdit(p) { const s = await artStSize(p); if (!s) return toast
   const cur = artUrl(p), orig = cur !== p ? p : undefined, n = ART_FRAMES[p] || 1;
   dotEdit({ W: s.W, H: Math.round(s.H / n), n, ms: 280, src: cur, orig, key: 'art_' + artId(p), title: artName(p), allowEmpty: false,
     onSave(url) { if (url) artStSave(p, url); else if (ART_OV[artId(p)]) artStReset(p, true); }, onCancel() {} }); }
-function artStUp(p) { artPick(async url => { const s = await artStSize(p); if (!s) return toast('원래 그림을 불러오지 못했어요'); const fit = await artFit(url, s.W, s.H); if (!fit) return toast('그림을 열 수 없어요'); artStSave(p, fit); }); }
+/* 운세 카드는 일러스트를 크게 그대로 (긴 쪽 480px, 부드럽게 줄임) → 카드 전체가 그림이 됨 */
+async function artHiFit(url, max) { const im = await artImg(url); if (!im) return null; const k = Math.min(1, max / Math.max(im.width, im.height)); let w = Math.round(im.width * k), h = Math.round(im.height * k), src = im;
+  while (src.width / 2 > w) { const c = document.createElement('canvas'); c.width = Math.round(src.width / 2); c.height = Math.round(src.height / 2); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, c.width, c.height); src = c; }   // 단계별로 줄여서 덜 뭉개지게
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(src, 0, 0, w, h); return c.toDataURL('image/png'); }
+function artStUp(p) { if (/^img\/fortune\//.test(p)) return artPick(async url => { const fit = await artHiFit(url, 480); if (!fit) return toast('그림을 열 수 없어요'); artStSave(p, fit.length > 880000 ? await artHiFit(url, 360) : fit); });
+  artPick(async url => { const s = await artStSize(p); if (!s) return toast('원래 그림을 불러오지 못했어요'); const fit = await artFit(url, s.W, s.H); if (!fit) return toast('그림을 열 수 없어요'); artStSave(p, fit); }); }
 async function artStReset(p, quiet) { if (!quiet && !confirm('원래 그림으로 되돌릴까요?')) return; try { await B.del('artOv/' + artId(p)); toast('원래 그림으로 돌렸어요'); } catch (e) { toast('되돌리지 못했어요: ' + (e.code || e.message)); } }

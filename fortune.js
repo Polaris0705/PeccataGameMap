@@ -33,7 +33,22 @@ const fortName = t => `${FORT_NUM[t.card]} ${sinName(FORT_SINS[t.card])}${t.rev 
 /* ---------- 카드 그림 (48×80 도트) ---------- */
 // 도트 그림 (img/fortune): 칠죄종 7장 그림 칸 + 뒷면. 불러오면 다시 그림. 못 불러오면 아래 코드 그림
 const FORT_IMG = {}; [...FORT_SINS, 'back'].forEach(n => { const im = new Image(); im.onload = () => { FORT_IMG[n] = im; try { fortPaintAll(); } catch (e) {} }; artLoad(`img/fortune/${n}.png`, im); });
+/* 크게 올린 일러스트(가로 160px 넘음)면 카드 전체를 그림으로: 금테 + 밝은 바탕 + 그림(비율 유지) + 아래 숫자 · 이름 */
+function fortPaintHi(cv, card, rev, back, pic) {
+  const W = 48, H = 80, S = 6, g = cv.getContext('2d'); cv.width = W * S; cv.height = H * S; cv.style.imageRendering = 'auto';
+  g.setTransform(S, 0, 0, S, 0, 0); g.clearRect(0, 0, W, H); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  const GOLD = '#d8b25a', GOLD2 = '#f4dc90', BG = '#fbf5e8';
+  const rr = (x, y, w, h, rad, c) => { g.fillStyle = c; g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, rad) : g.rect(x, y, w, h); g.fill(); };
+  if (rev) { g.save(); g.translate(W, H); g.rotate(Math.PI); }
+  rr(0, 0, W, H, 3, GOLD); rr(.6, .6, W - 1.2, H - 1.2, 2.6, GOLD2); rr(1.4, 1.4, W - 2.8, H - 2.8, 2.2, BG);
+  const box = back ? [3, 3, W - 6, H - 6] : [3, 3, W - 6, H - 15], k = Math.min(box[2] / pic.naturalWidth, box[3] / pic.naturalHeight), w = pic.naturalWidth * k, h = pic.naturalHeight * k;
+  g.drawImage(pic, box[0] + (box[2] - w) / 2, box[1] + (box[3] - h) / 2, w, h);
+  if (!back) { g.fillStyle = '#e9dcc0'; g.fillRect(3, H - 11, W - 6, .4); g.fillStyle = '#5a3e22'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = 'bold 5px serif'; g.fillText(`${FORT_NUM[card]}  ${sinName(FORT_SINS[card])}`, W / 2, H - 6, W - 8); }
+  if (rev) g.restore();
+}
 function fortPaint(cv, card, rev, back) {
+  { const hp = back ? FORT_IMG.back : FORT_IMG[FORT_SINS[card]]; if (hp && hp.naturalWidth > 160) return fortPaintHi(cv, card, rev, back, hp); cv.style.imageRendering = 'pixelated'; }
   const W = 48, H = 80, g = cv.getContext('2d'); cv.width = W * 2; cv.height = H * 2; g.imageSmoothingEnabled = false; g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H);   // 2배 촘촘 (반 칸 = 도트 하나)
   const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, GOLD = '#d8b25a', GOLD2 = '#f4dc90', DK = '#140e1c';
   const circ = (cx, cy, rr, c, ry) => { ry = ry || rr; for (let y = -ry - .5; y <= ry + .5; y += .5) { const m = y + .25, w = Math.round(2 * (rr + .5) * Math.sqrt(Math.max(0, 1 - (m / (ry + .5)) ** 2))) / 2; if (w > 0) r(cx + .5 - w, cy + y, w * 2, .5, c); } };
