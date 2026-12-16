@@ -255,6 +255,9 @@ tr.mine .bc.free{background:rgba(201,169,106,.07)}
 .roomcv{display:block;width:100%;max-width:540px;margin:10px auto 0;image-rendering:pixelated;image-rendering:crisp-edges;border:2px solid var(--line);border-radius:6px;background:#000;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 canvas{-webkit-tap-highlight-color:transparent}
 .roomcv.editing{touch-action:none;border-color:var(--gold);cursor:pointer}
+@media(min-width:561px){.rcwrap{max-width:min(540px,calc((100vh - 320px) * var(--ar)))!important}   /* PC: 방 그림이 화면 높이를 넘지 않게 → 아래 버튼이 바로 보임 */
+ nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}nav button{min-width:0}   /* PC: 탭 칸 크기를 고르게 (줄이 넘어가도 남은 칸이 늘어나지 않게) */
+ #lobbyFold .grid{align-items:start}}
 .rcard .roomcv{margin-top:0}
 canvas.fprev{image-rendering:pixelated;vertical-align:middle;height:24px;width:auto}
 .roomedit{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}
