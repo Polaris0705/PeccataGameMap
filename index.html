@@ -757,6 +757,7 @@ function render(){
   document.body.classList.toggle('insched',IS_ADMIN&&tab==='sched');
   if(tab==='map')drawPlMap();
   if(tab==='lobby')lobbyFold();
+  if(MENU){const d=document.querySelector('.pdrop');if(d){const r=d.getBoundingClientRect();if(r.left<8){d.style.right='auto';d.style.left='0';}if(d.getBoundingClientRect().right>innerWidth-8){d.style.left='auto';d.style.right='0';}}}   // 프로필 메뉴가 화면 밖으로 잘리지 않게
   if(typeof roomAfter==='function')roomAfter();
   if(typeof layoutDock==='function')layoutDock();
 }
