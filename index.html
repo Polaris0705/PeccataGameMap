@@ -257,7 +257,13 @@ canvas{-webkit-tap-highlight-color:transparent}
 .roomcv.editing{touch-action:none;border-color:var(--gold);cursor:pointer}
 @media(min-width:561px){.rcwrap{max-width:min(540px,calc((100vh - 320px) * var(--ar)))!important}   /* PC: 방 그림이 화면 높이를 넘지 않게 → 아래 버튼이 바로 보임 */
  nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}nav button{min-width:0}   /* PC: 탭 칸 크기를 고르게 (줄이 넘어가도 남은 칸이 늘어나지 않게) */
- #lobbyFold .grid{align-items:start}}
+ #lobbyFold .grid{align-items:start}
+ .roomMain{display:flex;gap:14px;align-items:flex-start;justify-content:center}.roomMain .rcwrap{margin:10px 0 0!important;flex:1 1 auto}
+ .roomBar{flex:0 0 150px;margin-top:10px;display:flex;flex-direction:column;gap:6px;position:sticky;top:10px}.roomBar .row{flex-direction:column;align-items:stretch;margin-top:0!important;gap:6px!important}.roomBar button{width:100%;text-align:left;padding:8px 10px}.roomBar .roomMoreBtn{display:none}.roomBar .roomMore{display:flex!important;padding-top:6px;border-top:1px solid var(--line)}.roomBar .roomMore button{font-size:.88rem}
+ .roomBar .row>span.muted{align-self:flex-start!important}}
+.roomMore:not(.open){display:none}
+#lobbyFold>.panel,#lobbyFold>.grid+*{margin-top:12px}
+#lobbyFold .grid{align-items:start}
 .rcard .roomcv{margin-top:0}
 canvas.fprev{image-rendering:pixelated;vertical-align:middle;height:24px;width:auto}
 .roomedit{margin-top:8px;border-top:1px dashed var(--line);padding-top:6px}

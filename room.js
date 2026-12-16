@@ -2192,17 +2192,17 @@ VIEWS.room = () => {
    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
      <h2 style="margin:0">${RAS ? '🛠' : '🏠'} ${esc(roomTitle(RUID()))}</h2>
      <span class="muted">❤ ${likes} · 📖 ${GUESTBOOK.filter(g => g.owner === RUID()).length}${RAS ? '' : ` · 🎨 염료 ${room.dye}`}</span>${typeof fortBadge === 'function' && !RAS ? fortBadge(P, true) : ''}</div>
-   ${roomCvHtml(room, 'roomcv' + (RM.edit ? ' editing' : ''))}
-   <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
+   <div class="roomMain">${roomCvHtml(room, 'roomcv' + (RM.edit ? ' editing' : ''))}
+   <div class="roomBar"><div class="row roomBtns" style="flex-wrap:wrap;gap:6px;margin-top:8px">
      <button class="${RM.edit ? 'primary' : ''}" onclick="roomEdit(${!RM.edit})">${RM.edit ? '✔ 꾸미기 끝' : '✏ 꾸미기'}</button>${RM.edit && (room.ext | 0) > 0 ? `<span class="muted" style="align-self:center;font-size:.85rem">📐 방 크기</span>${ROOM_SIZES.slice(0, (room.ext | 0) + 1).map(([c, r], lv) => `<button class="sm ${roomLv(room) === lv ? 'on' : ''}" onclick="roomSizeSet(${lv})">${c}×${r}</button>`).join('')}` : ''}
      <button onclick="openFurnShop()">🛒 가구점</button>
      ${RM.edit ? `<button class="sm" title="꾸미기 도움말" onclick="roomTips()">❔ 도움말</button>` : ''}
-     ${RAS ? `<button class="primary" onclick="roomAsEnd()">✔ 관리 끝</button></div>` : `${RM.edit ? '' : `<button onclick="RV=null;go('visit')">👀 놀러 가기</button>
-     <button class="${RM.more ? 'on' : ''}" onclick="RM.more=!RM.more;render()">⋯ 더보기</button>`}</div>
-     ${RM.more && !RM.edit ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="sm" onclick="SHOPTAB='mine';openFurnShop()">✏ 가구 그리기</button>
+     ${RAS ? `<button class="primary" onclick="roomAsEnd()">✔ 관리 끝</button></div></div></div>` : `${RM.edit ? '' : `<button onclick="RV=null;go('visit')">👀 놀러 가기</button>
+     <button class="roomMoreBtn ${RM.more ? 'on' : ''}" onclick="RM.more=!RM.more;render()">⋯ 더보기</button>`}</div>
+     ${!RM.edit ? `<div class="row roomMore${RM.more ? ' open' : ''}" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="sm" onclick="SHOPTAB='mine';openFurnShop()">✏ 가구 그리기</button>
      <button class="sm" onclick="SHOPTAB='auc';openFurnShop()">🔨 경매장</button>
      <button class="sm" onclick="diaryOpen(ME.uid)">📔 일기장</button>
-     <button class="sm" onclick="go('map')">🚪 저택으로 나가기</button></div>` : ''}`}
+     <button class="sm" onclick="go('map')">🚪 저택으로 나가기</button></div>` : ''}</div></div>`}
    ${RM.edit ? `<div class="roomedit">
      ${selItem ? `<p style="margin:6px 0"><b>${FURN[selItem.k].name}</b> 선택됨 — 옮길 칸을 누르거나 끌어서 옮겨요.</p>
         <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button>${surfOf(selItem, room) ? `<button class="sm" title="조금 올리기" onclick="topDz('${selItem.id}',2)">▲</button><button class="sm" title="조금 내리기" onclick="topDz('${selItem.id}',-2)">▼</button>${selItem.dz ? `<button class="sm" onclick="topDz('${selItem.id}',0)">높이 처음대로</button>` : ''}` : ''}<span style="display:inline-flex;gap:2px">${['←,-1,0', '↑,0,-1', '↓,0,1', '→,1,0'].map(a => { const [l, dc, dr] = a.split(','); return `<button class="sm" style="min-width:30px" title="반 칸 옮기기" onclick="nudgeItem('${selItem.id}',${dc},${dr})">${l}</button>`; }).join('')}</span><button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
