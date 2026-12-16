@@ -2196,11 +2196,13 @@ VIEWS.room = () => {
    <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px">
      <button class="${RM.edit ? 'primary' : ''}" onclick="roomEdit(${!RM.edit})">${RM.edit ? '✔ 꾸미기 끝' : '✏ 꾸미기'}</button>${RM.edit && (room.ext | 0) > 0 ? `<span class="muted" style="align-self:center;font-size:.85rem">📐 방 크기</span>${ROOM_SIZES.slice(0, (room.ext | 0) + 1).map(([c, r], lv) => `<button class="sm ${roomLv(room) === lv ? 'on' : ''}" onclick="roomSizeSet(${lv})">${c}×${r}</button>`).join('')}` : ''}
      <button onclick="openFurnShop()">🛒 가구점</button>
-     ${RAS ? `<button class="primary" onclick="roomAsEnd()">✔ 관리 끝</button></div>` : `<button onclick="SHOPTAB='mine';openFurnShop()">✏ 가구 그리기</button>
-     <button onclick="SHOPTAB='auc';openFurnShop()">🔨 경매장</button>
-     <button onclick="RV=null;go('visit')">👀 놀러 가기</button>
-     <button onclick="diaryOpen(ME.uid)">📔 일기장</button>
-     <button onclick="go('map')">🚪 저택으로 나가기</button></div>`}
+     ${RM.edit ? `<button class="sm" title="꾸미기 도움말" onclick="roomTips()">❔ 도움말</button>` : ''}
+     ${RAS ? `<button class="primary" onclick="roomAsEnd()">✔ 관리 끝</button></div>` : `${RM.edit ? '' : `<button onclick="RV=null;go('visit')">👀 놀러 가기</button>
+     <button class="${RM.more ? 'on' : ''}" onclick="RM.more=!RM.more;render()">⋯ 더보기</button>`}</div>
+     ${RM.more && !RM.edit ? `<div class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px"><button class="sm" onclick="SHOPTAB='mine';openFurnShop()">✏ 가구 그리기</button>
+     <button class="sm" onclick="SHOPTAB='auc';openFurnShop()">🔨 경매장</button>
+     <button class="sm" onclick="diaryOpen(ME.uid)">📔 일기장</button>
+     <button class="sm" onclick="go('map')">🚪 저택으로 나가기</button></div>` : ''}`}
    ${RM.edit ? `<div class="roomedit">
      ${selItem ? `<p style="margin:6px 0"><b>${FURN[selItem.k].name}</b> 선택됨 — 옮길 칸을 누르거나 끌어서 옮겨요.</p>
         <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button>${surfOf(selItem, room) ? `<button class="sm" title="조금 올리기" onclick="topDz('${selItem.id}',2)">▲</button><button class="sm" title="조금 내리기" onclick="topDz('${selItem.id}',-2)">▼</button>${selItem.dz ? `<button class="sm" onclick="topDz('${selItem.id}',0)">높이 처음대로</button>` : ''}` : ''}<span style="display:inline-flex;gap:2px">${['←,-1,0', '↑,0,-1', '↓,0,1', '→,1,0'].map(a => { const [l, dc, dr] = a.split(','); return `<button class="sm" style="min-width:30px" title="반 칸 옮기기" onclick="nudgeItem('${selItem.id}',${dc},${dr})">${l}</button>`; }).join('')}</span><button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
@@ -2354,7 +2356,21 @@ function rotateItem(id, inInv) {
 function roomSizeSet(lv) { const room = myRoom(); if (lv > (room.ext | 0)) return; if (!roomFitsLv(room, lv)) return toast('바깥쪽 가구를 먼저 안쪽으로 옮겨 주세요'); room.sz = lv; saveP(); render(); }
 function roomExtBuy() { if (!ROOM_EXT_PL && !IS_ADMIN && !RAS) return toast('증축은 KP가 해 줘요'); const room = myRoom(), nx = (room.ext | 0) + 1; if (nx >= ROOM_SIZES.length) return; const c = price(ROOM_EXT_COST[nx]); if (!confirm(`방을 ${ROOM_SIZES[nx].join('×')}칸으로 넓힐까요? (${c} 은화)`)) return; if (!spend(c)) return;
   room.ext = nx; room.sz = nx; saveP(); sfx('ok'); toast('증축했어요 · ' + ROOM_SIZES[nx].join('×') + '칸'); openFurnShop(); render(); }
-function roomEdit(on) { RM.edit = on; RM.sel = null; RM.hover = null; render(); }
+function roomEdit(on) { RM.edit = on; RM.sel = null; RM.hover = null; render();
+  if (on && !RAS) { let seen = false; try { seen = localStorage.getItem('peccata_roomtips') === '1'; } catch (e) {} if (!seen) { try { localStorage.setItem('peccata_roomtips', '1'); } catch (e) {} setTimeout(roomTips, 200); } } }
+/* 꾸미기 도움말: 처음 꾸미기를 열 때 한 번 + ❔ 버튼 */
+function roomTips() {
+  modal(`<h2>✏ 꾸미기 도움말</h2><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6;font-size:.92rem">
+    <li><b>옮기기</b> — 가구를 눌러 고른 뒤, 놓을 칸을 누르거나 끌어서 옮겨요.</li>
+    <li><b>새 가구 놓기</b> — 아래 📦 보관함에서 골라 칸을 눌러요. 벽 장식은 위쪽 벽에 걸려요.</li>
+    <li><b>가구 위 소품</b> — 작은 소품을 탁자 · 선반 같은 가구가 있는 칸에 놓으면 그 위에 올라가요. <b>▲ ▼</b>로 높이를 조금씩 맞춰요.</li>
+    <li><b>반 칸 옮기기</b> — 화살표 버튼으로 칸 사이에 맞춰 반 칸씩 움직여요.</li>
+    <li><b>겹친 순서</b> — <b>⬆ 앞으로 · ⬇ 뒤로</b>로 어느 쪽이 앞에 보일지 바꿔요.</li>
+    <li><b>돌리기 · 색</b> — <b>↻ 돌리기</b>로 방향을, 🎨 염료로 가구 · 벽 · 바닥 · 테두리 색을 바꿔요.</li>
+    <li><b>치우기</b> — <b>📦 보관함으로</b>를 누르면 치워지고, 나중에 다시 꺼내 쓸 수 있어요.</li>
+    <li>다 했으면 <b>✔ 꾸미기 끝</b>을 눌러요.</li></ul>
+    <div style="text-align:right;margin-top:10px"><button class="primary" onclick="closeModal()">알겠어요</button></div>`);
+}
 function roomSet(slot, k) { const room = myRoom(); room[slot] = k; sfx('tap'); saveP(); render(); }
 
 /* ---------- 색 고르기 창 ---------- */

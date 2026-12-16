@@ -151,13 +151,13 @@ function heClear() { const ed = heRestore(); if (!ed) return; document.execComma
 function noteEditorHtml() {
   HE_T = 'note'; if (HE_MODE === 'html') HE_MODE = 'rich';
   const B = (c, l, t) => `<button type="button" class="sm" title="${t}" style="min-width:30px" onmousedown="event.preventDefault()" onclick="heCmd('${c}')">${l}</button>`;
-  return `<div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:4px">
+  return `<div class="noteTb"><div class="row" style="gap:4px;flex-wrap:nowrap;margin-bottom:4px">
     <select style="width:auto;flex:0 0 auto" onchange="heFont(this.value);this.value=''"><option value="">글꼴</option>${Object.entries(FONTS).map(([k, F]) => `<option value="${k}">${F.n}</option>`).join('')}</select>
     <select style="width:auto;flex:0 0 auto" onchange="if(this.value)heCmd('fontSize',this.value);this.value=''"><option value="">크기</option>${HO_SIZES.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>
-    <label class="sm" title="글자 색" style="display:inline-flex;align-items:center;gap:3px;cursor:pointer">🎨<input type="color" value="#3b2a17" style="width:28px;height:24px;padding:0;border:0" onchange="heCmd('foreColor',this.value)"></label>
-    ${B('bold', '<b>B</b>', '굵게')}${B('italic', '<i>I</i>', '기울임')}${B('underline', '<u>U</u>', '밑줄')}${B('strikeThrough', '<s>S</s>', '취소선')}${B('justifyCenter', '↔', '가운데 정렬')}
+    <label class="sm" title="글자 색" style="display:inline-flex;align-items:center;gap:3px;cursor:pointer">🎨<input type="color" value="#3b2a17" style="width:28px;height:24px;padding:0;border:0" onchange="heCmd('foreColor',this.value)"> 색</label></div>
+    <div class="row" style="gap:4px;flex-wrap:nowrap;overflow-x:auto;margin-bottom:4px">    ${B('bold', '<b>B</b>', '굵게')}${B('italic', '<i>I</i>', '기울임')}${B('underline', '<u>U</u>', '밑줄')}${B('strikeThrough', '<s>S</s>', '취소선')}${B('justifyCenter', '↔', '가운데 정렬')}
     <button type="button" class="sm" title="서식 지우기" onmousedown="event.preventDefault()" onclick="heClear()">지우기</button>
-    <label class="sm" title="이미지 넣기" style="cursor:pointer;display:inline-flex;align-items:center">🖼<input type="file" accept="image/*" style="display:none" onchange="heImg(this)"></label></div>
+    <label class="sm" title="이미지 넣기" style="cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap">🖼 그림<input type="file" accept="image/*" style="display:none" onchange="heImg(this)"></label></div></div>
    <div id="hoEd" contenteditable="true" data-ph="알아낸 것, 추리, 전달할 말…" oninput="heSync()" style="min-height:90px;max-height:45vh;overflow:auto;padding:10px;outline:none;white-space:normal;line-height:1.6;background:var(--inbg);border:1px solid var(--line);border-radius:6px">${NOTEF.fmt ? heEdHtml(hoSan(NOTEF.fmt)) : ''}</div>`;
 }
 function hoEditorHtml() {

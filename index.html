@@ -374,6 +374,9 @@ body.chat-on.dock-mob #app{padding-bottom:calc(84px + env(safe-area-inset-bottom
 body.chat-on.dock-mob #chatDock{visibility:hidden;transition:transform .25s,visibility 0s .25s}
 body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transform .25s}
 @media(max-width:560px){nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{min-width:0;padding:6px 2px!important;font-size:.84rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}nav button .ni{font-size:1.05rem;line-height:1.1}nav button .nl{font-size:.74rem;white-space:nowrap;letter-spacing:-.02em}html.px nav button.on::before{display:none}}   /* 폰: 아이콘 위 · 글자 아래 (안 잘리게) */
+.foldHead{cursor:pointer;user-select:none}.foldHead h2,h2.foldHead{display:flex;align-items:center}h2.foldHead::after,.foldHead h2::after{content:'▾';margin-left:auto;padding-left:8px;font-size:.8em;opacity:.6;transition:transform .15s}.folded h2.foldHead::after,.folded .foldHead h2::after{transform:rotate(-90deg)}.panel.folded>*:not(.foldHead){display:none!important}.panel.folded h2{margin-bottom:0}
+.foldHead h2{flex:1}
+@media(max-width:560px){nav{gap:4px}nav button{flex-direction:row;gap:3px;padding:4px 2px!important;min-height:30px}nav button .ni{font-size:.9rem}nav button .nl{font-size:.72rem}nav.sub{margin-bottom:10px}}   /* 폰: 아이콘 · 글자 한 줄로 낮게 (v263) */
 </style>
 </head>
 <body>
@@ -753,6 +756,7 @@ function render(){
   $('#schedWrap').style.display=(IS_ADMIN&&tab==='sched')?'block':'none';
   document.body.classList.toggle('insched',IS_ADMIN&&tab==='sched');
   if(tab==='map')drawPlMap();
+  if(tab==='lobby')lobbyFold();
   if(typeof roomAfter==='function')roomAfter();
   if(typeof layoutDock==='function')layoutDock();
 }
@@ -806,6 +810,7 @@ function authView(){
    <div class="row" style="margin-bottom:6px"><button class="${AUTHMODE==='in'?'on':''}" onclick="AUTHMODE='in';render()">로그인</button><button class="${AUTHMODE==='up'?'on':''}" onclick="AUTHMODE='up';render()">회원가입</button></div>
    ${AUTHMODE==='up'?'<label class="f">이름 (탐사자 이름 또는 닉네임)</label><input id="aName" maxlength="20">':''}
    <label class="f">이메일 또는 아이디</label><input id="aEmail" type="text" autocomplete="username" autocapitalize="off" spellcheck="false">
+   ${AUTHMODE==='up'?'<p class="muted" style="font-size:.8rem;margin:4px 0 0">이메일이 없어도 <b>아이디</b>(영문 · 숫자, @ 없이)로 가입할 수 있어요. 다음부터는 같은 아이디로 로그인해요. 아이디로 가입하면 <b>비밀번호 찾기가 안 되니</b> 꼭 기억해 두세요.</p>':''}
    <label class="f">비밀번호 ${AUTHMODE==='up'?'(6자 이상)':''}</label><input id="aPw" type="password" onkeydown="if(event.key==='Enter')doAuth()">
    <button class="primary" style="width:100%;margin-top:14px" onclick="doAuth()">${AUTHMODE==='in'?'저택에 들어가기':'가입하기'}</button>
    ${AUTHMODE==='in'&&!DEMO?'<p style="text-align:center"><a href="#" style="color:var(--muted);font-size:.85rem" onclick="event.preventDefault();doReset()">비밀번호를 잊었어요</a></p>':''}
@@ -1101,9 +1106,11 @@ function freshP(){return {coins:CONFIG.startCoins,earned:0,plotCount:3,plots:Arr
 /* Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 (KP에게만 알림) — 규칙을 바꾸면 firestore.rules 의 rulesver 이름과 같이 올림 */
 const RULES_VER='r244';
 async function rulesCheck(){try{await B.get('rulesver/'+RULES_VER);rulesBar(false);}catch(e){if(/permission|insufficient/i.test((e&&(e.code||e.message))||''))rulesBar(true);}}
+async function rulesCopy(){try{const t=await (await fetch('firestore.rules',{cache:'no-store'})).text();if(!/rules_version|service cloud\.firestore/.test(t))throw 0;await navigator.clipboard.writeText(t);toast('규칙을 복사했어요. 콘솔에 붙여 넣어 주세요');}catch(e){toast('복사하지 못했어요. 저장소의 firestore.rules를 열어 복사해 주세요');}}
+function rulesConsole(){const id=CONFIG.firebase&&CONFIG.firebase.projectId;window.open(id?`https://console.firebase.google.com/project/${encodeURIComponent(id)}/firestore/rules`:'https://console.firebase.google.com/','_blank');}
 function rulesBar(on){let el=document.getElementById('rulesBar');if(!on){if(el)el.remove();return;}if(el)return;el=document.createElement('div');el.id='rulesBar';
   el.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9000;background:#5a1a1a;color:#fff;border:1px solid #c66;border-radius:8px;padding:10px 12px;font-size:.88rem;box-shadow:0 4px 14px rgba(0,0,0,.4)';
-  el.innerHTML='<b>⚠ Firestore 규칙을 다시 게시해 주세요</b><br>앱은 새 버전인데 규칙이 예전 그대로라 일부 기능이 막힐 수 있어요. Firebase 콘솔 → Firestore Database → 규칙에 저장소의 <code>firestore.rules</code>를 붙여 넣고 게시해 주세요. <div style="margin-top:6px;display:flex;gap:6px"><button class="sm" onclick="rulesCheck()">다시 확인</button><button class="sm" onclick="this.closest(\'#rulesBar\').remove()">닫기</button></div>';
+  el.innerHTML='<b>⚠ Firestore 규칙을 다시 게시해 주세요</b><br>앱은 새 버전인데 규칙이 예전 그대로라 일부 기능이 막힐 수 있어요. <b>① 규칙 복사</b> → <b>② 콘솔 열기</b> → 규칙 칸을 전부 지우고 붙여 넣은 뒤 <b>게시</b>를 누르면 돼요. <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="sm" onclick="rulesCopy()">① 규칙 복사</button><button class="sm" onclick="rulesConsole()">② 콘솔 열기</button><button class="sm" onclick="rulesCheck()">다시 확인</button><button class="sm" onclick="this.closest(\'#rulesBar\').remove()">닫기</button></div>';
   document.body.appendChild(el);}
 function saveP(){if(typeof RAS!=='undefined'&&RAS){if(P&&P.room)B.update('progress/'+RAS,{room:clean(P.room)}).catch(e=>toast('저장하지 못했어요: '+(e.code||e.message)));return;}if(ME&&P){if(P_OWN!==ME.uid){console.warn('saveP: 다른 사람 진행이라 저장 안 함',P_OWN);return;}B.set('progress/'+ME.uid,clean(P));}}
 function earn(n){P.coins+=n;P.earned+=n;if(typeof logAct==='function')logAct(n);if(n>0&&typeof noteTry==='function')noteTry();saveP();if(n>0)sfx('coin');}
@@ -1138,7 +1145,7 @@ VIEWS.lobby=()=>{
   const ci=typeof charImgOf==='function'?charImgOf(myHo()):'';
   return `<div class="namecard ${f?f.cls:''}"><div class="sig">${ci?`<img src="${ci}" alt="">`:esc(cname(myHo()).slice(0,1))}</div>
      <div><div class="t">「${esc(t?t.name:'')}」</div><div class="n">${esc(PROF.name)}</div><div class="muted">${esc(cname(myHo()))}${h?` · ${h.name} — ${esc(hoPerk(h))}`:''}</div></div></div>
-   <div class="grid g2" style="margin-top:14px">
+   <div id="lobbyFold"><div class="grid g2" style="margin-top:14px">
     ${typeof fortPanel==='function'?fortPanel():''}
     <div class="panel" style="margin:0"><h2>🗝 조사</h2><p>${qi||'<span class="muted">대기열에 없어요</span>'}</p><p class="muted">승인 대기 ${pend} · 승인됨 ${appr}</p><button onclick="go('book')">조사 예약</button></div>
     <div class="panel" style="margin:0"><h2>🎒 소지품</h2><p>${ITEMS.filter(i=>i.owner===ME.uid).length}개 ${newItems?`<span class="badge pending">새 물건 ${newItems}</span>`:''}</p><button onclick="go('items')">소지품 열기</button></div>
@@ -1147,8 +1154,18 @@ VIEWS.lobby=()=>{
    </div>
    ${typeof msPanel==='function'?msPanel():''}
    ${appPanel()}
-   ${`<div class="panel"><h2>안내</h2>${typeof tourStart==='function'?`<button style="margin-bottom:8px" onclick="tourStart()">📖 ${IS_ADMIN?'KP 안내':'처음 안내'} 다시 보기</button>`:''}<p class="muted">• 차례가 되면 알림 막대와 소리가 남 (화면을 한 번 눌러 두기).<br>• 다른 창에서도 받으려면 → <a href="#" style="color:var(--gold2)" onclick="event.preventDefault();askNotify()">브라우저 알림 켜기</a></p></div>`}`;
+   ${`<div class="panel"><h2>안내</h2>${typeof tourStart==='function'?`<button style="margin-bottom:8px" onclick="tourStart()">📖 ${IS_ADMIN?'KP 안내':'처음 안내'} 다시 보기</button>`:''}<p class="muted">• 차례가 되면 알림 막대와 소리가 남 (화면을 한 번 눌러 두기).<br>• 다른 창에서도 받으려면 → <a href="#" style="color:var(--gold2)" onclick="event.preventDefault();askNotify()">브라우저 알림 켜기</a></p></div>`}</div>`;
 };
+/* 내 정보: 칸마다 제목을 눌러 접고 펴기 (상태는 이 기기에 기억) */
+const FOLD_DEF={'운세':1,'미션':1,'쪽지':1};
+function foldKey(t){return String(t||'').replace(/[^가-힣A-Za-z ]/g,'').trim();}
+function foldGet(){try{return JSON.parse(localStorage.getItem('peccata_fold')||'{}');}catch(e){return {};}}
+function lobbyFold(){const box=document.getElementById('lobbyFold');if(!box)return;const st=foldGet();
+  box.querySelectorAll('.panel').forEach(pn=>{const h=pn.querySelector('h2');if(!h||pn.dataset.fold)return;
+    const head=h.parentElement===pn?h:h.closest('.panel > *');if(!head)return;
+    const k=foldKey(h.textContent),def=Object.keys(FOLD_DEF).some(w=>k.includes(w));
+    pn.dataset.fold=k;head.classList.add('foldHead');pn.classList.toggle('folded',k in st?!st[k]:!def);
+    head.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;const o=pn.classList.toggle('folded');const s2=foldGet();s2[k]=!o;try{localStorage.setItem('peccata_fold',JSON.stringify(s2));}catch(e){}});});}
 
 /* ---- 진행 시간대 ---- */
 const TOD_NAME={morning:'아침',day:'낮',evening:'저녁',night:'밤'},TOD_EMO={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};

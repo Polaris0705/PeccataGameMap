@@ -28,6 +28,27 @@ const ART_STATIC = {
   fx: { n: '✨ 효과', files: ['img/fx/sparkle.png'] },
   tycoon: { n: '☕ 찻집', files: ['bg', 'bg2', 'sky', 'kbg', 'cup', 'cupmask', 'black', 'green', 'herb', 'milk', 'honey', 'lemon', 'cream', 'trash', 'scone', 'scone_m', 'scone_s', 'macaron', 'macaron_m', 'macaron_s', 'cake', 'cake_m', 'cake_s', 'burnt', 'burnt_m', 'burnt_s', 'plant', 'chand', 'portrait', 'lamp', 'kettle', 'case', 'oven', ...[0, 1, 2, 3, 4, 5, 6, 7].flatMap(i => ['g' + i, 'g' + i + 'a'])].map(n => 'img/tycoon/' + n + '.png') },
 };
+/* 고정 그림의 한글 이름 (게임 이름은 바뀐 이름 그대로) */
+function artLabel(g, n) {
+  const fn = k => (typeof FEATS !== 'undefined' && FEATS[k] && FEATS[k].n) || k;
+  if (g === 'games') {
+    let x = n.match(/^d(\d)$/); if (x) return `${fn('sins')} · ${(typeof DROP_T !== 'undefined' && DROP_T[+x[1]] && DROP_T[+x[1]][2]) || '다과 ' + (+x[1] + 1)}`;
+    if (n === 'd_bg') return `${fn('sins')} · 배경`;
+    x = n.match(/^m_(\w+)$/); if (x) return `${fn('memory')} · ${({ back: '카드 뒷면', front: '카드 앞면', ball: '수정구', candle: '촛불', glass: '모래시계', key: '열쇠', owl: '부엉이', rose: '장미', scroll: '두루마리', wine: '와인' })[x[1]] || x[1]}`;
+    x = n.match(/^s_(\d+)$/); if (x) return `${fn('books')} · 물건 ${+x[1] + 1}`;
+    if (n === 's_box') return `${fn('books')} · 칸`; if (n === 's_bg') return `${fn('books')} · 벽`;
+    if (n === 'safe_door') return '금고 문';
+  }
+  if (g === 'rhythm') { const x = n.match(/^dish(\d)$/); return `${fn('silver')} · ${x ? '접시 ' + (+x[1] + 1) : ({ teapot: '찻주전자', sponge: '수세미', bubble: '거품', arrow: '화살표', rail: '레일', bg: '배경' })[n] || n}`; }
+  if (g === 'tycoon') {
+    let x = n.match(/^g(\d)(a?)$/); if (x) return `손님 ${+x[1] + 1}${x[2] ? ' (화남)' : ''}`;
+    const D = { scone: '스콘', macaron: '마카롱', cake: '케이크', burnt: '탄 과자' }; x = n.match(/^(scone|macaron|cake|burnt)(_m|_s)?$/); if (x) return D[x[1]] + (x[2] === '_m' ? ' (진열장)' : x[2] === '_s' ? ' (오븐 안)' : '');
+    return ({ bg: '가게 배경', bg2: '가게 배경 2', sky: '창밖 하늘', kbg: '주방 배경', cup: '찻잔', cupmask: '찻잔 채우는 틀', black: '홍차', green: '녹차', herb: '허브차', milk: '우유', honey: '꿀', lemon: '레몬', cream: '크림', trash: '쓰레기통', plant: '화분', chand: '샹들리에', portrait: '초상화', lamp: '등', kettle: '주전자', case: '진열장', oven: '오븐' })[n] || n;
+  }
+  if (g === 'fortune') return n === 'back' ? '카드 뒷면' : (typeof sinName === 'function' ? sinName(n) : n);
+  if (g === 'fx') return n === 'sparkle' ? '반짝임' : n;
+  return n;
+}
 const ART_TABS = [['furn', '🪑 가구'], ['item', '📦 아이템'], ['pic', '🖼 방 액자'], ...Object.entries(ART_STATIC).map(([k, v]) => [k, v.n])];
 let ART_TAB = 'furn', ART_Q = '';
 
@@ -129,10 +150,10 @@ function artPicDel(uid, id) { if (!confirm('이 액자에서 그림을 뺄까요
 /* ---------- 🔮 운세 · 🎲 게임 (고정 그림) ---------- */
 function artStaticHtml(g) {
   const G = ART_STATIC[g]; if (!G) return '';
-  const F = G.files.filter(p => artMatch(artName(p)));
+  const F = G.files.filter(p => artMatch(artName(p) + ' ' + artLabel(g, artName(p))));
   return `${g === 'fortune' ? '<p class="muted" style="font-size:.8rem;margin:0 0 6px">🔮 운세 카드는 올린 그림을 크게 그대로 써서 <b>카드 전체가 그 그림</b>이 돼요 (숫자 · 죄 이름은 아래에 작게). 원래대로를 누르면 도트 카드로 돌아가요.</p>' : ''}<p class="muted" style="font-size:.8rem;margin:0 0 6px">올린 그림은 원래 크기에 맞춰 줄이거나 가운데에 놓아요. 512칸보다 큰 그림은 도트 편집기로는 못 고치고 받기 · 올리기만 돼요.</p>
   <div class="artg">${F.map(p => { const id = artId(p), ov = ART_OV[id];
-    return artCard(artThumb(artUrl(p), ART_FRAMES[p] || 1, 64), artName(p), ov ? '바꾼 그림' : '기본 그림',
+    return artCard(artThumb(artUrl(p), ART_FRAMES[p] || 1, 64), artLabel(g, artName(p)), `${artName(p)} · ${ov ? '바꾼 그림' : '기본'}`,
       artBtn('🎨', '고치기', `artStEdit('${AQ(p)}')`) + artBtn('⬇', '받기', `artDown(artUrl('${AQ(p)}'),'${AQ(g + '_' + artName(p))}')`) + artBtn('⬆', '올리기', `artStUp('${AQ(p)}')`) + (ov ? artBtn('↺', '원래대로', `artStReset('${AQ(p)}')`) : '')); }).join('')}</div>`;
 }
 async function artStSize(p) { const im = await artImg(p); return im ? { W: im.naturalWidth, H: im.naturalHeight } : null; }   // 원래 그림 크기 기준 (장면 여럿이면 전체 높이)   // 원래 그림 크기 기준
