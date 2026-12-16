@@ -14,7 +14,7 @@ function noteTry() {
   if (NOTE_SKIP || !P || !ME || !PROF || !PROF.ho) return;
   if (Date.now() - (window.LOGIN_AT || 0) < 120000) return;   // 접속 직후 2분은 쪽지 없음 (출석·예약 방해 안 하게)
   const cf = NOTECFG; if (!cf.on) return; P.notes = P.notes || [];
-  const d = noteDay(); if (d.n >= cf.perDay || P.notes.length >= cf.hold || NOTE_PENDING) return;
+  const d = noteDay(); if (d.n >= cf.perDay || ridNotes(P).length >= cf.hold || NOTE_PENDING) return;
   if (Math.random() * 100 >= cf.pct) return;
   const pool = notePool(); if (!pool.length) return;
   const r = pool[Math.floor(Math.random() * pool.length)];
@@ -37,11 +37,11 @@ setInterval(() => {
   const id = NOTE_PENDING; NOTE_PENDING = null; if (ids.includes(id)) showNotePop(id);
 }, 800);
 function notesPanel() {
-  const notes = (P.notes || []).filter(n => RIDDLES.some(r => r.id === n.id)), all = RIDDLES.every(r => rs(r.id).solved);
-  const solved = RIDDLES.filter(r => rs(r.id).solved).length;
+  const notes = ridNotes(P), all = P.secret || ridAll(P);   // 한 번 연 방은 계속 열어 둠
+  const solved = ridSolved(P);
   return `<div class="panel"><h2>📜 쪽지</h2><p class="muted">활동 중에 가끔 줍는 수수께끼. 풀면 사라져요. (해결 ${solved} / ${RIDDLES.length})</p>
    ${notes.length ? `<div class="inv">${notes.map(n => { const r = RIDDLES.find(x => x.id === n.id); return `<div class="slotx" onclick="openRiddle('${n.id}')"><div class="noimg">📜</div><div style="font-size:.88rem">${esc(r.room)}의 쪽지</div></div>`; }).join('')}</div>` : '<p class="muted">지금 가진 쪽지가 없어요.</p>'}
-   ${all ? `<button class="primary" style="margin-top:8px" onclick="openSecret()">🗝 ${P.secret ? '숨겨진 방' : '모든 쪽지를 풀자 어딘가의 문이 열렸다…'}</button>` : ''}</div>`;
+   ${all ? `<button class="primary" style="margin-top:8px" onclick="openSecret()">🗝 ${P.secret ? esc(RID_SECRET.title) : '모든 쪽지를 풀자 어딘가의 문이 열렸다…'}</button>` : ''}</div>`;
 }
 
 /* ---------- 활동 기록 ---------- */
@@ -69,7 +69,7 @@ VIEWS.kdata = () => {
   <div class="panel"><h2>👥 플레이어 데이터</h2><p class="muted">은화 조정 · 쪽지 주기/거두기 · 초기화</p>
    <div style="overflow-x:auto"><table><tr><th>이름</th><th>보유</th><th>누적</th><th>오늘</th><th>쪽지</th><th>해결</th><th>마지막 활동</th><th></th></tr>
    ${rows.map(({ u, p }, i) => { const td = today[i]; return `<tr><td>${esc(uname(u))}<div class="muted" style="font-size:.75rem">${esc(u.ho ? cname(u.ho) : 'HO 없음')}</div></td>
-    <td>${p.coins || 0}</td><td>${p.earned || 0}</td><td>${td.n ? '+' + td.n : '-'}</td><td>${(p.notes || []).length}</td><td>${Object.values(p.riddles || {}).filter(r => r.solved).length}/${RIDDLES.length}</td>
+    <td>${p.coins || 0}</td><td>${p.earned || 0}</td><td>${td.n ? '+' + td.n : '-'}</td><td>${ridNotes(p).length}</td><td>${ridSolved(p)}/${RIDDLES.length}</td>
     <td class="muted" style="font-size:.8rem">${td.last ? fmtT(td.last) : '-'}</td>
     <td><div class="row" style="gap:4px;flex-wrap:wrap"><button class="sm" onclick="kdCoins('${u.id}')">± 은화</button><button class="sm" onclick="kdGiveNote('${u.id}')">📜 주기</button><button class="sm" onclick="kdTakeNotes('${u.id}')">거두기</button><button class="sm" onclick="kdLog('${u.id}')">기록</button><button class="sm" onclick="kdReset('${u.id}')">초기화</button>${u.id !== ME.uid ? `<button class="sm danger" onclick="kdDelUser('${u.id}')">🗑 삭제</button>` : ''}</div></td></tr>`; }).join('')}
    </table></div></div>
@@ -112,11 +112,7 @@ async function kdCoins(uid) {
   const coins = Math.max(0, (p.coins || 0) + v), log = (p.log || []).concat({ t: Date.now(), n: v, w: 'kp' }).slice(-80);
   try { await B.update('progress/' + uid, v > 0 ? { coins, earned: (p.earned || 0) + v, log } : { coins, log }); toast(`${v > 0 ? '+' : ''}${v} 은화`); } catch (e) { toast('바꾸지 못했어요'); }
 }
-async function kdGiveNote(uid) {
-  const p = progOf(uid), pool = notePool(p); if (!pool.length) return toast('줄 수 있는 쪽지가 없어요 (모두 풀었거나 이미 가지고 있어요)');
-  const r = pool[Math.floor(Math.random() * pool.length)];
-  try { await B.update('progress/' + uid, { notes: (p.notes || []).concat({ id: r.id, at: Date.now() }) }); toast(`「${r.room}」 쪽지를 줬어요`); } catch (e) { toast('주지 못했어요'); }
-}
+// kdGiveNote(쪽지 골라 주기)는 riddles.js
 async function kdTakeNotes(uid) { const p = progOf(uid); if (!(p.notes || []).length) return toast('가진 쪽지가 없어요'); if (!confirm('이 플레이어의 쪽지를 모두 거둬들일까요?')) return;
   try { await B.update('progress/' + uid, { notes: [] }); toast('쪽지를 거둬들였어요'); } catch (e) { toast('실패'); } }
 function kdLog(uid) {

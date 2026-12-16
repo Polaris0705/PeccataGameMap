@@ -549,6 +549,38 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const rid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const clean=o=>JSON.parse(JSON.stringify(o));
+/* ---- 수수께끼 설정 불러오기 · 채점 (KP 화면은 riddles.js) ---- */
+const RIDDLE_BASE = clean(RIDDLES);
+const RID_SECRET_BASE = { title: '숨겨진 방', reward: SECRET_REWARD, text: '거울 복도 끝, 벽지 무늬가 어긋난 자리를 누르자 좁은 문이 열린다.\n안에는 먼지 쌓인 의자 일곱 개와, 손님 수만큼 놓인 찻잔.\n찻잔 하나에만 아직 온기가 남아 있다.' };
+let RIDDLE_ALL = clean(RIDDLE_BASE), RID_SECRET = Object.assign({}, RID_SECRET_BASE), RID_READY = false;
+
+function ridApply(d) {
+  RIDDLE_ALL = d && Array.isArray(d.list) ? d.list.filter(r => r && r.id).map(r => Object.assign({}, r, { hints: r.hints || [] })) : clean(RIDDLE_BASE);
+  RID_SECRET = Object.assign({}, RID_SECRET_BASE, (d && d.secret) || {});
+  RIDDLES.length = 0; RIDDLE_ALL.forEach(r => { if (!r.off) RIDDLES.push(r); });
+  RID_READY = true;
+}
+
+/* ---------- 게임에서 쓰는 것 ---------- */
+const ridSolved = p => RIDDLES.filter(r => (((p || {}).riddles || {})[r.id] || {}).solved).length;
+// 켜진 문제가 하나도 없으면 '전부 해결'이 아님. 설정을 받기 전에도 아님
+const ridAll = p => RID_READY && RIDDLES.length > 0 && ridSolved(p) === RIDDLES.length;
+const ridNotes = p => ((p || {}).notes || []).filter(n => RIDDLES.some(r => r.id === n.id));   // 꺼지거나 지운 문제의 쪽지는 세지 않음
+const ridNorm = s => String(s == null ? '' : s).normalize('NFC').replace(/\s+/g, '').toLowerCase();
+function ridTime(v) {   // '9:30' · '9시 30분' · '9시 반' · '930' → 930, 모르면 null
+  v = String(v == null ? '' : v).trim(); let h, m;
+  const a = v.match(/(\d{1,2})\s*(?:[:：.]|시)\s*(?:(\d{1,2})|(반))?/);
+  if (a) { h = +a[1]; m = a[3] ? 30 : +(a[2] || 0); }
+  else { const n = v.replace(/\D/g, ''); if (!n || n.length > 4) return null; if (n.length < 3) { h = +n; m = 0; } else { h = +n.slice(0, -2); m = +n.slice(-2); } }
+  return h > 24 || m > 59 ? null : h * 100 + m;
+}
+const ridTimeTxt = a => { const n = ridTime(a); return n == null ? '' : `${Math.floor(n / 100)}:${String(n % 100).padStart(2, '0')}`; };
+function ridCheck(r, v) {
+  if (r.type === 'choice') return v === r.ans;
+  if (r.type === 'num') { const m = String(v).replace(/,/g, '').match(/-?\d+(\.\d+)?/); return !!m && Math.abs(parseFloat(m[0]) - r.ans) < 1e-9; }
+  if (r.type === 'time') { const t = ridTime(v); return t != null && t === ridTime(r.ans); }
+  const n = ridNorm(v); return !!n && [].concat(r.ans || []).some(a => ridNorm(a) === n);
+}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2400);}
 function modal(html){$('#mbox').innerHTML=html;$('#modal').style.display='flex';}
 function closeModal(){$('#modal').style.display='none';MODAL_ITEM=null;if(typeof TF!=='undefined'&&TF){TF=null;applyTheme();}}
@@ -663,6 +695,7 @@ async function onAuth(u){
   if(typeof partyOnAuth==='function')partyOnAuth(u);
   sub(B.onDoc('settings/hos',d=>{if(typeof hoNamesApply==='function')hoNamesApply(d&&d.names);softRender();}));
   sub(B.onDoc('settings/titles',d=>{KT=(d&&d.list)||[];softRender();}));
+  sub(B.onDoc('settings/riddles',d=>{ridApply(d);softRender();}));
   sub(B.onDoc('settings/shop',d=>{if(typeof shopApply==='function')shopApply(d);softRender();}));
   if(typeof furnOnAuth==='function')furnOnAuth(sub);
   if(typeof artOnAuth==='function')artOnAuth(sub);
@@ -1087,7 +1120,7 @@ VIEWS.lobby=()=>{
   const t={name:titleTxt(P,meU())},f=SHOP.find(x=>x.id===P.frame);
   const now=Date.now(),pl=P.plots.slice(0,P.plotCount);
   const ready=pl.filter(p=>p.seed&&now-p.start>=p.dur).length;
-  const solved=RIDDLES.filter(r=>(P.riddles[r.id]||{}).solved).length;
+  const solved=ridSolved(P);
   const s=mySin(),h=HOS.find(x=>x.id===s);
   const mine=BOOKINGS.filter(b=>b.uid===ME.uid||(b.parts||[]).includes(myHo()));
   const pend=mine.filter(b=>b.status==='pending').length,appr=mine.filter(b=>b.status==='approved').length;
@@ -1101,7 +1134,7 @@ VIEWS.lobby=()=>{
     <div class="panel" style="margin:0"><h2>🗝 조사</h2><p>${qi||'<span class="muted">대기열에 없어요</span>'}</p><p class="muted">승인 대기 ${pend} · 승인됨 ${appr}</p><button onclick="go('book')">조사 예약</button></div>
     <div class="panel" style="margin:0"><h2>🎒 소지품</h2><p>${ITEMS.filter(i=>i.owner===ME.uid).length}개 ${newItems?`<span class="badge pending">새 물건 ${newItems}</span>`:''}</p><button onclick="go('items')">소지품 열기</button></div>
     <div class="panel" style="margin:0"><h2>🌿 온실</h2><p>수확 가능 <b>${ready}</b></p>${featOpen('garden')?`<button onclick="goFeat('garden')">온실로</button>`:'<p class="muted">🔒 아직 온실을 찾지 못해요</p>'}</div>
-    <div class="panel" style="margin:0"><h2>📜 쪽지</h2><p>가진 쪽지 <b>${(P.notes||[]).length}</b>장 · 해결 ${solved} / ${RIDDLES.length}</p><button onclick="go('items')">쪽지 보기</button></div>
+    <div class="panel" style="margin:0"><h2>📜 쪽지</h2><p>가진 쪽지 <b>${ridNotes(P).length}</b>장 · 해결 ${solved} / ${RIDDLES.length}</p><button onclick="go('items')">쪽지 보기</button></div>
    </div>
    ${typeof msPanel==='function'?msPanel():''}
    ${appPanel()}
@@ -1581,40 +1614,42 @@ function buyPlot(){const c=PLOT_COST[P.plotCount-3];if(!spend(c))return;P.plotCo
 
 /* ================= PL: 수수께끼 ================= */
 const rs=id=>P.riddles[id]||(P.riddles[id]={solved:false,wrong:0,hints:0,got:0});
-const curReward=r=>Math.round(Math.max(10,r.reward-5*rs(r.id).wrong)*riddleMul());
+const curReward=r=>Math.round(Math.max(Math.min(10,r.reward),r.reward-5*rs(r.id).wrong)*riddleMul());
 VIEWS.riddle=()=>{
-  const all=RIDDLES.every(r=>rs(r.id).solved);
+  const all=P.secret||ridAll(P);
   return `<div class="panel"><h2>저택의 수수께끼</h2><p class="muted">틀릴 때마다 보상이 5은화씩 줆(최소 10). 힌트는 은화로 살 수 있어요.${mySin()==='pride'?' ('+sinName('pride')+' 특전: 보상 +20%)':''}</p>
-   <div class="grid g3">${RIDDLES.map((r,i)=>{const st=rs(r.id);return `<div class="room ${st.solved?'solved':''}" onclick="openRiddle('${r.id}')"><div class="no">No.${String(i+1).padStart(2,'0')} ${st.solved?'✦ 해결':''}</div><div class="rn">${r.room}</div><div class="muted">${st.solved?`+${st.got} 은화 획득`:`보상 ${curReward(r)} 은화`}</div></div>`;}).join('')}
+   <div class="grid g3">${RIDDLES.map((r,i)=>{const st=rs(r.id);return `<div class="room ${st.solved?'solved':''}" onclick="openRiddle('${r.id}')"><div class="no">No.${String(i+1).padStart(2,'0')} ${st.solved?'✦ 해결':''}</div><div class="rn">${esc(r.room)}</div><div class="muted">${st.solved?`+${st.got} 은화 획득`:`보상 ${curReward(r)} 은화`}</div></div>`;}).join('')}
    <div class="room ${P.secret?'solved':''}" onclick="openSecret()" style="${all?'':'opacity:.45'}"><div class="no">No.??</div><div class="rn">${all?'숨겨진 방':'???'}</div><div class="muted">${all?(P.secret?'개방됨':'문이 열렸다…'):'모든 수수께끼를 풀면'}</div></div></div></div>`;
 };
 function openRiddle(id){
-  const r=RIDDLES.find(x=>x.id===id),st=rs(id);
-  let b=`<div class="muted">${r.room}</div><h2 style="color:var(--gold2);margin:4px 0 10px">${r.room}의 수수께끼</h2><p class="story">${esc(r.q)}</p>`;
-  for(let i=0;i<st.hints;i++)b+=`<div class="hintbox">힌트 ${i+1}. ${esc(r.hints[i])}</div>`;
+  const r=RIDDLES.find(x=>x.id===id);if(!r){closeModal();return toast('지금은 볼 수 없는 쪽지예요');}
+  const st=rs(id),hN=Math.min(3,(r.hints||[]).length);
+  let b=`<div class="muted">${esc(r.room)}</div><h2 style="color:var(--gold2);margin:4px 0 10px">${esc(r.room)}의 수수께끼</h2><p class="story">${esc(r.q)}</p>`;
+  for(let i=0;i<Math.min(st.hints,hN);i++)b+=`<div class="hintbox">힌트 ${i+1}. ${esc(r.hints[i])}</div>`;
   if(st.solved)b+=`<p style="color:var(--gold2)">✦ 해결한 수수께끼. (+${st.got} 은화)</p>`;
   else{
     if(r.type==='choice')b+=r.choices.map((c,i)=>`<button class="choice" onclick="answer('${id}',${i})">${esc(c)}</button>`).join('');
-    else b+=`<div class="row" style="margin-top:8px"><input id="ans" style="flex:1" placeholder="${r.type==='time'?'예: 4:15':'숫자로 입력'+(r.unit?` (${r.unit})`:'')}" onkeydown="if(event.key==='Enter')answer('${id}')"><button class="primary" onclick="answer('${id}')">답하기</button></div>`;
+    else b+=`<div class="row" style="margin-top:8px"><input id="ans" style="flex:1" placeholder="${r.type==='time'?'예: 4:15':r.type==='text'?'답을 적어 주세요':'숫자로 입력'+(r.unit?` (${esc(r.unit)})`:'')}" onkeydown="if(event.key==='Enter')answer('${id}')"><button class="primary" onclick="answer('${id}')">답하기</button></div>`;
     b+=`<p class="muted" style="margin-top:10px">현재 보상: ${curReward(r)} 은화 · 오답 ${st.wrong}회</p>`;
-    if(st.hints<3){const c=hintCost(st.hints);b+=`<button onclick="buyHint('${id}')" ${P.coins<c?'disabled':''}>힌트 ${st.hints+1} 보기 (${c} 은화)</button> `;}
+    if(st.hints<hN){const c=hintCost(st.hints);b+=`<button onclick="buyHint('${id}')" ${P.coins<c?'disabled':''}>힌트 ${st.hints+1} 보기 (${c} 은화)</button> `;}
   }
   b+=`<button style="margin-top:8px" onclick="closeModal()">닫기</button>`;modal(b);
 }
-function buyHint(id){const st=rs(id);if(st.hints>=3||!spend(hintCost(st.hints)))return;st.hints++;saveP();openRiddle(id);render();}
+function buyHint(id){const r=RIDDLES.find(x=>x.id===id);if(!r)return openRiddle(id);const st=rs(id);if(st.hints>=Math.min(3,(r.hints||[]).length)||!spend(hintCost(st.hints)))return;st.hints++;saveP();openRiddle(id);render();}
 function answer(id,choice){
-  const r=RIDDLES.find(x=>x.id===id),st=rs(id);let ok=false;
-  if(r.type==='choice')ok=choice===r.ans;
+  const r=RIDDLES.find(x=>x.id===id);if(!r)return openRiddle(id);
+  const st=rs(id);let ok=false;if(st.solved)return openRiddle(id);
+  if(r.type==='choice')ok=ridCheck(r,choice);
   else{const v=($('#ans')||{}).value||'';if(!v.trim())return toast('답을 입력해 주세요');
-    if(r.type==='num'){const m=v.replace(/,/g,'').match(/-?\d+(\.\d+)?/);ok=!!m&&Math.abs(parseFloat(m[0])-r.ans)<1e-9;}
-    else ok=v.replace(/\D/g,'').replace(/^0+/,'')===r.ans;}
+    ok=ridCheck(r,v);}
   if(ok){const g=curReward(r);st.solved=true;st.got=g;if(typeof noteRemove==='function')noteRemove(id);NOTE_SKIP=true;earn(g);NOTE_SKIP=false;render();openRiddle(id);toast(`정답! +${g} 은화 · 쪽지는 사라졌어요`);}
   else{st.wrong++;saveP();render();openRiddle(id);toast('아쉽지만 틀렸어요…');sfx('bad');}
 }
 function openSecret(){
-  if(!RIDDLES.every(r=>rs(r.id).solved))return toast('아직 열리지 않는 문');
-  if(!P.secret){P.secret=true;if(!P.owned.includes('ts'))P.owned.push('ts');earn(SECRET_REWARD);render();}
-  modal(`<h2 style="color:var(--gold2);margin-top:0">숨겨진 방</h2><p class="story">거울 복도 끝, 벽지 무늬가 어긋난 자리를 누르자 좁은 문이 열린다.\n안에는 먼지 쌓인 의자 일곱 개와, 손님 수만큼 놓인 찻잔.\n찻잔 하나에만 아직 온기가 남아 있다.</p><p style="color:var(--gold2)">+${SECRET_REWARD} 은화 · 칭호 「저택의 비밀을 푼 자」 획득</p><button onclick="closeModal()">닫기</button>`);
+  if(!P.secret&&!ridAll(P))return toast('아직 열리지 않는 문이에요');   // 한 번 연 방은 새 문제가 생겨도 계속 열려 있음
+  if(!P.secret){P.secret=true;P.secretGot=RID_SECRET.reward;if(!P.owned.includes('ts'))P.owned.push('ts');if(P.secretGot>0)earn(P.secretGot);else saveP();render();}
+  const got=P.secretGot??SECRET_REWARD;
+  modal(`<h2 style="color:var(--gold2);margin-top:0">${esc(RID_SECRET.title)}</h2><p class="story">${esc(RID_SECRET.text)}</p><p style="color:var(--gold2)">${got>0?`+${got} 은화 · `:''}칭호 「저택의 비밀을 푼 자」 획득</p><button onclick="closeModal()">닫기</button>`);
 }
 
 /* ================= PL: 상점 / 랭킹 ================= */
@@ -1630,7 +1665,7 @@ function buy(id){const it=SHOP.find(x=>x.id===id);if(!spend(Math.round(it.cost*s
 function equip(id){const it=SHOP.find(x=>x.id===id);if(it.kind==='title')P.title=id;else P.frame=id;saveP();render();}
 function rankRows(){
   return players().filter(u=>!isTestU(u)).map(u=>{const p=PROGS.find(x=>x.id===u.id)||{};
-    return {u,earned:p.earned||0,coins:p.coins||0,title:titleTxt(p,u),solved:Object.values(p.riddles||{}).filter(r=>r.solved).length};}).sort((a,b)=>b.earned-a.earned);
+    return {u,earned:p.earned||0,coins:p.coins||0,title:titleTxt(p,u),solved:ridSolved(p)};}).sort((a,b)=>b.earned-a.earned);
 }
 /* ================= KP: 스케줄러 연동 ================= */
 let schedWin=null;
@@ -1895,6 +1930,7 @@ setInterval(()=>{if(ME&&P&&(tab==='garden'||tab==='lobby')&&!modalOpen())softRen
 <script src="rhythm.js"></script>
 <script src="shelf.js"></script>
 <script src="titles.js"></script>
+<script src="riddles.js"></script>
 <script src="dotedit.js"></script>
 <script src="furnmgr.js"></script>
 <script src="social.js"></script>

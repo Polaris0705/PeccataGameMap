@@ -20,7 +20,7 @@ const ktCondTxt = c => { if (!c || !KT_COND[c.t]) return '직접 수여만'; con
 function ktVal(p, t) {
   p = p || {};
   switch (t) {
-    case 'riddles': return typeof RIDDLES !== 'undefined' && RIDDLES.length && RIDDLES.every(r => ((p.riddles || {})[r.id] || {}).solved) ? 1 : 0;
+    case 'riddles': return typeof ridAll === 'function' && ridAll(p) ? 1 : 0;
     case 'notes': return (p.notes || []).length;
     case 'egg': return p.eggTot || 0;
     case 'stole': return p.stole || 0;
