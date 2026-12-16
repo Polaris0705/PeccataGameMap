@@ -49,8 +49,9 @@ button{font-family:inherit;background:var(--panel2);color:var(--text);border:1px
 button:hover:not(:disabled){border-color:var(--gold);color:var(--gold2)}
 button:disabled{opacity:.4;cursor:not-allowed}
 button.on{background:var(--wine);border-color:var(--wine2);color:#fff}
-button.primary{background:var(--gold);color:var(--ontext);border-color:var(--gold);font-weight:600}
-button.primary:hover:not(:disabled){background:var(--gold2);color:var(--ontext)}
+button.primary{background:var(--pri,var(--gold));color:var(--prion,var(--ontext));border-color:var(--pri,var(--gold));font-weight:600}
+button.primary:hover:not(:disabled){background:var(--pri2,var(--gold2));color:var(--prion,var(--ontext))}
+button:disabled{opacity:.5;cursor:not-allowed}
 button.danger{color:var(--wine2)}
 button.sm{padding:4px 9px;font-size:.8rem}
 .badge{display:inline-block;font-size:.72rem;padding:1px 8px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--muted)}
@@ -183,9 +184,11 @@ body.chat-on.dock-desk.dock-open #chatDock{display:flex}
 body.chat-on.dock-desk.dock-open{padding-right:370px}
 #dockTab{display:none;position:fixed;right:0;top:38%;z-index:21;padding:10px 7px;border-radius:8px 0 0 8px;line-height:1.35;font-size:.85rem;border-right:none}
 body.chat-on.dock-desk:not(.dock-open) #dockTab{display:block}
-#chatFab{display:none;position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:21;width:56px;height:56px;border-radius:50%;font-size:1.5rem;background:var(--gold);color:var(--ontext);border:none;box-shadow:0 4px 14px rgba(0,0,0,.45);padding:0}
+#chatFab{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;width:46px;height:46px;border-radius:50%;font-size:1.25rem;transition:opacity .2s;background:var(--gold);color:var(--ontext);border:none;box-shadow:0 4px 14px rgba(0,0,0,.45);padding:0}
 #chatFab .dot{position:absolute;top:6px;right:6px;width:11px;height:11px}
 body.chat-on.dock-mob:not(.sheet-open) #chatFab{display:block}
+body.chat-on.dock-mob:not(.sheet-open) .wrap{padding-bottom:calc(70px + env(safe-area-inset-bottom))}   /* 채팅 버튼 밑에 가려진 것도 스크롤해서 볼 수 있게 */
+body.fab-scroll #chatFab{opacity:.25;pointer-events:none}   /* 스크롤하는 동안은 흐리게 */
 body.chat-on.dock-mob #chatDock{display:flex;left:0;right:0;bottom:0;height:84vh;border:1px solid var(--line);border-radius:14px 14px 0 0;transform:translateY(105%);transition:transform .25s;box-shadow:0 -6px 24px rgba(0,0,0,.5);padding-bottom:env(safe-area-inset-bottom)}
 body.chat-on.dock-mob.sheet-open #chatDock{transform:none}
 .dockhead{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
@@ -968,7 +971,9 @@ function applyTheme(t){
   set('bg',t.bg);set('panel',t.panel);set('panel2',mix(t.panel,t.text,.07));set('line',mix(t.panel,t.text,.22));
   set('text',t.text);set('muted',mix(t.text,t.bg,.38));set('text2',mix(t.text,t.bg,.12));set('paren',mix(t.text,t.bg,.5));
   set('gold',t.accent);set('gold2',mix(t.accent,dark?'#ffffff':'#000000',.3));set('ontext',lum(t.accent)>.5?'#1a140e':'#ffffff');
-  set('wine',t.point);set('wine2',mix(t.point,dark?'#ffffff':'#000000',.22));set('inbg',mix(t.bg,dark?'#000000':'#ffffff',dark?.28:.55));
+  set('wine',t.point);set('wine2',mix(t.point,dark?'#ffffff':'#000000',.22));
+  { const sat=h=>{const c=[1,3,5].map(i=>parseInt(String(h).substr(i,2),16)/255);return Math.max(...c)-Math.min(...c);}, pri=sat(t.accent)<.12?t.point:t.accent;   // 강조색이 회색이면 주 버튼은 포인트색으로 (회색 버튼은 꺼진 것처럼 보임)
+    set('pri',pri);set('pri2',mix(pri,dark?'#ffffff':'#000000',.22));set('prion',lum(pri)>.5?'#1a140e':'#ffffff'); }set('inbg',mix(t.bg,dark?'#000000':'#ffffff',dark?.28:.55));
   const F=FONTS[t.font]||FONTS.serif;
   if(F.g&&!loadedFonts.has(t.font)){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+F.g+'&display=swap';document.head.appendChild(l);loadedFonts.add(t.font);}
   {const TF2=FONTS[t.tfont];if(TF2&&TF2.g&&!loadedFonts.has(t.tfont)){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+TF2.g+'&display=swap';document.head.appendChild(l);loadedFonts.add(t.tfont);}}
@@ -1075,14 +1080,15 @@ function sfx(k){
 }
 function toggleSfx(){SFX_ON=!SFX_ON;try{localStorage.setItem('peccata_sfx',SFX_ON?'1':'0');}catch(e){}toast(SFX_ON?'🔊 효과음을 켬':'🔇 효과음을 끔');if(SFX_ON)sfx('ok');}
 
+addEventListener('scroll',()=>{document.body.classList.add('fab-scroll');clearTimeout(window._fabT);window._fabT=setTimeout(()=>document.body.classList.remove('fab-scroll'),450);},{passive:true});
 /* ================= 출석 보상 ================= */
-const ATT=[10,12,14,16,18,20,30];let attChecked=false;
+const ATT=[10,12,14,16,18,20,30];let attChecked=false;window.ATT_DONE=false;   // 출석 창을 다 본 뒤에 첫 방문 안내가 뜨게
 function maybeAtt(){if(attChecked||!P||!PROF||(!IS_ADMIN&&!PROF.ho))return;attChecked=true;setTimeout(checkAtt,900);}
 function checkAtt(){
-  if(!P||!ME)return;const t=kstDate(),a=P.att||{};if(a.last===t)return;
+  if(!P||!ME)return;const t=kstDate(),a=P.att||{};if(a.last===t){window.ATT_DONE=true;return;}
   const y=new Date(Date.now()+9*36e5-864e5).toISOString().slice(0,10),streak=a.last===y?((a.streak||0)%7)+1:1,c=ATT[streak-1]+3*Math.min(2,RC('safe'));
   P.att={last:t,streak};const lw=typeof LOG_W!=='undefined'?LOG_W:null;try{LOG_W='att';earn(c);}finally{LOG_W=lw;}
-  if(modalOpen())return toast(`📅 출석 ${streak}일째 +${c} 은화`);
+  window.ATT_DONE=true;if(modalOpen())return toast(`📅 출석 ${streak}일째 +${c} 은화`);
   modal(`<div style="text-align:center"><div style="font-size:2.6rem">📅</div><h2 style="color:var(--gold2);margin:4px 0">출석 ${streak}일째</h2><p>오늘의 출석 보상 <b>+${c} 은화</b></p>
    <div class="toggles" style="justify-content:center">${ATT.map((v,i)=>`<span class="chip ${i<streak?'on':''}">${i+1}일 · ${v}</span>`).join('')}</div>
    <p class="muted">7일 연속이면 30 은화! 하루라도 빠지면 1일째부터 다시 시작.</p><button class="primary" onclick="closeModal()">받기</button></div>`);
@@ -1249,7 +1255,7 @@ VIEWS.map=()=>{
 function extraPanel(){
   const free=FEAT_KEYS.filter(k=>FREE_FEATS.includes(k)),hidden=FEAT_KEYS.filter(k=>!FREE_FEATS.includes(k)&&featAt(k)<0);
   return `<div class="panel"><h2>그 밖의 즐길 거리</h2><p class="muted">놀거리는 저택의 방 안에 있어요.</p>
-   <div class="grid g3">${free.map(featCard).join('')}${IS_ADMIN?hidden.map(featCard).join(''):hidden.map(lockCard).join('')}</div></div>`;
+   <div class="grid g3">${free.map(featCard).join('')}${IS_ADMIN?hidden.map(featCard).join(''):''}</div>${!IS_ADMIN&&hidden.length?`<p class="muted" style="margin:10px 0 0;font-size:.85rem">🔒 아직 못 찾은 곳이 ${hidden.length}곳 더 있어요. 저택 곳곳을 살펴보세요.</p>`:''}</div>`;
 }
 const TOKIMG={};
 function tokImg(u){const src=u.charImg||u.avatar;if(!src)return null;let im=TOKIMG[u.id];if(!im||im._src!==src){im=new Image();im._src=src;im.onload=()=>{if(tab==='map')drawPlMap();};im.src=src;TOKIMG[u.id]=im;}return im.complete&&im.naturalWidth?im:null;}

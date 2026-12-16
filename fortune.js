@@ -110,7 +110,7 @@ function tarotPick(i) {
 }
 /* 내 정보 · 방에 붙는 작은 표시 */
 function fortBadge(p, own) {
-  const t = fortToday(p); if (!t) return own ? `<span class="chip" onclick="${typeof featOpen === 'function' && featOpen('tarot') ? "goFeat('tarot')" : "toast('점술 방을 찾으면 운세를 뽑을 수 있어요')"}" style="cursor:pointer">🔮 오늘의 운세 뽑기</span>` : '';
+  const t = fortToday(p); if (!t) return own ? (typeof featOpen === 'function' && !featOpen('tarot') ? '' : `<span class="chip" onclick="goFeat('tarot')" style="cursor:pointer">🔮 오늘의 운세 뽑기</span>`) : '';   // 점술 방을 아직 못 찾았으면 아예 안 보임
   const f = FORT[FORT_SINS[t.card]][t.rev ? 1 : 0];
   return `<span class="chip" title="${esc(f.msg)}" style="cursor:help;${t.rev ? 'border-color:var(--wine2)' : 'border-color:var(--gold)'}">🔮 ${esc(fortName(t))}${own ? ` · ${esc(f.fx)}` : ''}</span>`;
 }

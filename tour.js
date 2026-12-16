@@ -62,7 +62,7 @@ addEventListener('resize', () => { if (TI >= 0) tourDraw(); });
 setInterval(() => {
   try {
     if (TI >= 0 || typeof ME === 'undefined' || !ME || modalOpen()) return;
-    if (IS_ADMIN ? (!PROF || PROF.kpTourSeen) : (!P || P.tourSeen || !myHo())) return;
+    if (IS_ADMIN ? (!PROF || PROF.kpTourSeen) : (!P || P.tourSeen || !myHo() || window.ATT_DONE === false)) return;   // PL은 출석 창이 먼저
     if (document.getElementById('dotEd') || document.getElementById('tourOv')) return;
     tourStart();
   } catch (e) {}
