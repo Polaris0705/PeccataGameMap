@@ -397,14 +397,16 @@ const DEMO = !CONFIG.firebase.apiKey;
 const ADMINS = CONFIG.adminEmails.map(e=>e.trim().toLowerCase());
 const isAdminEmail = e => ADMINS.includes(String(e||'').toLowerCase());
 
+const GLUT_GAMES=['tycoon','kitchen','sins','silver'];   // 폭식 특전: 먹을 것 게임 (이름은 FEATS에서 그때그때 가져와서, 바꾼 이름 그대로)
+const hoPerk=h=>h?(typeof h.perk==='function'?h.perk():h.perk):'';
 const HOS = [
-  {id:'wrath',  name:'분노', perk:'다음 미니게임에서 공개'},
+  {id:'wrath',  name:'분노', perk:'모든 미니게임 은화 +10%'},
   {id:'greed',  name:'탐욕', perk:'온실 작물 판매가 +15%'},
   {id:'sloth',  name:'나태', perk:'온실 성장 속도 25% 빨라요'},
-  {id:'gluttony',name:'폭식',perk:'다음 미니게임에서 공개'},
+  {id:'gluttony',name:'폭식',perk:()=>`${GLUT_GAMES.map(k=>typeof FEATS!=='undefined'&&FEATS[k]?FEATS[k].n:'').filter(Boolean).filter((v,i,a)=>a.indexOf(v)===i).join(' · ')||'먹을 것 게임'} 은화 +20%`},
   {id:'pride',  name:'오만', perk:'수수께끼 정답 보상 +20%'},
   {id:'envy',   name:'질투', perk:'상점 가격 10% 할인'},
-  {id:'lust',   name:'색욕', perk:'다음 미니게임에서 공개'}
+  {id:'lust',   name:'색욕', perk:'가구점 15% 할인'}
 ];
 
 const SEEDS = [
@@ -610,7 +612,7 @@ function presenceBeat(off){if(!ME||!B)return;B.update('users/'+ME.uid,{seen:Date
 setInterval(()=>{if(!ME){BEAT_UID=null;return;}if(BEAT_UID!==ME.uid){BEAT_UID=ME.uid;presenceBeat(false);return;}if(!document.hidden&&Date.now()%60000<3000)presenceBeat(false);},3000);
 document.addEventListener('visibilitychange',()=>{if(ME)presenceBeat(document.hidden);});
 window.addEventListener('pagehide',()=>{if(ME)presenceBeat(true);});
-function onlineChip(){const n=USERS.filter(isOnline).length;return `<span class="chip onchip" onclick="onlineList()" title="접속 중인 사람">🟢 ${n}명</span>`;}
+function onlineChip(){const n=USERS.filter(isOnline).length;return `<span class="chip onchip" onclick="onlineList()" title="지금 접속 중인 사람 (눌러서 보기)">🟢 접속 ${n}명</span>`;}
 function onlineList(){const l=USERS.filter(u=>u.ho||isAdminEmail(u.email)).slice().sort((a,b)=>(isOnline(b)-isOnline(a))||((b.seen||0)-(a.seen||0)));
   modal(`<h2 style="color:var(--gold2);margin-top:0">🟢 지금 접속</h2>${l.map(u=>`<div class="item" style="margin:4px 0"><div>${isOnline(u)?'<span class="odot"></span> ':'<span class="odot off"></span> '}<b>${esc(u.ho?cname(u.ho):uname(u))}</b> <span class="muted" style="font-size:.8rem">${esc(u.ho?uname(u):'KP')}</span></div><span class="muted" style="font-size:.8rem">${seenTxt(u)}</span></div>`).join('')}<button style="width:100%;margin-top:8px" onclick="closeModal()">닫기</button>`);}
 setInterval(()=>{if(ME&&document.querySelector('.onchip'))softRender();},60000);
@@ -826,7 +828,7 @@ function hoView(){
   const taken=c=>usersWithHo(c).filter(u=>u.id!==ME.uid);
   return `<div class="panel"><h2>손님 명부</h2><p class="muted">${esc(CONFIG.butler)}가 명부를 내밉니다. "어느 방의 손님이신지?"<br>내 HO를 골라 주세요.</p>
    <div class="grid g3">${HO_CODES.map(c=>{const t=taken(c),s=sinOf(c),h=HOS.find(x=>x.id===s);
-     return `<button style="padding:10px;text-align:left" ${t.length?'disabled':''} onclick="pickHo('${c}')"><b>${esc(cname(c))}</b>${cname(c)!==c?` <small class="muted">${c}</small>`:''}${s?`<br><small class="muted">${sinName(s)}</small>`:''}${h?`<br><small class="muted">${esc(h.perk)}</small>`:''}${t.length?`<br><small>(${esc(uname(t[0]))} 선택)</small>`:''}</button>`;}).join('')}</div></div>`;
+     return `<button style="padding:10px;text-align:left" ${t.length?'disabled':''} onclick="pickHo('${c}')"><b>${esc(cname(c))}</b>${cname(c)!==c?` <small class="muted">${c}</small>`:''}${s?`<br><small class="muted">${sinName(s)}</small>`:''}${h?`<br><small class="muted">${esc(hoPerk(h))}</small>`:''}${t.length?`<br><small>(${esc(uname(t[0]))} 선택)</small>`:''}</button>`;}).join('')}</div></div>`;
 }
 function pickHo(c){B.update('users/'+ME.uid,{ho:c});}
 
@@ -904,7 +906,7 @@ function appPanel(){
   if(STANDALONE())inst='<p class="muted">✓ 앱으로 실행 중.</p>';
   else if(INSTALL_EVT)inst='<button class="primary" onclick="doInstall()">📲 앱으로 설치</button>';
   else if(IS_IOS)inst='<p class="muted">Safari <b>공유 ⬆</b> → <b>홈 화면에 추가</b>. 푸시 알림은 설치한 앱에서만 돼요.</p>';
-  else inst='<p class="muted">브라우저 메뉴(⋮) → <b>앱 설치</b> (또는 홈 화면에 추가).</p>';
+  else inst='<p class="muted" style="margin:0 0 4px">앱으로 설치하면 알림이 햄카타 이름 · 아이콘으로 와요. (설치 안 하면 크롬 아이콘으로 와요)</p><ol class="muted" style="margin:0;padding-left:20px;font-size:.88rem"><li>브라우저 메뉴(⋮)에서 <b>앱 설치</b>를 눌러요. 없으면 <b>홈 화면에 추가 → 설치</b> (바로가기 만들기 말고).</li><li>홈 화면에 생긴 햄카타 아이콘으로 들어가요.</li><li>여기서 <b>🔔 푸시 알림 켜기</b>를 눌러요.</li></ol>';
   let push='';
   if(!CONFIG.vapidPublicKey)push='<p class="muted">푸시 알림은 아직 설정 전.</p>';
   else if(PUSH_ON)push=`<p class="muted">✓ 푸시 알림을 받는 중이에요. 화면이 꺼져도 ${IS_ADMIN?'새 예약·살펴보기 요청이':'호출·예약 결과·새 물건이'} 옴.</p><div class="row"><button class="sm" onclick="testPush()">알림 미리보기</button><button class="sm danger" onclick="disablePush()">이 기기 알림 끄기</button></div>`;
@@ -1112,6 +1114,7 @@ const hintCost=i=>Math.round(HINT_COST[i]*(RC('shelf')?0.8:1));
 const sellMul=()=>mySin()==='greed'?1.15:1;
 const riddleMul=()=>mySin()==='pride'?1.2:1;
 const shopMul=()=>(mySin()==='envy'?0.9:1)*(typeof fortShop==='function'?fortShop():1);
+const furnMul=()=>mySin()==='lust'?0.85:1;   // 색욕 특전: 가구점
 
 /* ================= PL: 로비 ================= */
 function queueInfo(code){
@@ -1134,7 +1137,7 @@ VIEWS.lobby=()=>{
   const qi=queueInfo(myHo());
   const ci=typeof charImgOf==='function'?charImgOf(myHo()):'';
   return `<div class="namecard ${f?f.cls:''}"><div class="sig">${ci?`<img src="${ci}" alt="">`:esc(cname(myHo()).slice(0,1))}</div>
-     <div><div class="t">「${esc(t?t.name:'')}」</div><div class="n">${esc(PROF.name)}</div><div class="muted">${esc(cname(myHo()))}${h?` · ${h.name} — ${esc(h.perk)}`:''}</div></div></div>
+     <div><div class="t">「${esc(t?t.name:'')}」</div><div class="n">${esc(PROF.name)}</div><div class="muted">${esc(cname(myHo()))}${h?` · ${h.name} — ${esc(hoPerk(h))}`:''}</div></div></div>
    <div class="grid g2" style="margin-top:14px">
     ${typeof fortPanel==='function'?fortPanel():''}
     <div class="panel" style="margin:0"><h2>🗝 조사</h2><p>${qi||'<span class="muted">대기열에 없어요</span>'}</p><p class="muted">승인 대기 ${pend} · 승인됨 ${appr}</p><button onclick="go('book')">조사 예약</button></div>
@@ -1488,7 +1491,7 @@ function gridTap(c,d,s){
   BK.parts=BK.parts.includes(c)?BK.parts.filter(x=>x!==c):[...BK.parts,c];render();
 }
 VIEWS.book=()=>{
-  if(!PUB)return `<div class="panel"><h2>조사 예약</h2><p class="muted">아직 KP가 일정을 열지 않았어요.</p></div>`;
+  if(!PUB)return `<div class="panel"><h2>조사 예약</h2><p class="muted">아직 KP가 조사 일정을 열지 않았어요.</p><p class="muted" style="font-size:.85rem">일정이 열리면 여기서 가 보고 싶은 장소와 시간을 골라 예약할 수 있어요. 열리면 알림으로 알려 드려요. 그동안 내 방 꾸미기, 저택 지도의 놀거리, 메모 · 추리 보드를 둘러보세요.</p></div>`;
   const me=myHo();if(!BK.parts.includes(me))BK.parts=[me,...BK.parts.filter(c=>c!==me)];
   const days=PUB.days||1;if(BK.day>days){BK.day=1;BK.slots=[];}
   const places=PUB.places||[];

@@ -2177,7 +2177,7 @@ function gbHtml(owner) {
 function effectsHtml(room) {
   const seen = {}, out = [];
   room.items.forEach(i => { const f = FURN[i.k]; if (!f || !f.eff) return; const key = f.plant ? 'plant' : (i.k === 'tallshelf' ? 'shelf' : i.k); seen[key] = seen[key] || { n: 0, f, name: f.plant ? '화분류' : f.name }; seen[key].n++; });
-  Object.values(seen).forEach(s => out.push(`<span class="chip on" style="cursor:default">${s.name}${s.n > 1 ? ' ×' + s.n : ''} · ${s.f.eff}</span>`));
+  Object.values(seen).forEach(s => out.push(`<span class="chip" style="cursor:default" title="방에 놓은 가구 덕분에 받는 효과">✨ ${s.name}${s.n > 1 ? ' ×' + s.n : ''}: ${String(s.f.eff).replace(/\(최대 (\d+)개\)/, '($1개까지)')}</span>`));
   return out.length ? `<div class="toggles">${out.join('')}</div>` : '<p class="muted" style="margin:4px 0">✨ 가구점의 일부 가구는 놓아두기만 해도 작은 효과가 있어요.</p>';
 }
 const fprev = (k, col, fit, dir) => { const dm = dimsOf(k, dir), W = dm.w * 32 + 4, H = Math.min(160, dm.h + 14), s = fit ? Math.min(fit / W, fit / H, 2) : 0;
@@ -2432,7 +2432,7 @@ function recolorArea(slot) {
 
 /* ---------- 가구점 ---------- */
 let SHOPTAB = 'bed';
-const price = c => RAS ? 0 : Math.round(c * (typeof shopMul === 'function' ? shopMul() : 1));
+const price = c => RAS ? 0 : Math.round(c * (typeof shopMul === 'function' ? shopMul() : 1) * (typeof furnMul === 'function' ? furnMul() : 1));
 function openFurnShop() {
   const room = myRoom();
   const tabs = [...FCATS, ['wp', '벽지'], ['fl', '바닥'], ['dye', '염료'], ['ext', '🔨 증축']];

@@ -18,7 +18,8 @@ function starsOf(id, coins, score) {
 }
 const starHtml = n => n < 0 ? '' : `<span style="display:block;font-size:1.7rem;letter-spacing:4px;color:var(--gold2);margin:4px 0">${'★'.repeat(n)}<span style="opacity:.22">${'★'.repeat(3 - n)}</span></span>`;
 function reward(id, coins, score) {
-  const g = gameDay(); g.p[id] = (g.p[id] || 0) + 1; const sc0 = coins; coins = Math.max(0, Math.round(coins * (typeof fortCoin === 'function' ? fortCoin() : 1)));
+  const g = gameDay(); g.p[id] = (g.p[id] || 0) + 1; const sc0 = coins, sin = typeof mySin === 'function' ? mySin() : '', sinMul = sin === 'wrath' ? 1.1 : sin === 'gluttony' && typeof GLUT_GAMES !== 'undefined' && GLUT_GAMES.includes(id) ? 1.2 : 1;   // 분노 · 폭식 특전
+  coins = Math.max(0, Math.round(coins * (typeof fortCoin === 'function' ? fortCoin() : 1) * sinMul));
   const sc = score == null ? sc0 : score, st = starsOf(id, sc0, sc);
   P.best = P.best || {}; const prev = P.best[id] || 0, nb = sc > prev && sc > 0; if (nb) P.best[id] = sc;
   P.stars = P.stars || {}; if (st > (P.stars[id] || 0)) P.stars[id] = st;
@@ -106,9 +107,9 @@ earn = function (n) { if (P && n > 0) { wkRoll().e += n; if (!MS_SKIP) msEv('coi
 const wkOf = (p, w) => p.wk && p.wk.w === w ? p.wk.e || 0 : p.wkLast && p.wkLast.w === w ? p.wkLast.e || 0 : 0;
 let RANK_TAB = 'week';
 VIEWS.rank = () => {
-  const w = weekId(), rows = players().map(u => { const p = PROGS.find(x => x.id === u.id) || {}, t = titleTxt(p, u); return { u, wk: wkOf(p, w), earned: p.earned || 0, title: t }; })
+  const w = weekId(), rows = players().filter(u => !(typeof isTestU === 'function' && isTestU(u))).map(u => { const p = PROGS.find(x => x.id === u.id) || {}, t = titleTxt(p, u); return { u, wk: wkOf(p, w), earned: p.earned || 0, title: t }; })
     .sort((a, b) => RANK_TAB === 'week' ? b.wk - a.wk : b.earned - a.earned);
-  const med = i => ['👑', '🥈', '🥉'][i] || i + 1, lw = weekId(1), champ = players().map(u => ({ u, e: wkOf(PROGS.find(x => x.id === u.id) || {}, lw) })).sort((a, b) => b.e - a.e)[0];
+  const med = i => ['👑', '🥈', '🥉'][i] || i + 1, lw = weekId(1), champ = players().filter(u => !(typeof isTestU === 'function' && isTestU(u))).map(u => ({ u, e: wkOf(PROGS.find(x => x.id === u.id) || {}, lw) })).sort((a, b) => b.e - a.e)[0];
   return `<div class="panel"><h2>🏆 손님 랭킹</h2>
    <div class="toggles" style="margin-bottom:8px"><button class="${RANK_TAB === 'week' ? 'on' : ''}" onclick="RANK_TAB='week';render()">이번 주</button><button class="${RANK_TAB === 'all' ? 'on' : ''}" onclick="RANK_TAB='all';render()">누적</button></div>
    <p class="muted">${RANK_TAB === 'week' ? `이번 주 번 은화 순 · 1위는 칭호 「지난주의 귀빈」${champ && champ.e ? ` 지난주 1위: <b>${esc(uname(champ.u))}</b>` : ''}` : '누적 은화 순'}</p>
