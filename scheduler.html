@@ -444,7 +444,7 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
       <!-- ASSIGN MODAL -->
       <div class="overlay" id="assignModal">
         <div class="modal">
-          <h3>일정 배정</h3>
+          <h3 id="amTitle">일정 배정</h3>
           <div class="frow"><label>Day</label><select id="mDay" onchange="mDayChange()"></select></div>
           <div class="frow"><label>슬롯</label><div class="tog-grid" id="mSlots"></div></div>
           <div class="frow"><label>장소</label><select id="mPlace"></select></div>
@@ -462,8 +462,9 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
           </div>
           <div class="merr" id="merr"></div>
           <div class="modal-btns">
+            <button class="btn dng" id="amDel" style="margin-right:auto;display:none" onclick="deleteAssign()">🗑 삭제</button>
             <button class="btn" onclick="closeOverlay('assignModal')">취소</button>
-            <button class="btn pri" onclick="confirmAssign()">배정</button>
+            <button class="btn pri" id="amOk" onclick="confirmAssign()">배정</button>
           </div>
         </div>
       </div>
@@ -966,12 +967,20 @@ function renderSchedule(){
   wrap.innerHTML=h;wrap.classList.toggle("sch-one",!SCH_ALL);renderSidebar();validate();renderCevBanner();
 }
 
+/* 배정된 칸을 누르면 편집 창 (같은 그룹 · 같은 날의 칸을 한꺼번에 고침 · 삭제도 여기서) */
 function clickSlot(c,d,s){
   const a=getA(c,d,s);if(!a)return;
-  if(!confirm(`${S.names[c]} ${S.dayNames[d-1]||'Day '+(d-1)}-${s}번 일정 삭제?\n(같은 그룹 전체 삭제)`))return;
-  const gid=a.gid;
-  ALL.forEach(p=>{const x=getA(p,d,s);if(x&&x.gid===gid)setA(p,d,s,null);});
-  renderSchedule();if(S.showTok)redrawMap();
+  const gid=a.gid,slots=[];for(let x=1;x<=slotsOf(d);x++){if(ALL.some(p=>{const y=getA(p,d,x);return y&&y.gid===gid;}))slots.push(x);}
+  MS={day:d,slots,parts:[...(a.participants||[c])],type:a.stype||'investigate',edit:{gid,day:d}};
+  buildModal();
+  const ps=document.getElementById('mPlace');if(a.place&&![...ps.options].some(o=>o.value===a.place))ps.insertAdjacentHTML('afterbegin',`<option>${_esc(a.place)}</option>`);ps.value=a.place||'';
+  document.getElementById('mAction').value=a.action||'';
+  document.getElementById('assignModal').classList.add('open');
+}
+function clearGroup(gid,d){for(let x=1;x<=slotsOf(d);x++)ALL.forEach(p=>{const y=getA(p,d,x);if(y&&y.gid===gid)setA(p,d,x,null);});}
+function deleteAssign(){
+  if(!MS.edit)return;if(!confirm('이 일정을 삭제할까요?\n(같은 그룹 전체 삭제)'))return;
+  clearGroup(MS.edit.gid,MS.edit.day);closeOverlay('assignModal');renderSchedule();if(S.showTok)redrawMap();
 }
 function clearAll(){if(confirm('전체 일정 초기화?')){ALL.forEach(c=>{S.schedule[c]={};});renderSchedule();if(S.showTok)redrawMap();}}
 
@@ -992,7 +1001,7 @@ function validate(){
 
 /* ═══════════════ ASSIGN MODAL ═══════════════ */
 let MS={day:1,slots:[],parts:[],type:'investigate'};
-function openAssign(){MS={day:1,slots:[],parts:[]};buildModal();document.getElementById('assignModal').classList.add('open');}
+function openAssign(){MS={day:(typeof SCH_DAY!=='undefined'&&!SCH_ALL&&SCH_DAY)||1,slots:[],parts:[]};buildModal();document.getElementById('assignModal').classList.add('open');}
 function openAssignFor(c,d,s){
   if(isDeparted(c,d,s)){return;} // 이탈 이후는 클릭 무시
   MS={day:d,slots:[s],parts:[c]};buildModal();document.getElementById('assignModal').classList.add('open');
@@ -1007,6 +1016,7 @@ function buildModal(){
   document.getElementById('merr').textContent='';
   setScheduleType(MS.type||'investigate');
   rebuildSlots();rebuildParts();
+  document.getElementById('amTitle').textContent=MS.edit?'일정 편집':'일정 배정';document.getElementById('amOk').textContent=MS.edit?'저장':'배정';document.getElementById('amDel').style.display=MS.edit?'':'none';
 }
 function mDayChange(){MS.day=+document.getElementById('mDay').value;rebuildSlots();rebuildParts();}
 function rebuildSlots(){
@@ -1052,6 +1062,7 @@ function confirmAssign(){
   } else {
     if(parts.length<1){err.textContent='이벤트: 참가자를 1인 이상 선택하기.';return;}
   }
+  if(MS.edit)clearGroup(MS.edit.gid,MS.edit.day);   // 편집: 예전 일정을 지우고 새로 넣음
   const gid=Date.now()+Math.random();
   const stype=MS.type||'investigate';
   slots.forEach(s=>parts.forEach(p=>{setA(p,day,s,{place,action,participants:[...parts],gid,stype});}));
