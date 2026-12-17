@@ -1163,7 +1163,7 @@ function checkAtt(){
 /* ================= 진행도 ================= */
 function freshP(){return {coins:CONFIG.startCoins,earned:0,plotCount:3,plots:Array.from({length:6},()=>({seed:null,start:0,dur:0})),riddles:{},owned:['t0'],title:'t0',frame:'',secret:false,memo:''};}
 /* Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 (KP에게만 알림) — 규칙을 바꾸면 firestore.rules 의 rulesver 이름과 같이 올림 */
-const RULES_VER='r290';
+const RULES_VER='r300';
 async function rulesCheck(){try{await B.get('rulesver/'+RULES_VER);rulesBar(false);}catch(e){if(/permission|insufficient/i.test((e&&(e.code||e.message))||''))rulesBar(true);}}
 async function rulesCopy(){try{const t=await (await fetch('firestore.rules',{cache:'no-store'})).text();if(!/rules_version|service cloud\.firestore/.test(t))throw 0;await navigator.clipboard.writeText(t);toast('규칙을 복사했어요. 콘솔에 붙여 넣어 주세요');}catch(e){toast('복사하지 못했어요. 저장소의 firestore.rules를 열어 복사해 주세요');}}
 function rulesConsole(){const id=CONFIG.firebase&&CONFIG.firebase.projectId;window.open(id?`https://console.firebase.google.com/project/${encodeURIComponent(id)}/firestore/rules`:'https://console.firebase.google.com/','_blank');}

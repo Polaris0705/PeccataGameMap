@@ -297,7 +297,8 @@ async function delMsg(id) {
   const m = (CH.msgs[CH.cur] || []).find(x => x.id === id); if (!m) return;
   if (!confirm('이 메시지를 삭제할까요?')) return;
   const p = `channels/${CH.cur}/msgs/${id}`;
-  try { await B.del(p); }   // 흔적 없이 지움
+  try { const { id: _i, ...d } = m; await B.set('msgTrash/' + CH.cur + '__' + id, Object.assign(d, { ch: CH.cur, mid: id, delAt: Date.now(), delBy: ME.uid })); } catch (e) {}   // KP만 보는 휴지통에 남겨 두기 (되살리기용)
+  try { await B.del(p); }   // 채팅에선 흔적 없이 지움
   catch (e) { try { if (m.uid === ME.uid) await B.update(p, { deleted: true, text: '', img: '' }); else throw e; } catch (e2) { toast('삭제 실패: ' + (e2.code || e2.message)); } }   // 규칙을 아직 안 바꿨으면 예전 방식
   CH.sel = null; renderChatLog();
 }

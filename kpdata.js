@@ -78,7 +78,8 @@ VIEWS.kdata = () => {
    ${recent.length ? `<div style="max-height:260px;overflow:auto"><table>${recent.map(l => `<tr><td class="muted" style="font-size:.8rem">${fmtT(l.t)}</td><td>${esc(uname(l.u))}</td><td>${esc(LOG_NAME(l.w))}</td><td style="color:${l.n > 0 ? 'var(--gold2)' : '#e88'}">${l.n > 0 ? '+' : ''}${l.n}</td></tr>`).join('')}</table></div>` : '<p class="muted">아직 기록이 없어요. (이번 업데이트부터 쌓여요)</p>'}</div>
 
   <div class="panel"><h2>💾 백업 · 복원</h2><p class="muted">모든 데이터를 JSON 하나로 받아요. 복원하면 덮어써요.</p>
-   <label class="row" style="margin:6px 0"><input type="checkbox" id="bkMap" style="width:auto"> 지도 이미지도 포함 (파일이 커져요)</label>
+   <label class="row" style="margin:6px 0"><input type="checkbox" id="bkMap" style="width:auto"> 지도 · 스탠딩 그림도 포함 (파일이 커져요)</label>
+   <p class="muted" style="font-size:.8rem;margin:0 0 6px">채팅 메시지(모든 채널 · 귓속말)도 백업에 들어가요.</p>
    <div class="row"><button class="primary" onclick="kdBackup()">⬇ 백업 내려받기</button><button onclick="kdRestorePick()">⬆ 백업에서 복원</button></div></div>
 
   <div class="panel"><h2>⚠ 전체 초기화</h2><p class="muted">전체 PL 은화·방·쪽지·게임 기록 초기화 (계정·HO·아이템·스케줄 유지) · 백업 먼저</p>
@@ -154,11 +155,12 @@ async function kdResetAll() {
   let ok = 0; for (const { u } of dataPlayers()) { try { await B.set('progress/' + u.id, { reset: Date.now() }); ok++; } catch (e) {} }
   toast(`${ok}명의 진행을 초기화했어요`);
 }
-const BK_COLS = ['users', 'progress', 'items', 'itemDefs', 'recipes', 'bookings', 'queue', 'notes', 'sched', 'public', 'settings', 'channels', 'roomLikes', 'guestbook'];
+const BK_COLS = ['users', 'progress', 'items', 'itemDefs', 'recipes', 'bookings', 'queue', 'notes', 'sched', 'public', 'settings', 'channels', 'roomLikes', 'guestbook', 'stand', 'sheet', 'meet', 'msgTrash'];
 async function kdBackup() {
-  const cols = BK_COLS.concat($('#bkMap') && $('#bkMap').checked ? ['maps', 'mapchunks', 'assets'] : []), out = { app: 'peccata', ver: 1, at: Date.now(), cols: {} };
+  const cols = BK_COLS.concat($('#bkMap') && $('#bkMap').checked ? ['maps', 'mapchunks', 'assets', 'standimg'] : []), out = { app: 'peccata', ver: 1, at: Date.now(), cols: {} };
   toast('백업을 모으는 중…');
   for (const c of cols) { try { out.cols[c] = (await B.getCol(c)).map(d => { const { id, ...rest } = d; return { id, d: rest }; }); } catch (e) { out.cols[c] = []; } }
+  Object.assign(out.cols, await chatDumpCols(await kdAllChans()));   // 채팅 메시지 (채널마다)
   const blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `peccata-backup-${kstDate()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   toast(`백업을 내려받았어요 (${Object.values(out.cols).reduce((s, l) => s + l.length, 0)}개)`);
@@ -185,13 +187,16 @@ function kdChatChans() {
 function kdChatResetHtml() {
   return `<div class="panel"><h2>💬 채팅 초기화</h2><p class="muted">고른 채널의 메시지를 모두 지워요. 채널 · 비밀 채널 멤버 · 잠금 설정은 그대로예요. 남겨 둘 대화는 먼저 채팅 위 「로그」로 받아 두세요.</p>
    <div class="toggles" id="kdChatSel" style="margin:6px 0">${kdChatChans().map(([id, n]) => `<label class="sm" style="display:inline-flex;gap:4px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer"><input type="checkbox" value="${id}" style="width:auto"> ${esc(n)}</label>`).join('')}</div>
-   <button onclick="kdChatReset()" style="border-color:#a44;color:#f99">고른 채팅 초기화</button></div>`;
+   <div class="row" style="gap:6px;flex-wrap:wrap"><button onclick="kdChatLogAll()">📄 모든 채팅 로그 내려받기 (.txt)</button><button onclick="kdChatReset()" style="border-color:#a44;color:#f99">고른 채팅 초기화</button></div></div>
+  ${kdTrashHtml()}`;
 }
 async function kdChatReset() {
   const sel = [...document.querySelectorAll('#kdChatSel input:checked')].map(x => x.value); if (!sel.length) return toast('초기화할 채널을 골라 주세요');
   let chans = sel.filter(x => x !== '__dm');
   if (sel.includes('__dm')) { const ids = new Set(); (USERS || []).forEach(a => (USERS || []).forEach(b => { if (a.id < b.id) ids.add('dm_' + a.id + '_' + b.id); })); if (typeof CH !== 'undefined') Object.keys(CH.msgs || {}).filter(k => k.startsWith('dm_')).forEach(k => ids.add(k)); chans = chans.concat([...ids]); }
-  if (prompt(`고른 채팅의 메시지를 모두 지워요. 되돌릴 수 없어요.\n계속하려면 "초기화"라고 적어 주세요.`) !== '초기화') return toast('취소했어요');
+  if (prompt(`고른 채팅의 메시지를 모두 지워요. 지우기 전에 그 채팅의 백업 파일(복원용 .json)과 읽기용 로그(.txt)를 자동으로 내려받아요.\n계속하려면 "초기화"라고 적어 주세요.`) !== '초기화') return toast('취소했어요');
+  try { const cols = await chatDumpCols(chans), n0 = Object.values(cols).reduce((a, l) => a + l.length, 0); if (n0) { kdDownload(`peccata-chat-backup-${kstDate()}.json`, JSON.stringify({ app: 'peccata', ver: 1, at: Date.now(), cols }), 'application/json'); setTimeout(() => kdDownload(`peccata-chat-log-${kstDate()}.txt`, chatDumpText(cols), 'text/plain'), 600); } }
+  catch (e) { if (!confirm('백업 파일을 만들지 못했어요. 그래도 지울까요?')) return; }
   let n = 0;
   for (const ch of chans) {
     let l = []; try { l = await B.getCol('channels/' + ch + '/msgs'); } catch (e) { continue; }
@@ -199,3 +204,34 @@ async function kdChatReset() {
   }
   toast(`메시지 ${n}개를 지웠어요`); render();
 }
+
+/* ---------- 채팅 로그 지키기 ---------- */
+function kdDownload(name, text, type) { const blob = new Blob([text], { type: (type || 'text/plain') + ';charset=utf-8' }), a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+/* 모든 채널 id (공개 · 비밀 · 회의실 · 귓속말) */
+async function kdAllChans() {
+  const ids = new Set(['rp', 'ooc', 'meet']); try { (await B.getCol('channels')).forEach(c => ids.add(c.id)); } catch (e) {}
+  (USERS || []).forEach(a => (USERS || []).forEach(b => { if (a.id < b.id) ids.add('dm_' + a.id + '_' + b.id); }));
+  if (typeof CH !== 'undefined') Object.keys(CH.msgs || {}).forEach(k => ids.add(k));
+  return [...ids];
+}
+async function chatDumpCols(chans) { const cols = {}; for (const ch of chans) { try { const l = await B.getCol('channels/' + ch + '/msgs'); if (l && l.length) cols['channels/' + ch + '/msgs'] = l.sort((a, b) => (a.at || 0) - (b.at || 0)).map(d => { const { id, ...rest } = d; return { id, d: rest }; }); } catch (e) {} } return cols; }
+function chatDumpText(cols) {
+  const nm = ch => ch.startsWith('dm_') ? '✉ ' + ch.slice(3).split('_').map(u => { const x = (USERS || []).find(y => y.id === u); return x ? (x.name || u) : u; }).join(' · ') : '# ' + (typeof chanTitle === 'function' ? chanTitle(ch) : ch);
+  return Object.entries(cols).map(([path, l]) => { const ch = path.split('/')[1]; return `===== ${nm(ch)} (${l.length}) =====\n` + l.map(({ d: m }) => { const sp = typeof speakerOf === 'function' ? speakerOf(m) : { name: m.pname || '' }, dc = m.dice ? ` 🎲 ${m.dice.expr} → ${m.dice.total}${m.dice.res ? ' (' + m.dice.res + ')' : ''}` : '';
+    return `[${new Date(m.at || 0).toLocaleString('ko-KR')}] ${m.kind === 'narr' ? '[KP] ' : m.kind === 'ooc' ? '[잡담] ' + sp.name + ': ' : sp.name + ': '}${m.text || ''}${m.img ? ' [이미지]' : ''}${dc}`; }).join('\n'); }).join('\n\n');
+}
+async function kdChatLogAll() { toast('로그를 모으는 중…'); const cols = await chatDumpCols(await kdAllChans()); if (!Object.keys(cols).length) return toast('채팅이 없어요'); kdDownload(`peccata-chat-log-${kstDate()}.txt`, chatDumpText(cols), 'text/plain'); toast('채팅 로그를 내려받았어요'); }
+/* 지운 메시지 (휴지통): KP만 보고 되살리기 · 완전히 지우기 */
+let KD_TRASH = null;
+async function kdTrashLoad() { try { KD_TRASH = (await B.getCol('msgTrash')).sort((a, b) => (b.delAt || 0) - (a.delAt || 0)); } catch (e) { KD_TRASH = []; toast('휴지통을 읽지 못했어요 (규칙을 게시했는지 확인)'); } render(); }
+function kdTrashHtml() {
+  const l = KD_TRASH;
+  return `<div class="panel"><h2>🗑 지운 메시지</h2><p class="muted">채팅에서 지운 메시지는 화면에선 사라지지만 여기 남아서 되살릴 수 있어요. (KP만 보여요)</p>
+   ${l === null ? '<button onclick="kdTrashLoad()">휴지통 열기</button>' : !l.length ? '<p class="muted">비어 있어요.</p>' : `<div style="max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:4px">${l.slice(0, 80).map(m => { const sp = typeof speakerOf === 'function' ? speakerOf(m) : { name: '' };
+     return `<div class="row" style="gap:6px;align-items:center;background:var(--inbg);border-radius:6px;padding:4px 8px;font-size:.85rem"><span style="flex:1;min-width:0"><b>${esc(sp.name)}</b> <span class="muted">${esc(typeof chanTitle === 'function' && !String(m.ch).startsWith('dm_') ? '# ' + chanTitle(m.ch) : '✉ 귓속말')} · ${new Date(m.at || 0).toLocaleString('ko-KR')}</span><br>${esc(String(m.text || (m.img ? '[이미지]' : m.dice ? '🎲 ' + m.dice.expr : '')).slice(0, 120))}</span><button class="sm" onclick="kdTrashRestore('${m.id}')">되살리기</button><button class="sm danger" onclick="kdTrashDel('${m.id}')">✕</button></div>`; }).join('')}</div>
+     <div class="row" style="gap:6px;margin-top:6px"><button class="sm" onclick="kdTrashLoad()">새로고침</button><button class="sm danger" onclick="kdTrashEmpty()">휴지통 비우기</button></div>`}</div>`;
+}
+async function kdTrashRestore(id) { const m = (KD_TRASH || []).find(x => x.id === id); if (!m) return; const { id: _i, ch, mid, delAt, delBy, ...d } = m;
+  try { await B.set('channels/' + ch + '/msgs/' + (mid || id), d); await B.del('msgTrash/' + id); KD_TRASH = KD_TRASH.filter(x => x.id !== id); toast('되살렸어요'); render(); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
+async function kdTrashDel(id) { try { await B.del('msgTrash/' + id); KD_TRASH = KD_TRASH.filter(x => x.id !== id); render(); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
+async function kdTrashEmpty() { if (!confirm('휴지통의 메시지를 모두 완전히 지울까요?')) return; const l = KD_TRASH || []; for (let i = 0; i < l.length; i += 400) { try { await B.batch(l.slice(i, i + 400).map(m => ({ op: 'del', path: 'msgTrash/' + m.id }))); } catch (e) {} } KD_TRASH = []; render(); }

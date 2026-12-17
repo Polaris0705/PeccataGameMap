@@ -140,7 +140,7 @@ service cloud.firestore {
       allow list, write: if isAdmin();
       match /msgs/{m} {
         allow read: if canChan(ch);
-        allow create: if canChan(ch) && notLocked(ch)
+        allow create: if (isAdmin() && canChan(ch)) || canChan(ch) && notLocked(ch)   // KP는 되살리기 · 복원 때 다른 사람 메시지도 다시 넣을 수 있음
           && request.resource.data.uid == request.auth.uid
           && (isAdmin() || (request.resource.data.kind in ['ic', 'ooc']
                             && request.resource.data.code in [myHo(), '']));
@@ -192,7 +192,7 @@ service cloud.firestore {
 
     // 규칙 버전 표시: 앱의 RULES_VER 와 같은 이름만 읽힘 → KP 앱이 「규칙을 다시 게시해 주세요」를 띄울지 판단 (규칙을 바꿀 때마다 둘 다 올림)
     match /rulesver/{v} {
-      allow get: if signedIn() && v == 'r290';
+      allow get: if signedIn() && v == 'r300';
     }
 
     match /settings/{id} {
@@ -306,6 +306,11 @@ service cloud.firestore {
     match /meet/{id} {
       allow read: if signedIn();
       allow write: if isAdmin() || (signedIn() && id == 'show');   // show: 회의실에서 보여 주는 아이템 (누구나)
+    }
+    // 지운 메시지 휴지통: 지운 본인이 넣고, KP만 보고 되살림
+    match /msgTrash/{id} {
+      allow read, update, delete: if isAdmin();
+      allow create: if isAdmin() || (signedIn() && request.resource.data.uid == request.auth.uid);
     }
     // 캐릭터 시트: PL은 자기 HO 것만, KP는 모두
     match /sheet/{code} {
