@@ -723,7 +723,7 @@ function renderSidebar(){
     codes.forEach(c=>{
       const n=filled(c),max=totalSlots();
       const dot=n===0?'s-free':n<max?'s-partial':'s-busy';
-      const EP=effImg(c,'port'),ET=effImg(c,'tok'),port=EP.src,tok=S.tokens[c]&&ET.src,gP=EP.gray?` style="${GRAYCSS}"`:'',gT=ET.gray?` style="${GRAYCSS}"`:'';
+      const EP=effImg(c,'port'),ET=effImg(c,'tok'),port=EP.src,tok=ET.src&&(S.tokens[c]||ET.src!==S.portraits[c])?ET.src:'',gP=EP.gray?` style="${GRAYCSS}"`:'',gT=ET.gray?` style="${GRAYCSS}"`:'';
       h+=`<div class="char-item">
         <div class="portrait-wrap" title="포트레이트 업로드">
           ${port?`<img src="${port}" alt=""${gP}>`:`<div class="portrait-ph" style="background:${charBg(c)};color:${charFg(c)};">${charSc(c)}</div>`}
