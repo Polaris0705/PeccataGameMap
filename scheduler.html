@@ -758,7 +758,9 @@ function openDepartureEdit(c){
   document.getElementById('depTitle').textContent=`이탈 설정 — ${S.names[c]}`;
   // Day 옵션
   const ds=document.getElementById('depDay');
-  ds.innerHTML=Array.from({length:S.days},(_,i)=>`<option value="${i+1}">${S.dayNames[i]||'Day '+i}</option>`).join('');
+  // 아직 만들지 않은 Day도 미리 고를 수 있게 (KP는 이탈 시점을 미리 앎) — 만든 Day + 앞으로 10일
+  const depN=Math.max(S.days+10,(S.departures[c]&&S.departures[c].day)||0);
+  ds.innerHTML=Array.from({length:depN},(_,i)=>`<option value="${i+1}">${S.dayNames[i]||'Day '+i}${i>=S.days?' (아직 안 만든 날)':''}</option>`).join('');
   // 기존 이탈 있으면 복원
   const dep=S.departures[c];
   if(dep){
@@ -801,7 +803,7 @@ function setDepMode(mode){
   document.getElementById('depSlotRow').style.display=mode==='slot'?'':'none';
 }
 function rebuildDepSlots(d){
-  const n=S.slotsPerDay[d-1]||3;
+  const n=S.slotsPerDay[d-1]||S.slotsPerDay[S.slotsPerDay.length-1]||3;   // 안 만든 날은 마지막 날 칸 수
   const SYMS=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
   document.getElementById('depSlot').innerHTML=
     Array.from({length:n},(_,i)=>`<option value="${i+1}">${SYMS[i]||i+1} 슬롯부터</option>`).join('');
