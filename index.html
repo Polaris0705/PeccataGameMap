@@ -411,6 +411,7 @@ body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transfo
 .mstage .mfig.l,.mstage .mfig.r{position:absolute;bottom:0;height:90%;max-width:44%;display:flex;align-items:flex-end;justify-content:center}.mstage .mfig.l{left:4%}.mstage .mfig.r{right:4%}
 .mstage .mfig.l .mst,.mstage .mfig.r .mst{max-height:100%;max-width:100%;object-fit:contain;object-position:bottom}
 .mvn.r .mvnname{left:auto;right:16px}
+.mysch{margin:4px 0 10px;display:flex;flex-direction:column;gap:3px}.myschr{background:var(--inbg);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:.88rem}.myschr.past{opacity:.5}
 .stpv{position:relative;width:min(320px,100%);aspect-ratio:16/9;margin-top:6px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(#3a2a22,#1c140f) center/cover no-repeat}.stpv img{position:absolute;left:8%;bottom:0;max-width:44%;object-fit:contain;object-position:bottom;transition:height .1s}.stpv span{position:absolute;right:6px;top:4px;font-size:.7rem;color:#fff9}.stpvvn{position:absolute;left:2.5%;right:2.5%;bottom:3%;height:24%;background:rgba(15,10,8,.78);border:1px solid rgba(255,230,180,.4);border-radius:5px}
 #mbox:has(.sheetm){max-width:min(780px,96vw);width:96vw}
 .sheetm h2 select{font-size:.95rem;padding:3px 6px}
@@ -1590,10 +1591,18 @@ VIEWS.book=()=>{
    <label class="f">함께 갈 사람 (혼자 가도 돼요)</label><div class="toggles"><button class="on" disabled>${esc(cname(me))} (나)</button>${partBtns}</div>
    <label class="f">하고 싶은 행동 (선택)</label><input maxlength="80" value="${esc(BK.note)}" oninput="BK.note=this.value" placeholder="예: 책장 뒤를 살펴본다">
    ${BK.edit?`<div class="row" style="margin-top:12px"><button class="primary" style="flex:1" onclick="submitBooking()">수정 저장</button><button onclick="bookEditStop()">그만두기</button></div>`:'<button class="primary" style="width:100%;margin-top:12px" onclick="submitBooking()">예약 신청</button>'}</div>`}</div>
-   <div class="panel"><h2>내 조사 일정</h2>${qi?`<p>${qi}</p>`:''}
+   <div class="panel"><h2>내 조사 일정</h2>${qi?`<p>${qi}</p>`:''}${mySchHtml()}
    ${(()=>{const hide=P.bkHide||[],old=mine.filter(b=>bkOld(b)&&!hide.includes(b.id));const act=mine.filter(b=>!bkOld(b));return (act.length?act.map(b=>bookingCard(b,{actions:b.uid!==ME.uid?'':b.status==='pending'?`<button class="sm" onclick="bookEdit('${b.id}')">✏ 고치기</button><button class="sm danger" onclick="cancelBooking('${b.id}')">취소</button>`:b.status==='approved'?(b.cancelReq?`<button class="sm" onclick="cancelReqUndo('${b.id}')">요청 철회</button>`:`<button class="sm danger" onclick="cancelReqAsk('${b.id}')">취소 요청</button>`):''})).join(''):'<p class="muted">다가오는 예약이 없어요.</p>')
      +(old.length?`<details style="margin-top:8px"><summary class="muted">지난 예약 (${old.length})</summary>${old.map(b=>bookingCard(b,{actions:`<button class="sm" onclick="bkHide('${b.id}')">✕ 지우기</button>`})).join('')}<button class="sm" style="margin-top:6px" onclick="bkHideAll()">🧹 지난 예약 모두 지우기</button></details>`:'');})()}</div>`;
 };
+/* KP가 스케줄러에 정한 내 일정 (같이 가는 사람 포함) */
+function mySchHtml(){
+  const m=(PUB&&PUB.sch&&PUB.sch[myHo()])||{},SY='①②③④⑤⑥⑦⑧⑨⑩',TT={morning:'오전',day:'오후',evening:'저녁',night:'밤'};
+  const rows=Object.entries(m).map(([k,v])=>{const x=k.match(/^d(\d+)s(\d+)$/);return x?{d:+x[1],s:+x[2],...v}:null;}).filter(Boolean).sort((a,b)=>a.d-b.d||a.s-b.s);
+  if(!rows.length)return '';
+  const now=PUB.clock,past=r=>now&&(r.d<now.day||(r.d===now.day&&r.s<now.slot));
+  return `<div class="mysch">${rows.map(r=>{const tod=(PUB.tod||{})[r.d+'_'+r.s];return `<div class="myschr${past(r)?' past':''}"><b>${esc(((PUB.dayNames||[])[r.d-1])||('Day '+(r.d-1)))} ${SY[r.s-1]||r.s}${tod?' '+TT[tod]:''}</b> · ${esc(r.p)}${r.w.length?` <span class="muted">· 함께: ${r.w.map(c=>esc(cname(c))).join(', ')}</span>`:' <span class="muted">· 혼자</span>'}</div>`;}).join('')}</div>`;
+}
 function togBK(k,v){BK[k]=BK[k].includes(v)?BK[k].filter(x=>x!==v):[...BK[k],v];if(k==='slots')BK.parts=BK.parts.filter(c=>c===myHo()||!BK.slots.some(s=>busyOf(c,BK.day,s)));render();}
 async function submitBooking(){
   if(!BK.place)return toast('장소를 골라 주세요');
@@ -1801,13 +1810,15 @@ function derivePublic(st){
   const color=n=>st.placeColor||'#c8954a';   // 장소 색은 하나로 통일
   const occ={};
   Object.entries(st.schedule||{}).forEach(([c,o])=>{const k=Object.keys(o||{});if(k.length){occ[c]={};k.forEach(x=>occ[c][x]=1);}});
+  // HO별 확정 일정: 칸마다 장소 · 같이 가는 사람 (같은 칸 · 같은 장소면 따로 배정했어도 묶음)
+  const sch={},SC=st.schedule||{};['HO1','HO2','HO3','HO4','HO5','HO6','HO7'].forEach(c=>{Object.entries(SC[c]||{}).forEach(([k,a])=>{if(!a||!a.place)return;const w=Object.keys(SC).filter(p=>p!==c&&SC[p]&&SC[p][k]&&SC[p][k].place===a.place);(sch[c]=sch[c]||{})[k]={p:a.place,w};});});
   const n0=st.now,dep={};Object.entries(st.departures||{}).forEach(([c,d])=>{const past=!!(n0&&(n0.d>d.day||(n0.d===d.day&&n0.s>=d.slot)));if(d.shown||past)dep[c]={day:d.day,slot:d.slot,shown:1};});   // PL에겐 그 칸에 온 이탈만 (미리 새지 않게)
   return clean({
     days:st.days,slotsPerDay:st.slotsPerDay,dayNames:st.dayNames,names:st.names,
     maps:maps.filter(m=>m.revealed).map(m=>({key:m.key,name:m.name,ver:m.ver||0})),
     places:(st.places||[]).filter(p=>p.revealed).map(p=>{const m=p.mapIdx!=null?maps[p.mapIdx]:null;const on=m&&m.revealed;
       return {name:p.name,color:color(p.name),hi:p.hi?1:0,mapKey:on?m.key:null,nx:on?p.nx??null:null,ny:on?p.ny??null:null,nw:on?p.nw??null:null,nh:on?p.nh??null:null,lbl:p.lbl||null,lox:p.lox??null,loy:p.loy??null,la:p.la||null,ta:p.ta||null,lc:p.lc||null,lb:p.lb||null,ls:p.ls||st.lblSize||null};}),
-    tod:st.tod||{},occ,dep,clock:(()=>{const n=st.now;if(!n||!n.d)return null;return {day:n.d,slot:n.s,dayName:(st.dayNames||[])[n.d-1]||('Day '+(n.d-1)),tod:(st.tod||{})[n.d+'_'+n.s]||'',locs:(()=>{const open=new Set((st.places||[]).filter(p=>p.revealed).map(p=>p.name)),o={};Object.entries(st.schedule||{}).forEach(([c,m])=>{const a=m&&m['d'+n.d+'s'+n.s];if(a&&a.place&&open.has(a.place))o[c]=a.place;});return o;})()};})(),at:Date.now()
+    tod:st.tod||{},occ,sch,dep,clock:(()=>{const n=st.now;if(!n||!n.d)return null;return {day:n.d,slot:n.s,dayName:(st.dayNames||[])[n.d-1]||('Day '+(n.d-1)),tod:(st.tod||{})[n.d+'_'+n.s]||'',locs:(()=>{const open=new Set((st.places||[]).filter(p=>p.revealed).map(p=>p.name)),o={};Object.entries(st.schedule||{}).forEach(([c,m])=>{const a=m&&m['d'+n.d+'s'+n.s];if(a&&a.place&&open.has(a.place))o[c]=a.place;});return o;})()};})(),at:Date.now()
   });
 }
 function mountScheduler(){
