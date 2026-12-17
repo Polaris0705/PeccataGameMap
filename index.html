@@ -20,7 +20,7 @@
 <style>
 :root{--bg:#13100e;--panel:#1e1916;--panel2:#272019;--line:#4a3c2c;--gold:#c9a96a;--gold2:#e6cf9a;--text:#e9e1d4;--muted:#9d907e;--wine:#8a2433;--wine2:#b13a4b;--green:#5f8a5a;--green2:#9cc48f;--inbg:#0f0c0a;--ontext:#1a140e;--paren:#8a8274;--text2:#d8cdb8;--font:'Noto Serif KR',serif;--scale:1;font-size:calc(16px * var(--scale))}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,var(--panel) 0%,var(--bg) 60%);color:var(--text);font-family:var(--font);min-height:100vh;line-height:1.6}
+body{margin:0;background:radial-gradient(ellipse at top,var(--panel) 0%,var(--bg) 60%);color:var(--text);font-family:var(--font);min-height:100vh;line-height:1.6;word-break:keep-all;overflow-wrap:break-word}   /* 낱말(이름) 중간에서 줄이 안 바뀌게 · 너무 길 때만 끊음 */
 .wrap{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 #callBar{padding-top:calc(12px + env(safe-area-inset-top))!important}
 body.kp .wrap{max-width:1400px}
@@ -392,7 +392,7 @@ body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transfo
 .stfacebox{position:relative;display:inline-block;max-width:100%;background:repeating-conic-gradient(#0001 0 25%,#0000 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:6px;overflow:hidden;touch-action:none}.stfacebox img{display:block;max-height:340px;max-width:100%;user-select:none}
 #stFaceSq{position:absolute;border:2px solid #ffd84a;box-shadow:0 0 0 9999px rgba(0,0,0,.35);border-radius:6px;cursor:move;touch-action:none}
 .stfacepv img{width:84px;height:84px;border-radius:50%;border:2px solid var(--gold);display:block;margin-bottom:8px}
-.stkp{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.stkp button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px}.stkp img,.stkp .stph{width:52px;height:52px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--inbg)}
+.stkp{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}.stkp button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;min-width:0}.stkp b{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.85rem}.stkp img,.stkp .stph{width:52px;height:52px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--inbg)}
 .mstage{position:relative;aspect-ratio:16/9;max-height:62vh;width:100%;background:linear-gradient(#3a2a22,#1c140f) center/cover no-repeat;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 .mrow{position:absolute;left:0;right:0;bottom:0;height:100%;display:flex;justify-content:center;align-items:flex-end;gap:1%;padding:0 2%}
 .mfig{position:relative;flex:0 1 auto;max-width:22%;height:86%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;transition:transform .25s,filter .25s;z-index:1}

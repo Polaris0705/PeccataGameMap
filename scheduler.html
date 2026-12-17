@@ -17,7 +17,7 @@
   --font:'Noto Serif KR','나눔명조',Georgia,serif;--mono:'Courier New',monospace;
   --font-size-base:15px;
 }
-body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:var(--font-size-base);height:100vh;overflow:hidden;display:flex;flex-direction:column;}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:var(--font-size-base);height:100vh;overflow:hidden;display:flex;flex-direction:column;word-break:keep-all;overflow-wrap:break-word;}   /* 낱말(이름) 중간에서 줄이 안 바뀌게 */
 .app{display:flex;flex-direction:column;flex:1;overflow:hidden;}
 
 /* HEADER */
@@ -64,8 +64,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:va
 
 /* SCHEDULE */
 .schedule-wrap{padding:10px;flex:1;overflow:auto;display:flex;flex-direction:column;}
-.sch-day-hdr{display:flex;padding-left:150px;margin-bottom:2px;}
-.sch-slot-hdr{display:flex;padding-left:150px;margin-bottom:6px;}
+.sch-day-hdr{display:flex;padding-left:var(--lw,150px);margin-bottom:2px;}
+.sch-slot-hdr{display:flex;padding-left:var(--lw,150px);margin-bottom:6px;}
 .day-hcol{text-align:center;font-size:11px;color:var(--text2);font-family:var(--font);}
 .sch-nowbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:11px;font-family:var(--font);color:var(--text2)}.sch-nowbar label{display:flex;gap:3px;align-items:center;cursor:pointer}
 .slot-hcol{flex:1;text-align:center;font-size:10px;color:var(--text3);font-family:var(--font);display:flex;justify-content:center;gap:3px;align-items:center;}
@@ -74,10 +74,10 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:va
 .sch-daynav{display:flex;align-items:center;gap:8px;margin:4px 0 8px;font-family:var(--font)}.sch-daynav b{min-width:70px;text-align:center}
 .slot-hcol.now{background:var(--accent3);color:var(--accent);font-weight:700;outline:1px solid var(--accent2);}
 .sch-row{display:flex;align-items:stretch;margin-bottom:3px;flex:1 0 auto;min-height:32px;}
-.row-label{width:150px;min-width:150px;display:flex;align-items:center;gap:4px;padding-right:6px;justify-content:flex-end;align-self:center;}
+.row-label{width:var(--lw,150px);min-width:var(--lw,150px);display:flex;align-items:center;gap:4px;padding-right:6px;justify-content:flex-end;align-self:center;}
 .row-limg{width:26px;height:26px;border-radius:3px;object-fit:cover;border:1px solid var(--border2);}
 .row-lph{width:26px;height:26px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;font-family:var(--font);}
-.row-lname{font-size:11px;color:var(--text2);text-align:right;max-width:100px;white-space:normal;word-break:keep-all;overflow-wrap:break-word;line-height:1.3;}
+.row-lname{font-size:11px;color:var(--text2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;}   /* 이름은 한 줄 (칸 폭은 가장 긴 이름에 맞춤) */
 .cells{display:flex;flex:1;gap:2px;align-items:stretch;}
 .slot{flex:1;min-height:32px;background:var(--bg3);border:1px solid var(--border);border-radius:3px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .1s;overflow:hidden;}
 .slot.departed{background:repeating-linear-gradient(45deg,var(--bg3),var(--bg3) 4px,var(--bg4) 4px,var(--bg4) 8px);border-color:var(--border2);cursor:not-allowed;opacity:.7;}
@@ -266,13 +266,14 @@ canvas{display:none;}
   body.sb-open .sb-back{display:block;position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:299;}
   .schedule-wrap{padding:6px 4px;}
   .sch-row,.sch-day-hdr,.sch-slot-hdr{width:max-content;min-width:100%;}
-  .sch-day-hdr,.sch-slot-hdr{padding-left:76px;gap:2px;}
+  .sch-day-hdr,.sch-slot-hdr{padding-left:var(--lwm,76px);gap:2px;}
   .cells{flex:0 0 auto;}
+  .sch-one .cells{flex:1 0 auto;}   /* 하루씩 보기: 칸이 머리줄처럼 남는 폭을 나눠 가짐 (머리줄 · 칸 줄 맞춤) */
   .slot{flex:0 0 56px;min-width:56px;min-height:40px;}
   .slot-hcol{flex:0 0 56px;}
   .day-hcol{flex:0 0 calc(var(--n,3) * 58px - 2px)!important;}
-  .row-label{width:76px;min-width:76px;position:sticky;left:0;z-index:3;background:var(--bg);padding-right:4px;align-self:stretch;box-shadow:3px 0 6px -3px rgba(0,0,0,.18);}
-  .row-lname{max-width:46px;font-size:10px;}
+  .row-label{width:var(--lwm,76px);min-width:var(--lwm,76px);position:sticky;left:0;z-index:3;background:var(--bg);padding-right:4px;align-self:stretch;box-shadow:3px 0 6px -3px rgba(0,0,0,.18);}
+  .row-lname{font-size:10px;}
   .row-limg,.row-lph{width:22px;height:22px;}
   .map-body{flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;}
   .map-canvas-wrap{flex:0 0 44vh;}
@@ -973,6 +974,7 @@ function renderSchedule(){
     }
     h+='</div></div>';
   });
+  {const L=Math.max(...ALL.map(c=>String(S.names[c]||c).length));wrap.style.setProperty('--lw',Math.min(240,Math.max(150,Math.round(L*12.5+58)))+'px');wrap.style.setProperty('--lwm',Math.min(150,Math.max(76,Math.round(L*11+34)))+'px');}   // 이름 칸 폭: 가장 긴 이름에 맞춤
   wrap.innerHTML=h;wrap.classList.toggle("sch-one",!SCH_ALL);renderSidebar();validate();renderCevBanner();
 }
 
