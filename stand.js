@@ -1,6 +1,6 @@
 /* =========================================================
    스탠딩 · 표정 + 회의실
-   stand/{code}          { exprs:[{id,name,v}], def, face:{x,y,s} }   (face: 얼굴 가운데 x·y = 그림 폭·높이 비율, s = 한 변 / 그림 폭)
+   stand/{code}          { exprs:[{id,name,v,face?}], def, face:{x,y,s} }   (표정의 face가 있으면 그 표정만 따로)   (face: 얼굴 가운데 x·y = 그림 폭·높이 비율, s = 한 변 / 그림 폭)
    standimg/{code}_{id}  { d }  표정 그림
    meet/bg { d } 회의실 배경 · meet/state { npcs:[] } 무대에 세운 NPC (KP)
    meetp/{uid} { code, at }  지금 회의실에 들어와 있는 사람
@@ -43,7 +43,7 @@ function standFace(code, id) {
   if (!stHas(code)) return ''; const e = stExpr(code, id); if (!e) return '';
   const k = code + '_' + e.id; if (STFACE[k]) return STFACE[k];
   const src = stImg(code, e.id); if (!src || ST_FP[k]) return ''; ST_FP[k] = 1;
-  const im = new Image(); im.onload = () => { STFACE[k] = cropFace(im, STAND[code] && STAND[code].face); standRefresh(); }; im.src = src;
+  const im = new Image(); im.onload = () => { STFACE[k] = cropFace(im, e.face || (STAND[code] && STAND[code].face)); standRefresh(); }; im.src = src;
   return '';
 }
 function standRefresh() {
@@ -96,20 +96,22 @@ function standEdit(code) {
 function standEditPaint() {
   if (!STE) return; const code = STE.code, s = STAND[code] || {}, l = s.exprs || [];
   const cur = stExpr(code, STE.sel), src = cur ? stImg(code, cur.id) : '';
+  if (cur && STE.faceFor !== cur.id) { STE.faceFor = cur.id; STE.own = !!cur.face; STE.face = Object.assign({}, FACE_DEF, s.face || {}, cur.face || {}); }   // 고른 표정의 얼굴 위치 (따로 정한 게 없으면 공통)
   modal(`<h2>🎭 스탠딩 · 표정 — ${esc(cname(code))}</h2>
    <p class="muted" style="font-size:.82rem;margin:0 0 8px">배경이 투명한 PNG를 추천해요. 여러 장을 한꺼번에 고르면 파일 이름이 표정 이름이 돼요.</p>
    <div class="stlist">${l.map(e => { const f = standFace(code, e.id);
-     return `<div class="stitem ${cur && cur.id === e.id ? 'on' : ''}" onclick="STE.sel='${e.id}';standEditPaint()">${f ? `<img src="${f}" alt="">` : '<span class="stph">…</span>'}
+     return `<div class="stitem ${cur && cur.id === e.id ? 'on' : ''}" onclick="STE.sel='${e.id}';standEditPaint()" style="position:relative">${e.face ? '<span title="얼굴 위치를 따로 정한 표정" style="position:absolute;top:3px;right:5px;font-size:.75rem">📍</span>' : ''}${f ? `<img src="${f}" alt="">` : '<span class="stph">…</span>'}
        <input value="${esc(e.name)}" maxlength="12" title="눌러서 이름 바꾸기" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter')this.blur()" onchange="stRename('${e.id}',this.value)">
        <div class="row" style="gap:3px;justify-content:center"><button class="sm" title="표정 이름 바꾸기" onclick="event.stopPropagation();stRenameAsk('${e.id}')">✏</button>${s.def === e.id || (!s.def && l[0] === e) ? '<span class="badge">기본</span>' : `<button class="sm" onclick="event.stopPropagation();stDef('${e.id}')">기본</button>`}<button class="sm danger" onclick="event.stopPropagation();stDel('${e.id}')">✕</button></div></div>`; }).join('')}
      <label class="stitem add">＋ 표정 추가<input type="file" accept="image/*" multiple style="display:none" onchange="stAdd(this)"></label></div>
-   ${cur ? `<h3 style="margin:12px 0 4px">얼굴 위치 <span class="muted" style="font-size:.8rem">(캐릭터당 한 번 · 모든 표정에 적용)</span></h3>
-     <p class="muted" style="font-size:.8rem;margin:0 0 6px">네모를 끌어서 얼굴에 맞추고, 아래 막대로 크기를 정해요. 채팅 인장 · 스케줄러 초상화에 쓰여요.</p>
+   ${cur ? `<h3 style="margin:12px 0 4px">얼굴 위치 — ${esc(cur.name)}</h3>
+     <p class="muted" style="font-size:.8rem;margin:0 0 6px">네모를 끌어서 얼굴에 맞추고, 아래 막대로 크기를 정해요. 채팅 인장 · 스케줄러 초상화에 쓰여요. 보통은 <b>모든 표정 공통</b>으로 한 번 정하고, 안 맞는 표정만 따로 맞춰요.</p>
+     <label style="display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:.88rem;cursor:pointer"><input type="checkbox" style="width:auto" ${STE.own ? 'checked' : ''} onchange="STE.own=this.checked;if(!this.checked){STE.face=Object.assign({},FACE_DEF,(STAND[STE.code]||{}).face||{});}standEditPaint()"> 이 표정만 따로 맞추기 <span class="muted" style="font-size:.78rem">(끄고 저장하면 공통 위치로 돌아가요)</span></label>
      <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap">
       <div id="stFaceBox" class="stfacebox">${src ? `<img id="stFaceImg" src="${src}" alt="" draggable="false" onload="stFaceLay()"><div id="stFaceSq"></div>` : '<p class="muted">그림 불러오는 중…</p>'}</div>
       <div style="flex:1;min-width:140px"><div id="stFacePv" class="stfacepv"></div>
        <label class="muted" style="font-size:.8rem">크기</label><input type="range" min="8" max="100" value="${Math.round(STE.face.s * 100)}" oninput="STE.face.s=this.value/100;stFaceLay()" style="width:100%">
-       <div class="row" style="gap:6px;margin-top:6px"><button class="primary" onclick="stFaceSave()">얼굴 위치 저장</button>${cur ? `<label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px">🖼 이 표정 그림 바꾸기<input type="file" accept="image/*" style="display:none" onchange="stReplace(this,'${cur.id}')"></label>` : ''}</div></div>
+       <div class="row" style="gap:6px;margin-top:6px"><button class="primary" onclick="stFaceSave()">${STE.own ? '이 표정 얼굴 위치 저장' : '공통 얼굴 위치 저장'}</button>${cur ? `<label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px">🖼 이 표정 그림 바꾸기<input type="file" accept="image/*" style="display:none" onchange="stReplace(this,'${cur.id}')"></label>` : ''}</div></div>
      </div>` : ''}
    <div style="text-align:right;margin-top:12px"><button onclick="STE=null;closeModal()">닫기</button></div>`);
 }
@@ -159,7 +161,9 @@ function stFaceLay() {
 }
 async function stFaceSave() {
   const code = STE.code, face = { x: +STE.face.x.toFixed(4), y: +STE.face.y.toFixed(4), s: +STE.face.s.toFixed(4) };
-  try { await B.update('stand/' + code, { face }); STAND[code].face = face; STFACE = {}; Object.keys(ST_FP).forEach(k => delete ST_FP[k]); toast('얼굴 위치를 저장했어요'); standRefresh(); standEditPaint(); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+  const cur = stExpr(code, STE.sel), l = (STAND[code].exprs || []).map(e => { if (!cur || e.id !== cur.id) return e; const o = Object.assign({}, e); if (STE.own) o.face = face; else delete o.face; return o; });
+  const up = STE.own ? { exprs: l } : { face, exprs: l };   // 따로: 그 표정에만 · 공통: 캐릭터 위치 (그 표정의 따로 위치는 지움)
+  try { await B.update('stand/' + code, up); STAND[code].exprs = l; if (!STE.own) STAND[code].face = face; STFACE = {}; Object.keys(ST_FP).forEach(k => delete ST_FP[k]); toast('얼굴 위치를 저장했어요'); standRefresh(); standEditPaint(); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 /* KP: 데이터 관리 칸 */
 function standKpHtml() {
