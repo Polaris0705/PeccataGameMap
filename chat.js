@@ -17,6 +17,7 @@ const dmId = (a, b) => 'dm_' + [a, b].sort().join('_');
 const dmOther = id => id.split('_').slice(1).find(x => x !== ME.uid);
 const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const ymdhm = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getFullYear() % 100)}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${hhmm(t)}`; };   // 채팅 시간: yy/mm/dd hh:mm
 const fullTime = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(t)}`; };
 function readMap() { try { return JSON.parse(localStorage.getItem('peccata_read_' + (ME && ME.uid)) || '{}'); } catch (e) { return {}; } }
 function setRead(ch, t) { const m = readMap(); if ((m[ch] || 0) >= t) return; m[ch] = t; try { localStorage.setItem('peccata_read_' + ME.uid, JSON.stringify(m)); } catch (e) {} }
@@ -225,7 +226,7 @@ function msgHtml(m, prev) {
   const sp = speakerOf(m), mine = m.uid === ME.uid, sel = CH.sel === m.id;
   const body = `${m.text ? `<div class="tx">${fmtText(m.text)}</div>` : ''}${m.img ? `<img class="mimg" src="${m.img}" alt="" onclick="event.stopPropagation();viewImg('${m.id}')">` : ''}${m.dice ? diceHtml(m.dice) : ''}`;
   const acts = sel && (mine || IS_ADMIN) ? `<div class="macts">${mine && m.text && !m.dice ? `<button class="sm" onclick="event.stopPropagation();editMsg('${m.id}')">수정</button>` : ''}<button class="sm danger" onclick="event.stopPropagation();delMsg('${m.id}')">삭제</button></div>` : '';
-  const time = `<span class="mt">${hhmm(m.at)}${m.edited ? ' · 수정됨' : ''}</span>`;
+  const time = `<span class="mt">${ymdhm(m.at)}${m.edited ? ' · 수정됨' : ''}</span>`;
   const tome = (m.mentions || []).includes(ME.uid) ? ' tome' : '';
   if (m.kind === 'narr') return `<div class="msg narr${tome}" onclick="selMsg('${m.id}')"><div class="nb">${body}<div>${time}</div>${acts}</div></div>`;
   const grouped = prev && !prev.deleted && prev.kind !== 'narr' && prev.uid === m.uid && prev.code === m.code && prev.kind === m.kind && m.at - prev.at < 180000;
