@@ -35,8 +35,8 @@ function chatOnAuth(u) {
       l.forEach(c => { CH.meta[c.id] = c; if (c.type === 'secret') chanSub(c.id); });
       if (!CH.defaultsDone) {
         CH.defaultsDone = true;
-        if (!l.find(c => c.id === 'rp')) B.set('channels/rp', { name: 'RP', type: 'public', locked: false, at: Date.now() });
-        if (!l.find(c => c.id === 'ooc')) B.set('channels/ooc', { name: '잡담 (OOC)', type: 'ooc', locked: false, at: Date.now() });
+        if (!l.find(c => c.id === 'rp')) B.set('channels/rp', { name: '메인', type: 'public', locked: false, at: Date.now() });
+        if (!l.find(c => c.id === 'ooc')) B.set('channels/ooc', { name: '잡담', type: 'ooc', locked: false, at: Date.now() });
       }
       chatData();
     }));
@@ -89,8 +89,8 @@ function chanList() {
 }
 function chanTitle(id) {
   if (id.startsWith('dm_')) { const u = userOf(dmOther(id)); return u ? (isAdminEmail(u.email) ? 'KP · ' : '') + uname(u) + (u.ho ? ` (${cname(u.ho)})` : '') : '귓속말'; }
-  const m = CH.meta[id]; if (m && m.name) return m.name;
-  return id === 'rp' ? 'RP' : id === 'ooc' ? '잡담 (OOC)' : '…';
+  const m = CH.meta[id]; if (m && m.name) return ({ 'RP': '메인', '잡담 (OOC)': '잡담' })[m.name] || m.name;   // 예전 기본 이름은 새 이름으로
+  return id === 'rp' ? '메인' : id === 'ooc' ? '잡담' : '…';
 }
 const isLocked = (id = CH.cur) => !!(CH.meta[id] && CH.meta[id].locked);
 function unread(id) {
@@ -116,7 +116,7 @@ function chatHeadHtml() {
   if (id.startsWith('dm_')) info = '둘만 보는 귓속말';
   else if (m && m.type === 'secret') info = '참여: ' + (m.members || []).map(cname).join(', ') + ' · KP';
   else if (id === 'ooc') info = '캐릭터 밖 잡담 채널';
-  else info = '모두가 함께하는 RP 채널';
+  else info = '메인 룸';
   const mem = typeof isOnline === 'function' ? chanMemberUids(id).map(u => USERS.find(x => x.id === u)).filter(u => u && (u.ho || isAdminEmail(u.email))).sort((a, b) => isOnline(b) - isOnline(a)) : [];
   const who = mem.length ? `<div style="font-size:.74rem;margin-top:2px">${mem.map(u => `<span style="margin-right:6px;${isOnline(u) ? '' : 'opacity:.5'}"><span class="odot${isOnline(u) ? '' : ' off'}"></span>${esc(u.ho ? cname(u.ho) : uname(u))}</span>`).join('')}</div>` : '';
   return `<div><b>${esc(chanTitle(id))}</b>${isLocked() ? ' <span class="badge rejected">🔒 잠김</span>' : ''}<div class="muted" style="font-size:.78rem">${esc(info)}</div>${who}</div>
@@ -257,7 +257,7 @@ function chatInputHtml() {
   if (isLocked() && !IS_ADMIN) return `<p class="muted" style="text-align:center;margin:8px 0">🔒 KP가 이 채널을 잠금</p>`;
   const npcOpts = NPC_CODES.map(c => `<option value="${c}" ${CH.speaker === c ? 'selected' : ''}>${esc(cname(c))}</option>`).join('');
   const speaker = IS_ADMIN
-    ? `<select class="spk" onchange="CH.speaker=this.value"><option value="narr" ${CH.speaker === 'narr' ? 'selected' : ''}>KP 나레이션</option><option value="ooc" ${CH.speaker === 'ooc' ? 'selected' : ''}>KP (OOC)</option>${myHo() ? `<option value="${myHo()}" ${CH.speaker === myHo() ? 'selected' : ''}>${esc(cname(myHo()))} (내 HO)</option>` : ''}${npcOpts}</select>`
+    ? `<select class="spk" onchange="CH.speaker=this.value"><option value="narr" ${CH.speaker === 'narr' ? 'selected' : ''}>KP 나레이션</option><option value="ooc" ${CH.speaker === 'ooc' ? 'selected' : ''}>KP (OOC)</option>${myHo() ? `<option value="${myHo()}" ${CH.speaker === myHo() ? 'selected' : ''}>${esc(cname(myHo()))} (HO)</option>` : ''}${npcOpts}</select>`
     : `<div class="toggles"><button class="sm ${CH.kind === 'ic' ? 'on' : ''}" onclick="setKind('ic')">${esc(cname(myHo()))}</button><button class="sm ${CH.kind === 'ooc' ? 'on' : ''}" onclick="setKind('ooc')">OOC</button></div>`;
   const dice = CH.diceOpen ? `<div class="dicebar">${['1d100', '1d6', '1d3', '1d4', '1d8', '1d10', '1d20', '2d6', '3d6'].map(e => `<button class="sm" onclick="quickRoll('${e}')">${e}</button>`).join('')}
      <span class="row" style="flex:1 1 180px;gap:4px;flex-wrap:nowrap"><input id="skillIn" inputmode="numeric" placeholder="기능치" style="width:80px;padding:5px 8px" onkeydown="if(event.key==='Enter'){event.preventDefault();skillRoll()}"><button class="sm primary" onclick="skillRoll()">판정</button></span></div>` : '';

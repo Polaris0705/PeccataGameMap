@@ -127,11 +127,14 @@ function pxUnscan() { document.querySelectorAll('i.pxi').forEach(i => i.replaceW
 let TXRULES = [], TXRE = null, TXMAP = {}, TXEDIT = false, TXPASS = false;
 const TXORIG = new WeakMap(), TXOUT = new WeakMap();
 const TX_SKIP = 'input,textarea,script,style,.tx,.note,.utext,.notx,[contenteditable]';
+/* 기본으로 바꿔 두는 글자 (설정 파일 · 저장된 이름에서 오는 것). KP가 고친 글자가 있으면 그게 먼저 */
+const TX_BASE = [{ a: '숲속 저택', b: 'Ⅶ・Peccata' }, { a: '햄카타', b: 'Ⅶ・peccata' }];
 function txBuild() {
-  TXMAP = {}; TXRULES.forEach(r => { if (r && r.a) TXMAP[r.a] = r.b == null ? '' : String(r.b); });
+  TXMAP = {}; TX_BASE.concat(TXRULES).forEach(r => { if (r && r.a) TXMAP[r.a] = r.b == null ? '' : String(r.b); });
   const keys = Object.keys(TXMAP).sort((x, y) => y.length - x.length);
   TXRE = keys.length ? new RegExp(keys.map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'g') : null;
 }
+txBuild();
 function txNode(n) {
   if (!TXRE) return; const v = n.nodeValue; if (!v || TXOUT.get(n) === v) return;
   const p = n.parentElement; if (!p || p.closest(TX_SKIP)) return;

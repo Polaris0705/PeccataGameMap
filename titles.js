@@ -13,7 +13,7 @@ const KT_COND = {
   stole: { l: '금고 털기 성공', u: '회' },
   earned: { l: '누적 은화', u: '은화' },
   streak: { l: '미션 연속 완주', u: '일' },
-  drop: { l: '찻잔 떨어뜨리기 최고 점수', u: '점' },
+  drop: { l: '쿠키 게임 최고 점수', u: '점' },
   shelf: { l: '서재 선반 정리 클리어', u: '단계' }
 };
 const ktCondTxt = c => { if (!c || !KT_COND[c.t]) return '직접 수여만'; const k = KT_COND[c.t]; return k.noN ? k.l : `${k.l} ${c.n}${k.u} 이상`; };

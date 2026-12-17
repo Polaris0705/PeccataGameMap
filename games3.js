@@ -1,5 +1,5 @@
 /* =========================================================
-   햄카타 — 손맛 장치 · 오늘의 미션 · 주간 랭킹 · 찻잔 떨어뜨리기 · 부엌 머지
+   햄카타 — 손맛 장치 · 오늘의 미션 · 주간 랭킹 · 쿠키 게임 · 부엌 머지
    (games.js · games2.js · tycoon.js 뒤에 로드)
    ========================================================= */
 
@@ -64,7 +64,7 @@ function msText(m) {
   const f = FEATS[m.g] || {}, nm = `${f.ic || ''} ${f.n || ''}`;
   if (m.k === 'play') return `${nm} ${m.n}판 하기`;
   if (m.k === 'star') return `${nm}에서 별 ${m.n}개 이상 받기`;
-  if (m.k === 'tier') return `🍵 찻잔 떨어뜨리기에서 ${DROP_T[m.n][1]} ${DROP_T[m.n][2]} 만들기`;
+  if (m.k === 'tier') return `🍵 쿠키 게임에서 ${DROP_T[m.n][1]} ${DROP_T[m.n][2]} 만들기`;
   if (m.k === 'order') return `🧺 부엌 주문 ${m.n}개 채우기`;
   if (m.k === 'coin') return `🪙 은화 ${m.n}닢 벌기`;
   return '';
@@ -122,7 +122,7 @@ setInterval(() => {      // 지난주 1위 칭호
   if (!top || !top.e) return; P.wkWin = lw; if (top.id === ME.uid) { const h = grantTitle('t_week'); if (h) modal(`<h2 style="color:var(--gold2);margin-top:0">👑 지난주 1위!</h2>${h}<button class="primary" onclick="closeModal()">확인</button>`); } else saveP();
 }, 20000);
 
-/* ================= 찻잔 떨어뜨리기 (합치기 + 오늘의 죄 + 죄의 문) ================= */
+/* ================= 쿠키 게임 (합치기 + 오늘의 죄 + 죄의 문) ================= */
 const DROP_T = [[7, '🍬', '별사탕', '#f2a8c8', 1], [10, '🍡', '경단', '#efd2dc', 3], [13, '🍪', '쿠키', '#cf9a5c', 6], [16, '🍵', '찻잔', '#8fbf86', 10], [20, '🧁', '컵케이크', '#e898b2', 16], [24, '🥧', '파이', '#cf9048', 25], [28, '🍮', '푸딩', '#e8c058', 40], [33, '🍰', '조각 케이크', '#f4e4d2', 60], [38, '🎂', '홀케이크', '#f0cce0', 100]];
 const DIMG = {}; [...Array(9).keys()].map(i => 'd' + i).concat(['d_bg']).forEach(n => { const im = new Image(); im.onload = () => DIMG[n] = im; artLoad(`img/games/${n}.png`, im); });
 const dPic = (t, h) => `<img src="${artUrl(`img/games/d${t}.png`)}" alt="${DROP_T[t][1]}" style="height:${h}px;image-rendering:pixelated;vertical-align:middle">`;
@@ -134,7 +134,7 @@ const todaySin = () => { const n = Math.floor((Date.now() + 9 * 36e5) / 864e5); 
 let DROP = null;
 VIEWS.sins = () => {
   const s = todaySin(), mine = mySin() === s;
-  return `<div class="panel"><h2>🍵 찻잔 떨어뜨리기</h2>
+  return `<div class="panel"><h2>🍵 쿠키 게임</h2>
    <div class="item" style="margin:6px 0 10px;border-color:var(--gold)"><div><b>오늘의 죄 · ${SIN_EMB[s]} ${sinName(s)}</b><div class="muted" style="font-size:.85rem">${SIN_RULE[s]}${mine ? ' · <b style="color:var(--gold2)">내 죄의 날! 은화 ×1.5</b>' : ''}</div></div></div>
    <p class="muted">같은 다과끼리 합쳐요. 연달아 합치면 <b>콤보</b>, 6콤보는 <b>피버</b>(2배). 🎂 둘은 +500! 빨간 선을 넘으면 끝나요.</p>
    <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:1.25rem;margin:6px 0">${DROP_T.map((t, i) => dPic(i, 22)).join('<span class="muted" style="font-size:.7rem">›</span>')}<span class="muted" style="font-size:.7rem">›</span>💥</div>
@@ -285,7 +285,7 @@ function dropEnd(quit) {
 }
 
 /* ---------- 이름 · 설명 ---------- */
-FEATS.sins = { n: '찻잔 떨어뜨리기', ic: '🍵', d: '같은 다과를 합쳐 더 큰 다과로' };
+FEATS.sins = { n: '쿠키 게임', ic: '🍵', d: '내가 만든 쿠키 너를 위해 구웠지' };
 
 /* ================= 부엌 머지 (티룸 타이쿤 안) ================= */
 const KM_CH = {

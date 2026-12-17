@@ -5,11 +5,11 @@ const FEATS = {
   garden:   { n: '온실',          ic: '🌿', d: '씨앗 심고 수확하기' },
   shop:     { n: '상점',          ic: '🛍', d: '칭호와 이름표 테두리' },
   rank:     { n: '랭킹',          ic: '🏆', d: '이번 주 · 전체 은화 순위' },
-  tycoon:   { n: '티룸 타이쿤',    ic: '🍵', d: '손님 주문 맞춰 내기' },
-  sins:     { n: '찻잔 떨어뜨리기', ic: '🍵', d: '같은 다과 합치기' },
+  tycoon:   { n: '티룸 타이쿤',    ic: '🍵', d: '좋은 티타임 위대한 티타임' },
+  sins:     { n: '쿠키 게임', ic: '🍵', d: '내가 만든 쿠키 너를 위해 구웠지' },
   memory:   { n: '카드 짝맞추기',  ic: '🃏', d: '같은 그림 찾기' },
   tarot:    { n: '타로 운세',      ic: '🔮', d: '하루 한 장' },
-  blackjack:{ n: '살롱 블랙잭',    ic: '♠️', d: '여럿이 은화 걸기' }
+  blackjack:{ n: '블랙잭',    ic: '♠️', d: '여럿이 은화 걸기' }
 };
 const FEAT_KEYS = Object.keys(FEATS);
 let GAME = null; window.GAME_LOCK = false;
@@ -45,7 +45,7 @@ function memStart() {
   lockGame(() => tos.forEach(clearTimeout)); draw();
 }
 
-/* ================= 살롱 블랙잭 (여럿이) ================= */
+/* ================= 블랙잭 (여럿이) ================= */
 const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
 function bjVal(h) { let v = 0, a = 0; (h || []).forEach(c => { const r = c.slice(0, -1); if (r === 'A') { a++; v += 11; } else v += ['J', 'Q', 'K'].includes(r) ? 10 : +r; }); while (v > 21 && a) { v -= 10; a--; } return v; }
 const cardHtml = (c, hide) => hide ? '<span class="pc back">🂠</span>' : `<span class="pc ${/[♥♦]/.test(c) ? 'red' : ''}">${c}</span>`;
@@ -110,7 +110,7 @@ const BJ_RES = { win: '승리', bj: '블랙잭!', push: '무승부', lose: '패�
 VIEWS.blackjack = () => {
   const s = BJ || bjFresh(), me = s.seats[ME.uid], seats = Object.entries(s.seats), playing = s.phase === 'play', turnU = playing ? s.order[s.turn] : null;
   const dealerHtml = (s.dealer || []).map((c, i) => cardHtml(c, playing && i === 1)).join('') || '<span class="muted">-</span>';
-  return `<div class="panel"><h2>♠️ 살롱 블랙잭</h2><p class="muted">딜러보다 21에 가까우면 승리(2배), 블랙잭은 2.5배.</p>
+  return `<div class="panel"><h2>♠️ 블랙잭</h2><p class="muted">딜러보다 21에 가까우면 승리(2배), 블랙잭은 2.5배.</p>
    <div class="card"><b>딜러</b> ${playing ? '' : s.dealer.length ? `<span class="muted">(${bjVal(s.dealer)})</span>` : ''}<div style="margin-top:4px">${dealerHtml}</div></div>
    ${seats.map(([u, p]) => `<div class="card" style="${u === turnU ? 'border-color:var(--gold)' : ''}"><div class="h"><b>${esc(p.name)}${u === ME.uid ? ' (나)' : ''}</b><span class="muted">걸음 ${p.bet}${p.hand.length ? ' · ' + bjVal(p.hand) : ''}${p.st === 'bust' ? ' · 버스트' : p.st === 'bj' ? ' · 블랙잭' : ''}${s.phase === 'done' && p.res ? ' · <b>' + BJ_RES[p.res] + '</b>' : u === turnU ? ' · 차례' : ''}</span></div><div>${p.hand.map(c => cardHtml(c)).join('')}</div></div>`).join('') || '<p class="muted">아직 아무도 앉지 않아요.</p>'}
    <div style="margin-top:10px">

@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="햄카타">
-<title>햄카타</title>
+<meta name="apple-mobile-web-app-title" content="Ⅶ・peccata">
+<title>Ⅶ・peccata</title>
 <link rel="preload" href="fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
 <script src="icons.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -401,10 +401,12 @@ body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transfo
 <script>
 /* 설정은 config.js에 있음. 여기는 기본값 (config.js가 없으면 데모 모드). */
 const CONFIG = (()=>{
-  const D={title:"햄카타",butler:"집사",firebase:{apiKey:""},adminEmails:["kp1@example.com","kp2@example.com"],
+  const D={title:"Ⅶ・peccata",butler:"집사",firebase:{apiKey:""},adminEmails:["kp1@example.com","kp2@example.com"],
     hoSins:{HO1:'wrath',HO2:'greed',HO3:'sloth',HO4:'gluttony',HO5:'pride',HO6:'envy',HO7:'lust'},startCoins:30,cocEdition:6,vapidPublicKey:""};
   const U=window.APP_CONFIG||{};
-  return Object.assign({},D,U,{firebase:Object.assign({},D.firebase,U.firebase||{}),hoSins:Object.assign({},D.hoSins,U.hoSins||{})});
+  const C=Object.assign({},D,U,{firebase:Object.assign({},D.firebase,U.firebase||{}),hoSins:Object.assign({},D.hoSins,U.hoSins||{})});
+  if(['햄카타','숲속 저택'].includes(C.title))C.title=D.title;   // 예전 이름이면 새 이름으로
+  return C;
 })();
 /* ========================================================= */
 const DEMO = !CONFIG.firebase.apiKey;
@@ -940,7 +942,7 @@ function profileModal(){
     <div class="row" style="justify-content:center"><label class="btnlike">사진 선택<input type="file" accept="image/*" style="display:none" onchange="pfImg(this,'${k}')"></label>${PF[k]?`<button class="sm" onclick="PF.${k}='';profileModal()">지우기</button>`:''}</div></div>`;
   modal(`<h2 style="color:var(--gold2);margin-top:0">👤 프로필 편집</h2>
    <label class="f">이름 (닉네임)</label><input maxlength="20" value="${esc(PF.name)}" oninput="PF.name=this.value">
-   <div class="grid g2" style="margin-top:12px">${box('avatar','PL 사진 (OOC · 메뉴)','🙂')}${PROF.ho?box('charImg','캐릭터 초상화 · '+esc(cname(PROF.ho)),'🎭'):''}</div>
+   <div class="grid g2" style="margin-top:12px">${box('avatar','PL 인장 (잡담 · 메뉴)','🙂')}${PROF.ho?box('charImg','캐릭터 인장 · '+esc(cname(PROF.ho)),'🎭'):''}</div>
    <p class="muted">채팅·이름표·지도 토큰에 쓰여요. 비우면 스케줄러 그림을 써요.</p>
    <label class="muted" style="display:block;margin-top:8px"><input type="checkbox" style="width:auto" ${PROF.shareLoc?'checked':''} onchange="setShare(this.checked)"> 지도에서 내 위치를 다른 사람에게 보여주기</label>
    <div class="row" style="margin-top:8px"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveProfile()">저장</button></div>`);
@@ -1280,7 +1282,7 @@ VIEWS.map=()=>{
      <div class="grid g3">${sm?`<button class="room solved" onclick="enterSub('${sub}')"><div class="rn">🚪 ${esc(sm.name)} 안으로</div><div class="muted" style="font-size:.8rem">세부 지도 보기</div></button>`:''}
      ${hoRoomOf(cur.name)?(()=>{const c=hoRoomOf(cur.name),mine=myHo()===c;return `<button class="room solved" onclick="enterHoRoom('${c}')"><div class="rn">🚪 ${esc(cname(c))}의 방 ${mine?'(내 방)':'들어가기'}</div><div class="muted" style="font-size:.8rem">${mine?'꾸미러 가기':'구경하기 · 방명록'}</div></button>`;})():''}
      ${fs.map(featCard).join('')}
-     ${myHo()?`<button class="room" onclick="bookAt(${JSON.stringify(cur.name).replace(/"/g,'&quot;')})"><div class="rn">🗝 이곳 조사 예약</div><div class="muted" style="font-size:.8rem">일정표에서 시간 고르기</div></button>`:''}</div>
+     ${myHo()?`<button class="room" onclick="bookAt(${JSON.stringify(cur.name).replace(/"/g,'&quot;')})"><div class="rn">🗝 이곳 조사 예약</div><div class="muted" style="font-size:.8rem">조사하러 가기</div></button>`:''}</div>
      ${!fs.length&&!sm&&!hoRoomOf(cur.name)?'<p class="muted">이 방에서 할 수 있는 건 조사뿐인 것 같아요.</p>':''}</div>`;}
   h+=extraPanel();
   return h;
