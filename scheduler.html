@@ -88,6 +88,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:va
 .slot-in{width:100%;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 1px;gap:1px;}
 .slot-in>*{flex-shrink:0}
 .slot-txt{font-size:9px;line-height:1.35;text-align:center;overflow:hidden;width:100%;padding:1px 2px;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.sch-one .slot-txt{font-size:11px;-webkit-line-clamp:3}   /* 하루씩 보기: 칸이 넓으니 글자 크게 · 세 줄까지 */
 .slot-pimgs{display:flex;gap:1px;justify-content:center;}
 .slot-pimg{width:18px;height:18px;border-radius:50%;object-fit:cover;border:1px solid rgba(0,0,0,.15);box-shadow:0 1px 3px rgba(0,0,0,.15);}
 .day-gap{width:5px;flex-shrink:0;background:var(--bg);align-self:stretch;}
@@ -927,7 +928,7 @@ function renderSchedule(){
         if(a&&isDeparted(c,d,s)){
           // 이탈 이후인데 기존 배정이 있으면 이탈로 표시
           const reason=departureReason(c);
-          h+=`<div class="slot departed" title="${reason}"><div class="slot-in"><div class="slot-txt" style="color:var(--text3);font-size:8px;">✈ ${reason.substring(0,4)}</div></div></div>`;
+          h+=`<div class="slot departed" title="${reason}"><div class="slot-in"><div class="slot-txt" style="color:var(--text3);font-size:8px;">✈ ${_esc(reason)}</div></div></div>`;
         } else if(a){
           const ci=pIdx(a.place);
           const pimgs=a.participants.filter(p=>p!==c).slice(0,3).map(p=>tokenTag(p,18)).join('');
@@ -938,13 +939,13 @@ function renderSchedule(){
           const border=isEv?col+'60':col+'80';
           const borderStyle=isEv?`2px dashed ${col}80`:`1px solid ${col}80`;
           h+=`<div class="slot filled" style="background:${bg};border:${borderStyle};" onclick="clickSlot('${c}',${d},${s})" title="${isEv?'[이벤트] ':''}${a.place}${a.action?': '+a.action:''}\n참가: ${a.participants.map(p=>S.names[p]).join(', ')}">
-            <div class="slot-in">${badge}<div class="slot-txt" style="color:${col};opacity:${isEv?0.8:1};">${(a.place||'').substring(0,5)}</div>
+            <div class="slot-in">${badge}<div class="slot-txt" style="color:${col};opacity:${isEv?0.8:1};">${_esc(a.place||'')}</div>
             <div class="slot-pimgs">${pimgs}</div></div></div>`;
         } else if(isDeparted(c,d,s)){
           const reason=departureReason(c);
           h+=`<div class="slot departed" title="${reason}">
             <div class="slot-in">
-              <div class="slot-txt" style="color:var(--text3);font-size:8px;">✈ ${reason.substring(0,4)}</div>
+              <div class="slot-txt" style="color:var(--text3);font-size:8px;">✈ ${_esc(reason)}</div>
             </div>
           </div>`;
         } else {
@@ -959,7 +960,7 @@ function renderSchedule(){
     }
     h+='</div></div>';
   });
-  wrap.innerHTML=h;renderSidebar();validate();renderCevBanner();
+  wrap.innerHTML=h;wrap.classList.toggle("sch-one",!SCH_ALL);renderSidebar();validate();renderCevBanner();
 }
 
 function clickSlot(c,d,s){
