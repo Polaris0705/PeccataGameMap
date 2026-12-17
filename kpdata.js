@@ -82,7 +82,8 @@ VIEWS.kdata = () => {
    <div class="row"><button class="primary" onclick="kdBackup()">⬇ 백업 내려받기</button><button onclick="kdRestorePick()">⬆ 백업에서 복원</button></div></div>
 
   <div class="panel"><h2>⚠ 전체 초기화</h2><p class="muted">전체 PL 은화·방·쪽지·게임 기록 초기화 (계정·HO·아이템·스케줄 유지) · 백업 먼저</p>
-   <button onclick="kdResetAll()" style="border-color:#a44;color:#f99">전체 진행 초기화</button></div>`;
+   <button onclick="kdResetAll()" style="border-color:#a44;color:#f99">전체 진행 초기화</button></div>
+  ${kdChatResetHtml()}`;
 };
 /* 🏗 방 크기(증축) 관리 — KP 자기 방 포함 모든 방. 은화 없이 바로 정함 */
 function kdRoomExtHtml(rows) {
@@ -172,4 +173,29 @@ function kdRestorePick() {
     for (const [c, list] of Object.entries(data.cols)) for (const { id, d } of list) { try { await B.set(c + '/' + id, d); ok++; } catch (e) { bad++; } }
     toast(`복원했어요: ${ok}개${bad ? ` (${bad}개는 권한이 없어 건너뛰었어요)` : ''}`); };
   inp.click();
+}
+
+/* 채팅 초기화: 고른 채널의 메시지를 모두 지움 (채널 자체 · 설정은 그대로) */
+function kdChatChans() {
+  const L = [['rp', '# 메인'], ['ooc', '# 잡담'], ['meet', '# 회의실']];
+  if (typeof CH !== 'undefined') Object.values(CH.meta || {}).filter(c => c.type === 'secret').forEach(c => L.push([c.id, '🕯 ' + (c.name || c.id)]));
+  L.push(['__dm', '✉ 귓속말 전부']);
+  return L;
+}
+function kdChatResetHtml() {
+  return `<div class="panel"><h2>💬 채팅 초기화</h2><p class="muted">고른 채널의 메시지를 모두 지워요. 채널 · 비밀 채널 멤버 · 잠금 설정은 그대로예요. 남겨 둘 대화는 먼저 채팅 위 「로그」로 받아 두세요.</p>
+   <div class="toggles" id="kdChatSel" style="margin:6px 0">${kdChatChans().map(([id, n]) => `<label class="sm" style="display:inline-flex;gap:4px;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px;cursor:pointer"><input type="checkbox" value="${id}" style="width:auto"> ${esc(n)}</label>`).join('')}</div>
+   <button onclick="kdChatReset()" style="border-color:#a44;color:#f99">고른 채팅 초기화</button></div>`;
+}
+async function kdChatReset() {
+  const sel = [...document.querySelectorAll('#kdChatSel input:checked')].map(x => x.value); if (!sel.length) return toast('초기화할 채널을 골라 주세요');
+  let chans = sel.filter(x => x !== '__dm');
+  if (sel.includes('__dm')) { const ids = new Set(); (USERS || []).forEach(a => (USERS || []).forEach(b => { if (a.id < b.id) ids.add('dm_' + a.id + '_' + b.id); })); if (typeof CH !== 'undefined') Object.keys(CH.msgs || {}).filter(k => k.startsWith('dm_')).forEach(k => ids.add(k)); chans = chans.concat([...ids]); }
+  if (prompt(`고른 채팅의 메시지를 모두 지워요. 되돌릴 수 없어요.\n계속하려면 "초기화"라고 적어 주세요.`) !== '초기화') return toast('취소했어요');
+  let n = 0;
+  for (const ch of chans) {
+    let l = []; try { l = await B.getCol('channels/' + ch + '/msgs'); } catch (e) { continue; }
+    for (let i = 0; i < l.length; i += 400) { const ops = l.slice(i, i + 400).map(m => ({ op: 'del', path: 'channels/' + ch + '/msgs/' + m.id })); try { await B.batch(ops); n += ops.length; } catch (e) { toast('일부를 지우지 못했어요: ' + (e.code || e.message)); } }
+  }
+  toast(`메시지 ${n}개를 지웠어요`); render();
 }
