@@ -1183,7 +1183,7 @@ function lobbyFold(){const box=document.getElementById('lobbyFold');if(!box)retu
     head.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;const o=pn.classList.toggle('folded');const s2=foldGet();s2[k]=!o;try{localStorage.setItem('peccata_fold',JSON.stringify(s2));}catch(e){}});});}
 
 /* ---- 진행 시간대 ---- */
-const TOD_NAME={morning:'아침',day:'낮',evening:'저녁',night:'밤'},TOD_EMO={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
+const TOD_NAME={morning:'오전',day:'오후',evening:'저녁',night:'밤'},TOD_EMO={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
 const TOD_IC={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
 const curTod=()=>(PUB&&PUB.clock&&PUB.clock.tod)||'';
 function clockBadge(){const c=PUB&&PUB.clock;if(!c)return '';const SY='①②③④⑤⑥⑦⑧⑨⑩';

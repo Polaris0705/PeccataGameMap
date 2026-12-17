@@ -70,7 +70,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:va
 .sch-nowbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:11px;font-family:var(--font);color:var(--text2)}.sch-nowbar label{display:flex;gap:3px;align-items:center;cursor:pointer}
 .slot-hcol{flex:1;text-align:center;font-size:10px;color:var(--text3);font-family:var(--font);display:flex;justify-content:center;gap:3px;align-items:center;}
 .slot-hcol .sl-num,.slot-hcol .sl-tod{cursor:pointer;padding:0 2px;}
-.slot-hcol .sl-tod{font-size:11px;opacity:.85}
+.slot-hcol .sl-tod{font-size:11px;opacity:.85;cursor:default}
+.sch-daynav{display:flex;align-items:center;gap:8px;margin:4px 0 8px;font-family:var(--font)}.sch-daynav b{min-width:70px;text-align:center}
 .slot-hcol.now{background:var(--accent3);color:var(--accent);font-weight:700;outline:1px solid var(--accent2);}
 .sch-row{display:flex;align-items:stretch;margin-bottom:3px;flex:1 0 auto;min-height:32px;}
 .row-label{width:150px;min-width:150px;display:flex;align-items:center;gap:4px;padding-right:6px;justify-content:flex-end;align-self:center;}
@@ -591,7 +592,7 @@ const DEFAULT_PCOLS=['#d4924c','#4caa7e','#4c7ec9','#9b6ec9','#c97a4c','#4caaa0'
 
 let S={
   days:6,
-  slotsPerDay: [3,3,3,3,3,3], // (1) Day별 슬롯 수 배열 · 기본 Day 0~5
+  slotsPerDay: [1,3,3,3,3,3], // Day별 슬롯 수 (고정: Day 0은 1칸, 그 뒤 3칸)
   dayNames: ['Day 0','Day 1','Day 2','Day 3','Day 4','Day 5'],
   names: Object.fromEntries(ALL.map(c=>[c,c])),
   portraits: {},
@@ -636,7 +637,14 @@ function pIdx(p){if(S.pcIdx[p]===undefined)S.pcIdx[p]=Object.keys(S.pcIdx).lengt
 function key(d,s){return`d${d}s${s}`;}
 function getA(c,d,s){return(S.schedule[c]||{})[key(d,s)]||null;}
 function setA(c,d,s,v){if(!S.schedule[c])S.schedule[c]={};v===null?delete S.schedule[c][key(d,s)]:S.schedule[c][key(d,s)]=v;}
-function slotsOf(d){return S.slotsPerDay[d-1]||3;}  // (1) Day d의 슬롯 수
+function slotsOf(d){return d===1?1:3;}  // 슬롯 고정: Day 0은 1칸(밤), 그 뒤는 3칸(오전 · 오후 · 밤)
+const TOD_AUTO=(d,s)=>slotsOf(d)===1?'night':['morning','day','night'][s-1]||'night';
+const TOD_TXT={morning:'오전',day:'오후',evening:'저녁',night:'밤'};
+function fixDays(){S.slotsPerDay=Array.from({length:S.days},(_,i)=>slotsOf(i+1));S.tod={};for(let d=1;d<=S.days;d++)for(let x=1;x<=slotsOf(d);x++)S.tod[d+'_'+x]=TOD_AUTO(d,x);}
+/* 일정표: 기본은 하루씩 보기 (‹ › 로 넘기기) */
+let SCH_ALL=false,SCH_DAY=0;
+function schRange(){if(SCH_ALL)return[1,S.days];let d=SCH_DAY||(S.now&&S.now.d)||1;d=Math.min(Math.max(1,d),S.days);SCH_DAY=d;return[d,d];}
+function schGo(k){SCH_ALL=false;SCH_DAY=Math.min(Math.max(1,(SCH_DAY||1)+k),S.days);renderSchedule();}
 function isFixed(c,d,s){return false;}  // (4) NPC 이벤트 탭 제거 → 고정 없음
 // 이탈: dep.day/dep.slot 기준 그 시점 포함 이후 슬롯 모두 잠김
 function isDeparted(c,d,s){
@@ -824,7 +832,7 @@ function clearDeparture(){
 /* ═══════════════ DAY / SLOT MANAGEMENT ═══════════════ */
 function addDay(){
   S.days++;
-  S.slotsPerDay.push(3);
+  S.slotsPerDay.push(3);fixDays();
   S.dayNames.push('Day '+(S.days-1));
   updateDayLabel();renderSchedule();updateMapDaySelect();
 }
@@ -882,36 +890,36 @@ function setAutoCall(v){try{localStorage.setItem('peccata_autocall',v?'1':'0');}
 
 /* ═══════════════ SCHEDULE ═══════════════ */
 function renderSchedule(){
+  fixDays();
   const wrap=document.getElementById('schWrap');
   let h='';
   h+=`<div class="sch-nowbar"><button class="btn sm pri" onclick="nextNow()" title="지금 진행 중인 칸을 한 칸 넘겨요 (날도 넘어가요)">▶ 다음 칸으로</button><span>${S.now?`지금: <b>${S.dayNames[S.now.d-1]||'Day '+(S.now.d-1)} ${SYM10[S.now.s-1]||S.now.s}</b>`:'진행 중인 칸 없음 (칸 번호를 누르거나 ▶)'}</span><label title="진행 중인 칸이 바뀌면 그 칸 사람을 호출하고, 다음 칸 사람에게 예고를 보냄"><input type="checkbox" ${autoCallOn()?'checked':''} onchange="setAutoCall(this.checked)"> 🔔 자동 호출</label></div>`;
+  const [D0,D1]=schRange();
+  h+=`<div class="sch-daynav"><button class="btn sm" onclick="schGo(-1)" ${!SCH_ALL&&D0<=1?'disabled':''}>‹</button><b>${SCH_ALL?'전체 Day':(S.dayNames[D0-1]||'Day '+(D0-1))}</b><button class="btn sm" onclick="schGo(1)" ${!SCH_ALL&&D0>=S.days?'disabled':''}>›</button>${S.now&&!SCH_ALL&&S.now.d!==D0?`<button class="btn sm" onclick="SCH_DAY=S.now.d;renderSchedule()">지금 날로</button>`:''}<button class="btn sm" onclick="SCH_ALL=!SCH_ALL;renderSchedule()">${SCH_ALL?'하루씩 보기':'전체 보기'}</button></div>`;
   // Day headers
   h+='<div class="sch-day-hdr">';
-  for(let d=1;d<=S.days;d++){
+  for(let d=D0;d<=D1;d++){
     const slots=slotsOf(d);
     h+=`<div class="day-hcol" style="flex:${slots};--n:${slots};">
       <span style="cursor:pointer;" onclick="openDayNameEdit(${d-1})" title="클릭 → 이름 변경">${S.dayNames[d-1]||'Day '+(d-1)}</span>
-      <span onclick="changeSlotsForDay(${d},${slots-1})" style="cursor:pointer;margin-left:4px;font-size:10px;color:var(--text3);" title="슬롯 줄이기">−</span>
-      <span style="font-size:10px;color:var(--text3);">${slots}</span>
-      <span onclick="changeSlotsForDay(${d},${slots+1})" style="cursor:pointer;font-size:10px;color:var(--text3);" title="슬롯 늘리기">+</span>
     </div>`;
-    if(d<S.days)h+='<div style="width:5px;"></div>';
+    if(d<D1)h+='<div style="width:5px;"></div>';
   }
   h+='</div>';
   // Slot sub-headers
   h+='<div class="sch-slot-hdr">';
   const SLOT_SYMS=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
-  for(let d=1;d<=S.days;d++){
+  for(let d=D0;d<=D1;d++){
     const slots=slotsOf(d);
     for(let s=1;s<=slots;s++){const tk=(S.tod||{})[d+'_'+s],isNow=S.now&&S.now.d===d&&S.now.s===s;
-      h+=`<div class="slot-hcol${isNow?' now':''}"><span class="sl-num" onclick="setNowSlot(${d},${s})" title="눌러서 '지금 진행 중'으로 정하기">${isNow?'▶':''}${SLOT_SYMS[s-1]||s}</span><span class="sl-tod" onclick="cycleTod(${d},${s})" title="시간대 바꾸기 (아침→낮→저녁→밤)">${TOD_IC[tk]||'·'}</span></div>`;}
-    if(d<S.days)h+='<div style="width:5px;"></div>';
+      h+=`<div class="slot-hcol${isNow?' now':''}"><span class="sl-num" onclick="setNowSlot(${d},${s})" title="눌러서 '지금 진행 중'으로 정하기">${isNow?'▶':''}${SLOT_SYMS[s-1]||s}</span><span class="sl-tod" title="시간대 (고정)">${TOD_TXT[TOD_AUTO(d,s)]}</span></div>`;}
+    if(d<D1)h+='<div style="width:5px;"></div>';
   }
   h+='</div>';
   // Rows
   ALL.forEach(c=>{
     h+=`<div class="sch-row"><div class="row-label">${portraitTag(c)}<div class="row-lname" title="${S.names[c]}">${S.names[c]}</div></div><div class="cells">`;
-    for(let d=1;d<=S.days;d++){
+    for(let d=D0;d<=D1;d++){
       const slots=slotsOf(d);
       for(let s=1;s<=slots;s++){
         const a=getA(c,d,s);
@@ -946,7 +954,7 @@ function renderSchedule(){
           h+=`<div class="slot" onclick="openAssignFor('${c}',${d},${s})"><div class="slot-in" style="color:var(--text3);font-size:9px;">—</div></div>`;
         }
       }
-      if(d<S.days)h+='<div class="day-gap"></div>';
+      if(d<D1)h+='<div class="day-gap"></div>';
     }
     h+='</div></div>';
   });
@@ -2251,7 +2259,8 @@ function removeBooking(b){
     if(busy()){pending=st;return;}
     pending=null;
     KEYS.forEach(k=>{if(st[k]!==undefined)S[k]=st[k];});
-    while(S.days<6){S.slotsPerDay[S.days]=S.slotsPerDay[S.days]||3;S.dayNames[S.days]=S.dayNames[S.days]||('Day '+S.days);S.days++;}   // 기본 Day 0~5는 늘 있음
+    while(S.days<6){S.dayNames[S.days]=S.dayNames[S.days]||('Day '+S.days);S.days++;}   // 기본 Day 0~5는 늘 있음
+    fixDays();
     ALL.forEach(c=>{if(!S.schedule[c])S.schedule[c]={};if(!S.names[c])S.names[c]=c;});
     if(st.appTitle)document.getElementById('appTitle').textContent=st.appTitle;
     const next=[];
