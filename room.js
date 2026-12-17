@@ -2194,7 +2194,7 @@ VIEWS.room = () => {
      <span class="muted">❤ ${likes} · 📖 ${GUESTBOOK.filter(g => g.owner === RUID()).length}${RAS ? '' : ` · 🎨 염료 ${room.dye}`}</span>${typeof fortBadge === 'function' && !RAS ? fortBadge(P, true) : ''}</div>
    <div class="roomMain">${roomCvHtml(room, 'roomcv' + (RM.edit ? ' editing' : ''))}
    <div class="roomBar"><div class="row roomBtns" style="flex-wrap:wrap;gap:6px;margin-top:8px">
-     <button class="${RM.edit ? 'primary' : ''}" onclick="roomEdit(${!RM.edit})">${RM.edit ? '✔ 꾸미기 끝' : '✏ 꾸미기'}</button>${RM.edit && (room.ext | 0) > 0 ? `<span class="muted" style="align-self:center;font-size:.85rem">📐 방 크기</span>${ROOM_SIZES.slice(0, (room.ext | 0) + 1).map(([c, r], lv) => `<button class="sm ${roomLv(room) === lv ? 'on' : ''}" onclick="roomSizeSet(${lv})">${c}×${r}</button>`).join('')}` : ''}
+     <button class="${RM.edit ? 'primary' : ''}" onclick="roomEdit(${!RM.edit})">${RM.edit ? '✔ 꾸미기 끝' : '✏ 꾸미기'}</button>${RM.edit && (room.ext | 0) > 0 ? `<span class="roomSizes"><span class="muted" style="align-self:center;font-size:.85rem">📐 방 크기</span>${ROOM_SIZES.slice(0, (room.ext | 0) + 1).map(([c, r], lv) => `<button class="sm ${roomLv(room) === lv ? 'on' : ''}" onclick="roomSizeSet(${lv})">${c}×${r}</button>`).join('')}</span>` : ''}
      <button onclick="openFurnShop()">🛒 가구점</button>
      ${RM.edit ? `<button class="sm" title="꾸미기 도움말" onclick="roomTips()">❔ 도움말</button>` : ''}
      ${RAS ? `<button class="primary" onclick="roomAsEnd()">✔ 관리 끝</button></div></div></div>` : `${RM.edit ? '' : `<button onclick="RV=null;go('visit')">👀 놀러 가기</button>

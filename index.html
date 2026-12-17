@@ -258,11 +258,12 @@ canvas{-webkit-tap-highlight-color:transparent}
 @media(min-width:561px){.rcwrap{max-width:min(540px,calc((100vh - 320px) * var(--ar)))!important}   /* PC: 방 그림이 화면 높이를 넘지 않게 → 아래 버튼이 바로 보임 */
  nav{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr))}nav button{min-width:0}   /* PC: 탭 칸 크기를 고르게 (줄이 넘어가도 남은 칸이 늘어나지 않게) */
  #lobbyFold .grid{align-items:start}
- .roomMain{display:flex;gap:14px;align-items:flex-start;justify-content:center}.roomMain .rcwrap{margin:10px 0 0!important;flex:1 1 auto}
- .roomBar{flex:0 0 150px;margin-top:10px;display:flex;flex-direction:column;gap:6px;position:sticky;top:10px}.roomBar .row{flex-direction:column;align-items:stretch;margin-top:0!important;gap:6px!important}.roomBar button{width:100%;text-align:left;padding:8px 10px}.roomBar .roomMoreBtn{display:none}.roomBar .roomMore{display:flex!important;padding-top:6px;border-top:1px solid var(--line)}.roomBar .roomMore button{font-size:.88rem}
+ .roomMain{display:flex;gap:14px;align-items:flex-start}.roomMain .rcwrap{margin:10px auto 0!important;flex:1 1 auto}   /* 방은 남는 칸 가운데, 메뉴는 늘 오른쪽 끝 */
+ .roomBar{flex:0 0 150px;margin-top:10px;display:flex;flex-direction:column;gap:6px;position:sticky;top:10px}.roomBar .row{flex-direction:column;align-items:stretch;margin-top:0!important;gap:6px!important}.roomBar button{width:100%;text-align:left;padding:8px 10px}.roomBar .roomMoreBtn{display:none}.roomBar{flex-basis:150px!important}.roomMain.editing .roomBar{flex-basis:280px!important}.roomBar .roomMore{display:flex!important;padding-top:6px;border-top:1px solid var(--line)}.roomBar .roomMore button{font-size:.88rem}
  .roomBar .row>span.muted{align-self:flex-start!important}
- .roomMain.editing .roomBar{flex:0 1 300px;min-width:220px;max-height:calc(100vh - 20px);overflow:auto}.roomMain.editing .roomBtns{flex-direction:row!important;flex-wrap:wrap}.roomMain.editing .roomBtns button{width:auto}.roomBar .roomedit{margin:0;padding-top:8px;border-top:1px dashed var(--line)}.roomBar .roomedit button{width:auto;text-align:center}.roomBar .roomedit .row{flex-direction:row;flex-wrap:wrap}}
+ .roomMain.editing .roomBar{flex:0 0 280px;max-height:calc(100vh - 20px);overflow:auto}.roomMain.editing .roomBtns{flex-direction:row!important;flex-wrap:wrap}.roomMain.editing .roomBtns button{width:auto}.roomBar .roomedit{margin:0;padding-top:8px;border-top:1px dashed var(--line)}.roomBar .roomedit button{width:auto;text-align:center}.roomBar .roomedit .row{flex-direction:row;flex-wrap:wrap}}
 .roomMore:not(.open){display:none}
+.roomSizes{flex-basis:100%;order:10;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.roomBar .roomSizes{flex-wrap:nowrap;gap:4px}.roomBar .roomSizes>span{display:none}.roomBar .roomSizes button{width:auto;flex:1 1 0;padding:4px 2px;font-size:.8rem;text-align:center}.roomBar .roomSizes::before{content:'📐';align-self:center;font-size:.85rem}
 #lobbyFold>.panel,#lobbyFold>.grid+*{margin-top:12px}
 #lobbyFold .grid{align-items:start}
 .rcard .roomcv{margin-top:0}
