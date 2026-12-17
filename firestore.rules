@@ -17,7 +17,7 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.ho;
     }
     function canChan(ch) {
-      return signedIn() && (ch == 'rp' || ch == 'ooc' || isAdmin()
+      return signedIn() && (ch == 'rp' || ch == 'ooc' || ch == 'meet' || isAdmin()
         || (ch.matches('dm_.+') && request.auth.uid in ch.split('_'))
         || (exists(/databases/$(database)/documents/channels/$(ch)) && get(/databases/$(database)/documents/channels/$(ch)).data.type == 'secret'
             && myHo() in get(/databases/$(database)/documents/channels/$(ch)).data.members));
@@ -192,7 +192,7 @@ service cloud.firestore {
 
     // 규칙 버전 표시: 앱의 RULES_VER 와 같은 이름만 읽힘 → KP 앱이 「규칙을 다시 게시해 주세요」를 띄울지 판단 (규칙을 바꿀 때마다 둘 다 올림)
     match /rulesver/{v} {
-      allow get: if signedIn() && v == 'r269';
+      allow get: if signedIn() && v == 'r282';
     }
 
     match /settings/{id} {
@@ -292,6 +292,24 @@ service cloud.firestore {
     match /artOv/{id} {
       allow read: if signedIn();
       allow write: if isAdmin();
+    }
+    // 스탠딩 · 표정: PL은 자기 HO 것만, KP는 모두
+    match /stand/{code} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || (signedIn() && myHo() == code);
+    }
+    match /standimg/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || (signedIn() && id.split('_')[0] == myHo());
+    }
+    // 회의실: 배경 · 세운 NPC (KP) / 지금 들어와 있는 사람 (각자)
+    match /meet/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+    match /meetp/{uid} {
+      allow read: if signedIn();
+      allow write: if isAdmin() || isMe(uid);
     }
     match /avOv/{id} {
       allow read: if signedIn();

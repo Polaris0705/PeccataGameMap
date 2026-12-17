@@ -29,7 +29,7 @@ function chatOnAuth(u) {
   if (!u) return;
   mountChatDock();
   unsubs.push(B.onDoc('assets/portraits', d => { PORTRAITS = d || { portraits: {}, tokens: {} }; chatData(); }));
-  ['rp', 'ooc'].forEach(id => { metaSub(id); chanSub(id); });
+  ['rp', 'ooc', 'meet'].forEach(id => { metaSub(id); chanSub(id); });
   if (IS_ADMIN) {
     unsubs.push(B.onCol('channels', l => {
       Object.keys(CH.meta).forEach(k => { if (!l.find(c => c.id === k)) delete CH.meta[k]; });
@@ -38,6 +38,7 @@ function chatOnAuth(u) {
         CH.defaultsDone = true;
         if (!l.find(c => c.id === 'rp')) B.set('channels/rp', { name: '메인', type: 'public', locked: false, at: Date.now() });
         if (!l.find(c => c.id === 'ooc')) B.set('channels/ooc', { name: '잡담', type: 'ooc', locked: false, at: Date.now() });
+        if (!l.find(c => c.id === 'meet')) B.set('channels/meet', { name: '회의실', type: 'public', locked: false, at: Date.now() });
       }
       chatData();
     }));
@@ -65,7 +66,7 @@ function metaSub(id) {
 function chanSub(id) {
   if (CH.subs[id]) return; CH.subs[id] = 1;
   unsubs.push(B.onQuery('channels/' + id + '/msgs', { orderBy: 'at', limit: CHAT_LIMIT }, l => {
-    const prev = CH.msgs[id]; CH.msgs[id] = l; newMsgCheck(id, prev, l); chatData();
+    const prev = CH.msgs[id]; CH.msgs[id] = l; newMsgCheck(id, prev, l); chatData(); if (id === 'meet' && typeof meetPaint === 'function') meetPaint();
   }));
 }
 function newMsgCheck(id, prev, l) {
@@ -82,7 +83,7 @@ function chatData() { renderChatParts(); }
 
 /* ---------- 채널 목록 ---------- */
 function chanList() {
-  const L = [{ id: 'rp', sec: '채널' }, { id: 'ooc', sec: '채널' }];
+  const L = [{ id: 'rp', sec: '채널' }, { id: 'ooc', sec: '채널' }, { id: 'meet', sec: '채널' }].filter(c => IS_ADMIN || !chanOff(c.id));   // KP가 숨긴 채널은 PL에게 안 보임
   const secrets = IS_ADMIN ? Object.values(CH.meta).filter(c => c.type === 'secret').sort((a, b) => (a.at || 0) - (b.at || 0)).map(c => c.id) : CH.idx.filter(id => CH.meta[id]);
   secrets.forEach(id => L.push({ id, sec: '비밀' }));
   USERS.filter(u => u.id !== ME.uid).sort((a, b) => isAdminEmail(b.email) - isAdminEmail(a.email)).forEach(u => L.push({ id: dmId(ME.uid, u.id), sec: '귓속말', user: u }));
@@ -91,8 +92,10 @@ function chanList() {
 function chanTitle(id) {
   if (id.startsWith('dm_')) { const u = userOf(dmOther(id)); return u ? (isAdminEmail(u.email) ? 'KP · ' : '') + uname(u) + (u.ho ? ` (${cname(u.ho)})` : '') : '귓속말'; }
   const m = CH.meta[id]; if (m && m.name) return ({ 'RP': '메인', '잡담 (OOC)': '잡담' })[m.name] || m.name;   // 예전 기본 이름은 새 이름으로
-  return id === 'rp' ? '메인' : id === 'ooc' ? '잡담' : '…';
+  return id === 'rp' ? '메인' : id === 'ooc' ? '잡담' : id === 'meet' ? '회의실' : '…';
 }
+const chanOff = id => !!(CH.meta[id] && CH.meta[id].off);
+async function chanOffToggle(id) { try { await B.update('channels/' + id, { off: !chanOff(id) }); } catch (e) { try { await B.set('channels/' + id, { off: !chanOff(id) }, true); } catch (e2) { toast('실패: ' + (e2.code || e2.message)); } } }
 const isLocked = (id = CH.cur) => !!(CH.meta[id] && CH.meta[id].locked);
 function unread(id) {
   const l = CH.msgs[id] || []; let last = null;
@@ -102,11 +105,12 @@ function unread(id) {
 function anyUnread() { return !!ME && chanList().some(c => (c.id !== CH.cur || !chatVisible()) && unread(c.id)); }
 function chatBadge() { return anyUnread() ? ' <span class="dot"></span>' : ''; }
 function chanListHtml(L) {
+  if (!IS_ADMIN && chanOff(CH.cur) && !CH.cur.startsWith('dm_')) CH.cur = (L[0] || { id: 'rp' }).id;   // 숨겨진 채널을 보고 있었으면 옮김
   let h = '', sec = '';
   L.forEach(c => {
     if (c.sec !== sec) { sec = c.sec; }
     const icon = c.sec === '비밀' ? '🕯 ' : c.sec === '귓속말' ? '✉ ' : '# ';
-    h += `<button class="chan ${c.id === CH.cur ? 'on' : ''}" onclick="openChan('${c.id}')">${icon}${esc(chanTitle(c.id))}${isLocked(c.id) ? ' 🔒' : ''}${c.id !== CH.cur && unread(c.id) ? '<span class="dot"></span>' : ''}</button>`;
+    h += `<button class="chan ${c.id === CH.cur ? 'on' : ''}" onclick="openChan('${c.id}')">${icon}${esc(chanTitle(c.id))}${isLocked(c.id) ? ' 🔒' : ''}${IS_ADMIN && chanOff(c.id) ? ' 🙈' : ''}${c.id !== CH.cur && unread(c.id) ? '<span class="dot"></span>' : ''}</button>`;
   });
   if (IS_ADMIN) h += `<button class="chan add" onclick="chanEdit()">＋ 비밀</button>`;
   return h;
@@ -117,12 +121,13 @@ function chatHeadHtml() {
   if (id.startsWith('dm_')) info = '둘만 보는 귓속말';
   else if (m && m.type === 'secret') info = '참여: ' + (m.members || []).map(cname).join(', ') + ' · KP';
   else if (id === 'ooc') info = '캐릭터 밖 잡담 채널';
+  else if (id === 'meet') info = '회의실 대화 · 저택의 회의실 화면에서 스탠딩과 함께 보여요';
   else info = '메인 룸';
   const mem = typeof isOnline === 'function' ? chanMemberUids(id).map(u => USERS.find(x => x.id === u)).filter(u => u && (u.ho || isAdminEmail(u.email))).sort((a, b) => isOnline(b) - isOnline(a)) : [];
   const who = mem.length ? `<div style="font-size:.74rem;margin-top:2px">${mem.map(u => `<span style="margin-right:6px;${isOnline(u) ? '' : 'opacity:.5'}"><span class="odot${isOnline(u) ? '' : ' off'}"></span>${esc(u.ho ? cname(u.ho) : uname(u))}</span>`).join('')}</div>` : '';
   return `<div><b>${esc(chanTitle(id))}</b>${isLocked() ? ' <span class="badge rejected">🔒 잠김</span>' : ''}<div class="muted" style="font-size:.78rem">${esc(info)}</div>${who}</div>
    <div class="row" style="flex:0 0 auto;gap:5px">${IS_ADMIN && !id.startsWith('dm_') ? `<button class="sm" onclick="toggleLock('${id}')">${isLocked() ? '🔓 잠금 해제' : '🔒 잠그기'}</button>` : ''}
-   ${IS_ADMIN && m && m.type === 'secret' ? `<button class="sm" onclick="chanEdit('${id}')">⚙</button>` : ''}${IS_ADMIN && (CH.msgs[id] || []).some(x => x.deleted) ? `<button class="sm" title="예전에 남은 '삭제된 메시지' 기록을 모두 지워요" onclick="purgeDeleted('${id}')">🧹 삭제 기록</button>` : ''}<button class="sm" onclick="exportLog()">로그</button></div>`;
+   ${IS_ADMIN && m && m.type === 'secret' ? `<button class="sm" onclick="chanEdit('${id}')">⚙</button>` : ''}${IS_ADMIN && ['rp', 'ooc', 'meet'].includes(id) ? `<button class="sm" title="PL 채팅 탭에 보이기 · 숨기기" onclick="chanOffToggle('${id}')">${chanOff(id) ? '🙈 숨김' : '👁 보임'}</button>` : ''}${IS_ADMIN && (CH.msgs[id] || []).some(x => x.deleted) ? `<button class="sm" title="예전에 남은 '삭제된 메시지' 기록을 모두 지워요" onclick="purgeDeleted('${id}')">🧹 삭제 기록</button>` : ''}<button class="sm" onclick="exportLog()">로그</button></div>`;
 }
 
 /* ---------- 도킹 패널 (PC: 오른쪽 상시 / 폰: 💬 버튼) ---------- */
@@ -205,14 +210,15 @@ function speakerOf(m) {
 }
 /* KP가 「이탈 공개」한 캐릭터: 탈락 그림(code~dep)이 있으면 그것, 없으면 원래 그림을 흑백으로 */
 function charGone(code) { return !!(code && typeof PUB !== 'undefined' && PUB && PUB.dep && PUB.dep[code] && PUB.dep[code].shown); }
-function charImgOf(code) {
+function charImgOf(code, ex) {
   if (!code) return '';
+  if (typeof standFace === 'function' && !charGone(code)) { const f = standFace(code, ex); if (f) return f; }   // 스탠딩 얼굴이 있으면 그것
   if (charGone(code)) { const d = (PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']; if (d) return d; }
   const u = USERS.find(x => x.ho === code && x.charImg);
   return (u && u.charImg) || (PORTRAITS.tokens || {})[code] || (PORTRAITS.portraits || {})[code] || '';
 }
-function avatarHtml(code, name, uid) {
-  const src = code ? charImgOf(code) : (uid && (userOf(uid) || {}).avatar) || '';
+function avatarHtml(code, name, uid, ex) {
+  const src = code ? charImgOf(code, ex) : (uid && (userOf(uid) || {}).avatar) || '';
   const gray = code && charGone(code) && !((PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']);
   return src ? `<img src="${src}" alt=""${gray ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : esc((name || '?').slice(0, 1));
 }
@@ -229,10 +235,10 @@ function msgHtml(m, prev) {
   const time = `<span class="mt">${ymdhm(m.at)}${m.edited ? ' · 수정됨' : ''}</span>`;
   const tome = (m.mentions || []).includes(ME.uid) ? ' tome' : '';
   if (m.kind === 'narr') return `<div class="msg narr${tome}" onclick="selMsg('${m.id}')"><div class="nb">${body}<div>${time}</div>${acts}</div></div>`;
-  const grouped = prev && !prev.deleted && prev.kind !== 'narr' && prev.uid === m.uid && prev.code === m.code && prev.kind === m.kind && m.at - prev.at < 180000;
+  const grouped = prev && !prev.deleted && prev.kind !== 'narr' && prev.uid === m.uid && prev.code === m.code && prev.kind === m.kind && (prev.ex || '') === (m.ex || '') && m.at - prev.at < 180000;
   const mname = m.kind === 'ic' ? cname(m.code) : (m.pname || '');
   return `<div class="msg ${m.kind}${mine ? ' mine' : ''}${grouped ? ' grp' : ''}${tome}" onclick="selMsg('${m.id}')">
-    <div class="av">${grouped ? '' : avatarHtml(m.kind === 'ic' ? m.code : '', sp.name, m.kind === 'ooc' ? m.uid : '')}</div>
+    <div class="av">${grouped ? '' : avatarHtml(m.kind === 'ic' ? m.code : '', sp.name, m.kind === 'ooc' ? m.uid : '', m.ex)}</div>
     <div class="mb">${grouped ? '' : `<div class="nm"><span onclick="event.stopPropagation();mentionInsert(${JSON.stringify(mname).replace(/"/g, '&quot;')})">${esc(sp.name)}</span>${typeof onlineDot === 'function' ? onlineDot(m.uid) : ''} <small>${esc(sp.sub)}</small> ${time}</div>`}${body}${grouped && (m.edited || sel) ? time : ''}${acts}</div></div>`;
 }
 function renderChatLog() {
@@ -258,7 +264,7 @@ function chatInputHtml() {
   if (isLocked() && !IS_ADMIN) return `<p class="muted" style="text-align:center;margin:8px 0">🔒 KP가 이 채널을 잠금</p>`;
   const npcOpts = NPC_CODES.map(c => `<option value="${c}" ${CH.speaker === c ? 'selected' : ''}>${esc(cname(c))}</option>`).join('');
   const speaker = IS_ADMIN
-    ? `<select class="spk" onchange="CH.speaker=this.value"><option value="narr" ${CH.speaker === 'narr' ? 'selected' : ''}>KP 나레이션</option><option value="ooc" ${CH.speaker === 'ooc' ? 'selected' : ''}>KP (잡담)</option>${myHo() ? `<option value="${myHo()}" ${CH.speaker === myHo() ? 'selected' : ''}>${esc(cname(myHo()))} (HO)</option>` : ''}${npcOpts}</select>`
+    ? `<select class="spk" onchange="CH.speaker=this.value;refreshInput()"><option value="narr" ${CH.speaker === 'narr' ? 'selected' : ''}>KP 나레이션</option><option value="ooc" ${CH.speaker === 'ooc' ? 'selected' : ''}>KP (잡담)</option>${myHo() ? `<option value="${myHo()}" ${CH.speaker === myHo() ? 'selected' : ''}>${esc(cname(myHo()))} (HO)</option>` : ''}${npcOpts}</select>`
     : `<div class="toggles"><button class="sm ${CH.kind === 'ic' ? 'on' : ''}" onclick="setKind('ic')">${esc(cname(myHo()))}</button><button class="sm ${CH.kind === 'ooc' ? 'on' : ''}" onclick="setKind('ooc')">잡담</button></div>`;
   const dice = CH.diceOpen ? `<div class="dicebar">${['1d100', '1d6', '1d3', '1d4', '1d8', '1d10', '1d20', '2d6', '3d6'].map(e => `<button class="sm" onclick="quickRoll('${e}')">${e}</button>`).join('')}
      <span class="row" style="flex:1 1 180px;gap:4px;flex-wrap:nowrap"><input id="skillIn" inputmode="numeric" placeholder="기능치" style="width:80px;padding:5px 8px" onkeydown="if(event.key==='Enter'){event.preventDefault();skillRoll()}"><button class="sm primary" onclick="skillRoll()">판정</button></span></div>` : '';
@@ -268,7 +274,7 @@ function chatInputHtml() {
    <div class="inrow">
     <div class="spkw">${speaker}</div>
     <textarea id="chatText" rows="1" placeholder="${IS_ADMIN && CH.speaker === 'narr' ? '묘사를 적기' : '메시지 · (괄호)·*별표*는 회색 · /r 2d6 · /cc 65'}" oninput="CH.draft[CH.cur]=this.value;autoGrow(this)" onkeydown="chatKey(event)">${esc(CH.draft[CH.cur] || '')}</textarea>
-    <label class="iconbtn" title="이미지">📷<input type="file" accept="image/*" style="display:none" onchange="chatImg(this)"></label>
+    ${typeof stBtnHtml === 'function' ? stBtnHtml() : ''}<label class="iconbtn" title="이미지">📷<input type="file" accept="image/*" style="display:none" onchange="chatImg(this)"></label>
     <button class="iconbtn" title="주사위" onclick="CH.diceOpen=!CH.diceOpen;refreshInput()">🎲</button>
     <button class="primary" style="flex:0 0 auto" onclick="chatSend()">${CH.edit ? '수정' : '전송'}</button>
    </div>`;
@@ -342,7 +348,8 @@ function skillRoll() { const v = +(($('#skillIn') || {}).value || 0); if (!v || 
 function baseMsg() {
   const kind = IS_ADMIN ? (CH.speaker === 'narr' ? 'narr' : CH.speaker === 'ooc' ? 'ooc' : 'ic') : (CH.kind === 'ooc' ? 'ooc' : 'ic');
   const code = IS_ADMIN ? (kind === 'ic' ? CH.speaker : '') : (kind === 'ic' ? myHo() : '');
-  return { uid: ME.uid, pname: PROF.name, code, kind, text: '', at: Date.now() };
+  const ex = typeof stMsgEx === 'function' && kind === 'ic' ? stMsgEx(code) : '';
+  return Object.assign({ uid: ME.uid, pname: PROF.name, code, kind, text: '', at: Date.now() }, ex ? { ex } : {});
 }
 function chanMemberUids(id) {
   if (id.startsWith('dm_')) return [dmOther(id)];
@@ -358,8 +365,8 @@ function computeMentions(text, id) {
   out.delete(ME.uid);
   return [...out];
 }
-async function sendMsg(extra) {
-  const ch = CH.cur;
+async function sendMsg(extra, chArg) {
+  const ch = chArg || CH.cur;
   if (isLocked(ch) && !IS_ADMIN) return toast('잠긴 채널');
   const msg = Object.assign(baseMsg(), extra);
   if (CH.pendingImg) { msg.img = CH.pendingImg; CH.pendingImg = ''; }
@@ -391,6 +398,7 @@ async function chatSend() {
   if ((m = t.match(/^\/(?:r|roll|굴림)\s+(\S+)\s*([\s\S]*)$/i))) { const d = rollDice(m[1]); if (!d) return toast('주사위 식을 확인하기 (예: 2d6+1, 1d100<=65)'); extra = { dice: d, text: m[2].trim() }; }
   else if ((m = t.match(/^\/(?:cc|판정)\s+(\d+)\s*([\s\S]*)$/i))) extra = { dice: rollDice('1d100<=' + m[1]), text: m[2].trim() };
   else if ((m = t.match(/^\/ooc\s+([\s\S]+)$/i))) extra = { text: m[1].trim(), kind: 'ooc', code: '' };
+  if (typeof stPrefix === 'function') extra = stPrefix(extra);
   CH.draft[ch] = ''; if (ta) { ta.value = ''; autoGrow(ta); }
   await sendMsg(extra);
   const t2 = $('#chatText'); if (t2) t2.focus();

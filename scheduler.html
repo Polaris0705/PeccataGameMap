@@ -675,7 +675,8 @@ function charSc(c){return c.replace('NPC','N').replace('HO','');}
 function depShown(c){const d=S.departures[c];return !!(d&&(d.shown||depPassed(c)));}   // 그 칸에 오면 자동으로 이탈 표시
 function depPassed(c){const d=S.departures[c];if(!d||!S.now)return false;return S.now.d>d.day||(S.now.d===d.day&&S.now.s>=d.slot);}
 function effImg(c,kind){const g=depShown(c),dp=g?(kind==='tok'?(S.tokens[c+'~dep']||S.portraits[c+'~dep']):(S.portraits[c+'~dep']||S.tokens[c+'~dep'])):'';
-  if(dp)return{src:dp,gray:false};const src=kind==='tok'?(S.tokens[c]||S.portraits[c]):S.portraits[c];return{src:src||'',gray:g};}
+  if(dp)return{src:dp,gray:false};let sf='';try{sf=parent.standFace?parent.standFace(c):'';}catch(e){}   // 스탠딩 얼굴이 있으면 초상화 · 토큰으로
+  const src=sf||(kind==='tok'?(S.tokens[c]||S.portraits[c]):S.portraits[c]);return{src:src||'',gray:g};}
 const GRAYCSS='filter:grayscale(1) brightness(.7);';
 function tokenTag(c,size=20){
   const E=effImg(c,'tok'),t=E.src;

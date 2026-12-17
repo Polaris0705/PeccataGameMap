@@ -385,6 +385,26 @@ body.chat-on.dock-mob #app{padding-bottom:calc(84px + env(safe-area-inset-bottom
 body.chat-on.dock-mob #chatDock{visibility:hidden;transition:transform .25s,visibility 0s .25s}
 body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transform .25s}
 @media(max-width:560px){nav{display:grid;grid-template-columns:repeat(4,1fr)}nav button{min-width:0;padding:6px 2px!important;font-size:.84rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}nav button .ni{font-size:1.05rem;line-height:1.1}nav button .nl{font-size:.74rem;white-space:nowrap;letter-spacing:-.02em}html.px nav button.on::before{display:none}}   /* 폰: 아이콘 위 · 글자 아래 (안 잘리게) */
+/* 스탠딩 · 표정 · 회의실 */
+.stbtn{padding:0!important;overflow:hidden;width:34px;height:34px}.stbtn img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
+.stpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px}.stpick button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px}.stpick button.on{outline:2px solid var(--pri);}.stpick img{width:56px;height:56px;border-radius:50%;object-fit:cover}.stpick span{font-size:.8rem}
+.stlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.stitem{background:var(--inbg);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center}.stitem.on{outline:2px solid var(--pri)}.stitem img,.stph{width:56px;height:56px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--panel)}.stitem input{width:100%;padding:3px 5px;font-size:.8rem;text-align:center}.stitem.add{justify-content:center;min-height:110px;color:var(--muted)}
+.stfacebox{position:relative;display:inline-block;max-width:100%;background:repeating-conic-gradient(#0001 0 25%,#0000 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:6px;overflow:hidden;touch-action:none}.stfacebox img{display:block;max-height:340px;max-width:100%;user-select:none}
+#stFaceSq{position:absolute;border:2px solid #ffd84a;box-shadow:0 0 0 9999px rgba(0,0,0,.35);border-radius:6px;cursor:move;touch-action:none}
+.stfacepv img{width:84px;height:84px;border-radius:50%;border:2px solid var(--gold);display:block;margin-bottom:8px}
+.stkp{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}.stkp button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px}.stkp img,.stkp .stph{width:52px;height:52px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--inbg)}
+.mstage{position:relative;aspect-ratio:16/9;max-height:62vh;width:100%;background:linear-gradient(#3a2a22,#1c140f) center/cover no-repeat;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.mrow{position:absolute;left:0;right:0;bottom:0;height:100%;display:flex;justify-content:center;align-items:flex-end;gap:1%;padding:0 2%}
+.mfig{position:relative;flex:0 1 auto;max-width:22%;height:86%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;transition:transform .25s,filter .25s;z-index:1}
+.mfig .mst{max-height:100%;max-width:100%;object-fit:contain;object-position:bottom;display:block;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))}
+.mfig.dim{filter:brightness(.55) saturate(.7)}.mfig.on{transform:scale(1.06);z-index:3}
+.mcard{width:min(90px,100%);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--panel);display:grid;place-items:center;font-size:1.6rem;margin-bottom:22px;border:2px solid var(--gold)}.mcard img{width:100%;height:100%;object-fit:cover}
+.mname{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-size:.75rem;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.mbub{position:absolute;bottom:calc(100% - 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(260px,60vw);background:#fffdf6;color:#2a1f17;border:2px solid #2a1f17;border-radius:12px;padding:6px 10px;font-size:.85rem;line-height:1.4;z-index:4;box-shadow:0 3px 8px rgba(0,0,0,.3)}.mbub::after{content:'';position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#2a1f17}
+.mfig.on{margin-top:0}.mrow .mfig.on .mst{max-height:calc(100% - 0px)}
+.mnarr{position:absolute;left:3%;right:3%;bottom:3%;background:rgba(15,10,8,.82);color:#f4ead8;padding:8px 12px;border-radius:8px;font-size:.88rem;z-index:5}
+.mempty{position:absolute;inset:0;display:grid;place-items:center;color:#fff9;margin:0}
+.mlogs{margin:8px 0;max-height:150px;overflow:auto;font-size:.86rem}.mlog{display:flex;gap:6px;align-items:center;padding:2px 0}.mlog img,.mlogph{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;background:var(--inbg)}.mlog span{color:var(--text)}
 .foldHead{cursor:pointer;user-select:none}.foldHead h2,h2.foldHead{display:flex;align-items:center}h2.foldHead::after,.foldHead h2::after{content:'▾';margin-left:auto;padding-left:8px;font-size:.8em;opacity:.6;transition:transform .15s}.folded h2.foldHead::after,.folded .foldHead h2::after{transform:rotate(-90deg)}.panel.folded>*:not(.foldHead){display:none!important}.panel.folded h2{margin-bottom:0}
 .foldHead h2{flex:1}
 @media(max-width:560px){nav{gap:4px}nav button{flex-direction:row;gap:3px;padding:4px 2px!important;min-height:30px}nav button .ni{font-size:.9rem}nav button .nl{font-size:.72rem}nav.sub{margin-bottom:10px}}   /* 폰: 아이콘 · 글자 한 줄로 낮게 (v263) */
@@ -720,6 +740,7 @@ async function onAuth(u){
   sub(B.onDoc('settings/shop',d=>{if(typeof shopApply==='function')shopApply(d);softRender();}));
   if(typeof furnOnAuth==='function')furnOnAuth(sub);
   if(typeof artOnAuth==='function')artOnAuth(sub);
+  if(typeof standOnAuth==='function')standOnAuth(sub);
   if(typeof socialOnAuth==='function')socialOnAuth(sub);
   if(typeof boardOnAuth==='function')boardOnAuth(sub);
   if(typeof dropOnAuth==='function')dropOnAuth(sub);
@@ -944,6 +965,7 @@ function profileModal(){
    <label class="f">이름 (닉네임)</label><input maxlength="20" value="${esc(PF.name)}" oninput="PF.name=this.value">
    <div class="grid g2" style="margin-top:12px">${box('avatar','PL 인장 (잡담 · 메뉴)','🙂')}${PROF.ho?box('charImg','캐릭터 인장 · '+esc(cname(PROF.ho)),'🎭'):''}</div>
    <p class="muted">채팅·이름표·지도 토큰에 쓰여요. 비우면 스케줄러 그림을 써요.</p>
+   ${PROF.ho&&typeof standEdit==='function'?`<button style="margin-top:4px" onclick="standEdit('${PROF.ho}')">🎭 스탠딩 · 표정 관리</button> <span class="muted" style="font-size:.8rem">올리면 얼굴 부분이 캐릭터 인장 대신 쓰여요</span>`:''}
    <label class="muted" style="display:block;margin-top:8px"><input type="checkbox" style="width:auto" ${PROF.shareLoc?'checked':''} onchange="setShare(this.checked)"> 지도에서 내 위치를 다른 사람에게 보여주기</label>
    <div class="row" style="margin-top:8px"><button onclick="closeModal()">취소</button><button class="primary" onclick="saveProfile()">저장</button></div>`);
 }
@@ -1119,7 +1141,7 @@ function checkAtt(){
 /* ================= 진행도 ================= */
 function freshP(){return {coins:CONFIG.startCoins,earned:0,plotCount:3,plots:Array.from({length:6},()=>({seed:null,start:0,dur:0})),riddles:{},owned:['t0'],title:'t0',frame:'',secret:false,memo:''};}
 /* Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 (KP에게만 알림) — 규칙을 바꾸면 firestore.rules 의 rulesver 이름과 같이 올림 */
-const RULES_VER='r269';
+const RULES_VER='r282';
 async function rulesCheck(){try{await B.get('rulesver/'+RULES_VER);rulesBar(false);}catch(e){if(/permission|insufficient/i.test((e&&(e.code||e.message))||''))rulesBar(true);}}
 async function rulesCopy(){try{const t=await (await fetch('firestore.rules',{cache:'no-store'})).text();if(!/rules_version|service cloud\.firestore/.test(t))throw 0;await navigator.clipboard.writeText(t);toast('규칙을 복사했어요. 콘솔에 붙여 넣어 주세요');}catch(e){toast('복사하지 못했어요. 저장소의 firestore.rules를 열어 복사해 주세요');}}
 function rulesConsole(){const id=CONFIG.firebase&&CONFIG.firebase.projectId;window.open(id?`https://console.firebase.google.com/project/${encodeURIComponent(id)}/firestore/rules`:'https://console.firebase.google.com/','_blank');}
@@ -1984,5 +2006,6 @@ setInterval(()=>{if(ME&&P&&(tab==='garden'||tab==='lobby')&&!modalOpen())softRen
 <script src="handout.js"></script>
 <script src="itemdot.js"></script>
 <script src="tour.js"></script>
+<script src="stand.js"></script>
 </body>
 </html>
