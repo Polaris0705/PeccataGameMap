@@ -407,6 +407,19 @@ body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transfo
 .mvnname{position:absolute;top:-14px;left:16px;background:#2a1a14;color:#ffe7b0;border:1px solid rgba(255,230,180,.6);border-radius:6px;padding:2px 12px;font-weight:700;font-size:.88rem}
 .mvntxt{font-size:clamp(.85rem,1.6vw,1.02rem);line-height:1.55;max-height:5.2em;overflow:auto}
 .mstage .mrow{padding-bottom:0}
+.mstage.big{max-height:78vh}.meetp{padding:10px 12px}
+.mstage .mfig.l,.mstage .mfig.r{position:absolute;bottom:0;height:90%;max-width:44%;display:flex;align-items:flex-end;justify-content:center}.mstage .mfig.l{left:4%}.mstage .mfig.r{right:4%}
+.mstage .mfig.l .mst,.mstage .mfig.r .mst{max-height:100%;max-width:100%;object-fit:contain;object-position:bottom}
+.mvn.r .mvnname{left:auto;right:16px}
+#mbox:has(.sheetm){max-width:min(780px,96vw);width:96vw}
+.sheetm h2 select{font-size:.95rem;padding:3px 6px}
+.shwrap{display:flex;gap:12px;margin-top:10px;align-items:flex-start}.shst{flex:0 0 36%;max-width:220px;text-align:center}.shst>img{max-width:100%;max-height:52vh;object-fit:contain;filter:drop-shadow(0 3px 6px rgba(0,0,0,.3))}.shst .mcard{margin:10px auto}
+.shex{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:6px}.shex button{padding:2px 6px;font-size:.75rem}.shex button.on{outline:2px solid var(--pri)}
+.shbody{flex:1;min-width:0}.shbody textarea{width:100%;font-size:.85rem}
+.shstat{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-bottom:8px}.shs{display:flex;align-items:center;gap:6px;background:var(--inbg);border:1px solid var(--line);border-radius:8px;padding:5px 8px}.shs>span:first-child{font-size:.8rem;color:var(--muted)}.shs b{flex:1;font-size:1.05rem}.shs b small{font-size:.75rem;color:var(--muted);font-weight:400}.shs button{padding:1px 7px;min-width:0}
+.shpar{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:4px;margin-bottom:8px}.shpar div{background:var(--inbg);border-radius:6px;padding:3px 6px;text-align:center}.shpar span{display:block;font-size:.72rem;color:var(--muted)}.shpar b{font-size:.95rem}
+.shpal{display:flex;flex-wrap:wrap;gap:4px;max-height:40vh;overflow:auto}.shpal button{padding:4px 8px;font-size:.8rem;text-align:left}
+@media(max-width:560px){.shwrap{flex-direction:column}.shst{flex:none;max-width:none;width:100%}.shst>img{max-height:30vh}}
 .mshow{position:absolute;top:4%;left:50%;transform:translateX(-50%);width:min(380px,78%);max-height:62%;overflow:auto;background:var(--panel);color:var(--text);border:2px solid var(--gold);border-radius:10px;padding:10px 12px;z-index:7;box-shadow:0 8px 24px rgba(0,0,0,.5)}
 .mshowh{display:flex;gap:8px;align-items:center;margin-bottom:6px}.mshowh b{flex:1}.mshowb{font-size:.88rem}
 .mshowlist{display:flex;flex-direction:column;gap:4px}.mshowpick{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px}
@@ -1148,7 +1161,7 @@ function checkAtt(){
 /* ================= 진행도 ================= */
 function freshP(){return {coins:CONFIG.startCoins,earned:0,plotCount:3,plots:Array.from({length:6},()=>({seed:null,start:0,dur:0})),riddles:{},owned:['t0'],title:'t0',frame:'',secret:false,memo:''};}
 /* Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 (KP에게만 알림) — 규칙을 바꾸면 firestore.rules 의 rulesver 이름과 같이 올림 */
-const RULES_VER='r284';
+const RULES_VER='r290';
 async function rulesCheck(){try{await B.get('rulesver/'+RULES_VER);rulesBar(false);}catch(e){if(/permission|insufficient/i.test((e&&(e.code||e.message))||''))rulesBar(true);}}
 async function rulesCopy(){try{const t=await (await fetch('firestore.rules',{cache:'no-store'})).text();if(!/rules_version|service cloud\.firestore/.test(t))throw 0;await navigator.clipboard.writeText(t);toast('규칙을 복사했어요. 콘솔에 붙여 넣어 주세요');}catch(e){toast('복사하지 못했어요. 저장소의 firestore.rules를 열어 복사해 주세요');}}
 function rulesConsole(){const id=CONFIG.firebase&&CONFIG.firebase.projectId;window.open(id?`https://console.firebase.google.com/project/${encodeURIComponent(id)}/firestore/rules`:'https://console.firebase.google.com/','_blank');}

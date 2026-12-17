@@ -17,7 +17,7 @@ GitHub Pages(화면) + Firebase(로그인·데이터) + Railway(푸시 알림 �
 | `scheduler.html` | KP 스케줄러 (일정표 · 맵/장소 · 예약 목록). KP 화면 안에 들어가요 |
 | `room.js` · `furnq.js` · `furnmgr.js` · `dotedit.js` | 내 방 · 새 그림체 가구 · 가구 관리/직접 만든 가구/경매 · 도트 편집기 |
 | `chat.js` | 채팅 (메인 · 잡담 · 비밀 채널 · 귓속말) |
-| `stand.js` | 스탠딩 · 표정 (얼굴 위치 → 채팅 인장 · 스케줄러 초상화) · 회의실 |
+| `stand.js` | 스탠딩 · 표정 (얼굴 위치 → 채팅 인장 · 스케줄러 초상화) · 회의실 · 캐릭터 시트 |
 | `games.js` · `games2.js` · `games3.js` · `tycoon.js` · `rhythm.js` · `shelf.js` · `fortune.js` | 미니게임 (온실 · 블랙잭 · 짝맞추기 · 은식기 닦기 · 선반 정리 · 자물쇠 · 찻잔 떨어뜨리기 · 티룸 타이쿤 · 운세 등) |
 | `party.js` · `party2.js` · `draw.js` · `bots.js` | 파티 게임 (눈치게임 · 경매 · 라이어 · 인랑 · 그림 게임 · 봇) |
 | `social.js` · `titles.js` · `kpdata.js` · `riddles.js` | 일정·소식지·일기·선물 · 칭호 · 쪽지와 KP 데이터 관리 · 수수께끼 관리 |

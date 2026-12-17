@@ -19,6 +19,7 @@ function standOnAuth(sub) {
   sub(B.onDoc('meet/state', d => { MEET.npcs = (d && d.npcs) || []; meetPaint(); }));
   sub(B.onCol('meetp', l => { MEET.ps = l; meetPaint(); }));
   sub(B.onDoc('meet/show', d => { MEET.show = d && d.name ? d : null; meetPaint(); }));
+  sub(B.onCol('sheet', l => { const o = {}; l.forEach(d => o[d.id] = d); SHEETS = o; if (SHEET.open) sheetPaint(); }));
 }
 
 /* ---------- 그림 · 얼굴 ---------- */
@@ -176,72 +177,129 @@ function standKpHtml() {
      return `<button onclick="standEdit('${c}')">${f ? `<img src="${f}" alt="">` : '<span class="stph">🎭</span>'}<b>${esc(cname(c))}</b><small class="muted">${n ? '표정 ' + n : '없음'}</small></button>`; }).join('')}</div></div>`;
 }
 
-/* ---------- 회의실 ---------- */
+/* ---------- 회의실 ----------
+   무대: 최근 말한 두 사람이 왼쪽 · 오른쪽에 번갈아 서고, 아래에 비주얼 노벨 풍 대사창.
+   말은 채팅의 「# 회의실」 탭에서 · 판정은 캐릭터 시트의 채팅 팔레트로. */
 function meetJoin() {
-  if (!ME) return;
-  const beat = () => { if (tab !== 'meet') { meetLeave(); return; } B.set('meetp/' + ME.uid, { code: myHo() || '', at: Date.now() }).catch(() => {}); };
-  if (!MEET.joined) { MEET.joined = true; beat(); MEET.timer = setInterval(beat, 40000); if (window.innerWidth >= 900 && typeof openChan === 'function' && CH.cur !== 'meet') setTimeout(() => openChan('meet'), 50); }
+  if (MEET.joined) return; MEET.joined = true;
+  if (typeof openChan === 'function' && CH.cur !== 'meet') setTimeout(() => openChan('meet'), 50);   // 채팅이 회의실 탭으로 (폰은 💬 버튼으로 열면 바로 회의실)
+  const chk = setInterval(() => { if (tab !== 'meet') { MEET.joined = false; clearInterval(chk); } }, 3000);
 }
-function meetLeave() { if (!MEET.joined) return; MEET.joined = false; clearInterval(MEET.timer); if (ME) B.del('meetp/' + ME.uid).catch(() => {}); }
-window.addEventListener('pagehide', meetLeave);
-function meetCodes() {
-  const now = Date.now(), live = MEET.ps.filter(p => p.code && now - (p.at || 0) < 95000).map(p => p.code);
-  return [...new Set(live.concat(MEET.npcs || []))].sort((a, b) => { const o = c => /^HO/.test(c) ? +c.slice(2) : 100 + (+c.replace(/\D/g, '') || 0); return o(a) - o(b); });
+function meetLeave() { MEET.joined = false; }
+/* 말한 순서대로 왼쪽 · 오른쪽 자리 정하기: 새로 말하는 사람은 지금 말하던 사람의 반대쪽에 */
+function meetSides(msgs) {
+  let L = '', R = '', cur = ''; const ex = {};
+  msgs.forEach(m => { if (m.kind !== 'ic' || !m.code) return; const c = m.code; if (m.ex) ex[c] = m.ex;
+    if (c !== L && c !== R) { if (cur && cur === L) R = c; else L = c; } cur = c; });
+  return { L, R, cur, ex };
+}
+function meetFig(c, side, on, ex) {
+  if (!c) return '';
+  const gone = typeof charGone === 'function' && charGone(c), src = stImg(c, gone ? (standDeadId(c) || ex[c]) : ex[c]), face = !src && (typeof charImgOf === 'function' ? charImgOf(c) : '');
+  return `<div class="mfig ${side}${on ? ' on' : ' dim'}">${src ? `<img class="mst" src="${src}" alt=""${gone && !standDeadId(c) ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : `<div class="mcard">${face ? `<img src="${face}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}</div>`;
 }
 function meetStageHtml() {
-  const msgs = (CH.msgs.meet || []).filter(m => !m.deleted), last = msgs[msgs.length - 1];
-  const lastEx = {}; msgs.forEach(m => { if (m.kind === 'ic' && m.code) lastEx[m.code] = m.ex || lastEx[m.code] || ''; });
-  const codes = meetCodes(), spk = last && last.kind === 'ic' ? last.code : '';
-  const figs = codes.map(c => { const gone = typeof charGone === 'function' && charGone(c), did = gone ? standDeadId(c) : '', on = c === spk, src = stImg(c, did || lastEx[c]), face = !src && (typeof charImgOf === 'function' ? charImgOf(c) : '');
-    return `<div class="mfig${on ? ' on' : ''}${spk && !on ? ' dim' : ''}">${src ? `<img class="mst" src="${src}" alt="">` : `<div class="mcard">${face ? `<img src="${face}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}<div class="mname">${esc(cname(c))}</div></div>`; }).join('');
-  // 비주얼 노벨 풍 대사창 (아래)
-  const say = last ? String(last.text || (last.dice ? '🎲 ' + last.dice.expr + ' → ' + last.dice.total + (last.dice.res ? ' ' + last.dice.res : '') : last.img ? '🖼 그림' : '')) : '';
+  const msgs = (CH.msgs.meet || []).filter(m => !m.deleted), last = msgs[msgs.length - 1], S2 = meetSides(msgs);
+  const spk = last && last.kind === 'ic' ? last.code : '';
+  const figs = meetFig(S2.L, 'l', S2.L === spk, S2.ex) + meetFig(S2.R, 'r', S2.R === spk, S2.ex);
+  const say = last ? String(last.text || '') + (last.dice ? `${last.text ? '\n' : ''}🎲 ${last.dice.expr} → ${last.dice.total}${last.dice.res ? ' ' + last.dice.res : ''}` : '') + (!last.text && !last.dice && last.img ? '🖼 그림' : '') : '';
   const who = last ? (last.kind === 'narr' ? '' : last.kind === 'ic' ? cname(last.code) : (last.pname || '')) : '';
-  const narr = last && say ? `<div class="mvn${last.kind === 'narr' ? ' narr' : ''}">${who ? `<div class="mvnname">${esc(who)}</div>` : ''}<div class="mvntxt">${esc(say).replace(/\n/g, '<br>')}</div></div>` : '';
+  const side = spk && spk === S2.R ? ' r' : '';
+  const vn = last && say ? `<div class="mvn${last.kind === 'narr' ? ' narr' : ''}${side}">${who ? `<div class="mvnname">${esc(who)}</div>` : ''}<div class="mvntxt">${esc(say).replace(/\n/g, '<br>')}</div></div>` : '';
   const sh = MEET.show, show = sh ? `<div class="mshow"><div class="mshowh"><b>📦 ${esc(sh.name)}</b><span class="muted" style="font-size:.75rem">${esc(sh.byName || '')}</span>${IS_ADMIN || sh.by === (ME && ME.uid) ? `<button class="sm" onclick="meetShowClear()">내리기</button>` : ''}</div>${sh.img && typeof itemPic === 'function' ? `<div style="text-align:center">${itemPic(sh, { w: 240, h: 170 })}</div>` : ''}<div class="mshowb">${typeof hoBody === 'function' ? hoBody(sh) : esc(sh.desc || '')}</div></div>` : '';
-  return `<div class="mstage" style="${MEET.bg ? `background-image:url('${MEET.bg}')` : ''}">${codes.length ? `<div class="mrow">${figs}</div>` : '<p class="mempty">아직 아무도 없어요</p>'}${show}${narr}</div>`;
-}
-function meetLogHtml() {
-  const msgs = (CH.msgs.meet || []).filter(m => !m.deleted).slice(-5);
-  return msgs.length ? msgs.map(m => { const sp = typeof speakerOf === 'function' ? speakerOf(m) : { name: '' }, f = m.kind === 'ic' ? (standFace(m.code, m.ex) || charImgOf(m.code)) : '';
-    return `<div class="mlog">${f ? `<img src="${f}" alt="">` : '<span class="mlogph"></span>'}<b>${esc(sp.name)}</b> <span>${esc(String(m.text || (m.dice ? '🎲 ' + m.dice.expr + ' → ' + m.dice.total : m.img ? '🖼' : '')).slice(0, 200))}</span></div>`; }).join('') : '<p class="muted" style="margin:6px 0;font-size:.85rem">회의실 대화가 여기 보여요.</p>';
-}
-function meetInHtml() {
-  if (typeof isLocked === 'function' && isLocked('meet') && !IS_ADMIN) return '<p class="muted" style="text-align:center">🔒 KP가 회의실 채팅을 잠갔어요</p>';
-  const spk = IS_ADMIN ? `<select class="spk" style="flex:0 0 auto;width:auto" onchange="CH.speaker=this.value;meetPaintIn()"><option value="narr" ${CH.speaker === 'narr' ? 'selected' : ''}>KP 나레이션</option><option value="ooc" ${CH.speaker === 'ooc' ? 'selected' : ''}>KP (잡담)</option>${myHo() ? `<option value="${myHo()}" ${CH.speaker === myHo() ? 'selected' : ''}>${esc(cname(myHo()))}</option>` : ''}${(typeof NPC_CODES !== 'undefined' ? NPC_CODES : []).map(c => `<option value="${c}" ${CH.speaker === c ? 'selected' : ''}>${esc(cname(c))}</option>`).join('')}</select>`
-    : `<div class="toggles" style="flex:0 0 auto"><button class="sm ${CH.kind === 'ic' ? 'on' : ''}" onclick="CH.kind='ic';meetPaintIn()">${esc(cname(myHo()))}</button><button class="sm ${CH.kind === 'ooc' ? 'on' : ''}" onclick="CH.kind='ooc';meetPaintIn()">잡담</button></div>`;
-  return `<div class="row meetin" style="gap:6px;flex-wrap:nowrap;align-items:center">${spk}${stBtnHtml('meet')}<input id="meetText" placeholder="회의실에서 말하기 · @표정이름" value="${esc(MEET.draft)}" oninput="MEET.draft=this.value" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229){event.preventDefault();meetSend()}" style="flex:1;min-width:0"><button class="primary" style="flex:0 0 auto" onclick="meetSend()">전송</button></div>`;
-}
-async function meetSend() {
-  const t = (MEET.draft || '').trim(); if (!t) return; MEET.draft = ''; const i = document.getElementById('meetText'); if (i) i.value = '';
-  let extra = { text: t }; const m = t.match(/^\/ooc\s+([\s\S]+)$/i); if (m) extra = { text: m[1].trim(), kind: 'ooc', code: '' };
-  extra = stPrefix(extra); if (!extra.text) { meetPaintIn(); return; }
-  if (typeof sendMsg === 'function') await sendMsg(extra, 'meet');
-  meetPaintIn();
+  return `<div class="mstage big" style="${MEET.bg ? `background-image:url('${MEET.bg}')` : ''}">${figs || '<p class="mempty">채팅의 「# 회의실」에서 말하면 여기에 나와요</p>'}${show}${vn}</div>`;
 }
 function meetPaint() {
   if (typeof tab === 'undefined' || tab !== 'meet') return;
-  const s = document.getElementById('meetStage'), l = document.getElementById('meetLog');
-  if (s) s.innerHTML = meetStageHtml(); if (l) l.innerHTML = meetLogHtml();
+  const s = document.getElementById('meetStage'); if (s) s.innerHTML = meetStageHtml();
+  if (SHEET.open) sheetPaint();
 }
-function meetPaintIn() { const el = document.getElementById('meetIn'); if (el) { el.innerHTML = meetInHtml(); const i = document.getElementById('meetText'); if (i) i.focus(); } }
 VIEWS.meet = () => {
   const off = CH.meta && CH.meta.meet && CH.meta.meet.off;
-  if (off && !IS_ADMIN) { meetLeave(); return '<div class="panel"><h2>🕯 회의실</h2><p class="muted">KP가 회의실을 닫아 두었어요.</p></div>'; }
+  if (off && !IS_ADMIN) return '<div class="panel"><h2>🕯 회의실</h2><p class="muted">KP가 회의실을 닫아 두었어요.</p></div>';
   meetJoin();
-  const npcSel = IS_ADMIN ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">🎭 무대에 NPC 세우기</summary><div class="toggles" style="margin-top:6px">${(typeof NPC_CODES !== 'undefined' ? NPC_CODES : []).map(c => `<button class="sm ${(MEET.npcs || []).includes(c) ? 'on' : ''}" onclick="meetNpc('${c}')">${esc(cname(c))}</button>`).join('')}</div></details>` : '';
-  return `<div class="panel"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🕯 회의실</h2>
-    <div class="row" style="gap:6px">${typeof openChan === 'function' ? `<button class="sm" onclick="openChan('meet');if(typeof openDock==='function')openDock()">💬 회의실 채팅 전체</button>` : ''}<button class="sm" onclick="meetShowPick()">📦 아이템 보여 주기</button>${myHo() && stCanEdit(myHo()) ? `<button class="sm" onclick="standEdit('${myHo()}')">🎭 내 스탠딩</button>` : ''}${IS_ADMIN ? `<label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px">🖼 배경<input type="file" accept="image/*" style="display:none" onchange="meetBg(this)"></label>` : ''}</div></div>
-   <div id="meetStage" style="margin-top:8px">${meetStageHtml()}</div>
-   <div id="meetLog" class="mlogs">${meetLogHtml()}</div>
-   <div id="meetIn">${meetInHtml()}</div>${npcSel}</div>`;
+  return `<div class="panel meetp"><div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap"><h2 style="margin:0">🕯 회의실</h2>
+    <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="sm primary" onclick="sheetOpen()">📜 시트</button><button class="sm" title="아이템 보여 주기" onclick="meetShowPick()">📦</button>${IS_ADMIN ? `<label class="sm" title="배경 바꾸기" style="cursor:pointer;display:inline-flex;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px">🖼<input type="file" accept="image/*" style="display:none" onchange="meetBg(this)"></label>` : ''}</div></div>
+   <div id="meetStage" style="margin-top:8px">${meetStageHtml()}</div></div>`;
 };
-async function meetNpc(c) { const l = (MEET.npcs || []).slice(), i = l.indexOf(c); if (i >= 0) l.splice(i, 1); else l.push(c); try { await B.set('meet/state', { npcs: l }); MEET.npcs = l; render(); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
 async function meetBg(inp) {
   const f = inp.files[0]; if (!f) return; const raw = await readFile(f); let d = await compressImage(raw, 1600, .82); if (d.length > 900000) d = await compressImage(raw, 1200, .72);
   try { await B.set('meet/bg', { d }); toast('배경을 바꿨어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 
+/* ---------- 캐릭터 시트 (sheet/{code}: status[{label,value,max}] · params[{label,value}] · palette) ---------- */
+let SHEETS = {};
+const SHEET = { open: false, code: '', edit: false };
+function sheetCodes() { return Object.keys(CONFIG.hoSins || {}).concat(typeof NPC_CODES !== 'undefined' ? NPC_CODES : []); }
+const shCanEdit = c => IS_ADMIN || (c && c === myHo());
+function sheetOpen(code) {
+  code = code || SHEET.code || myHo() || (IS_ADMIN ? sheetCodes()[0] : '');
+  if (!code) return toast('HO를 고르면 내 시트를 쓸 수 있어요');
+  if (!IS_ADMIN && code !== myHo()) code = myHo();
+  Object.assign(SHEET, { open: true, code, edit: false }); sheetPaint(true);
+}
+function sheetClose() { SHEET.open = false; closeModal(); }
+function sheetVars(sh) { const v = {}; (sh.status || []).forEach(x => { v[String(x.label).toUpperCase()] = x.value; v[String(x.label).toUpperCase() + 'MAX'] = x.max; }); (sh.params || []).forEach(x => v[String(x.label).toUpperCase()] = x.value); return v; }
+function sheetPaint(force) {
+  if (!SHEET.open) return; if (!force && !document.querySelector('#modal .sheetm')) { SHEET.open = false; return; }   // 시트 창을 닫았으면 다시 열지 않음
+  const c = SHEET.code, sh = SHEETS[c] || {}, me = shCanEdit(c);
+  const a = document.activeElement; if (a && a.closest && a.closest('#shEditBox')) return;   // 고치는 중엔 다시 그리지 않음
+  const ex = ST_EX[c], src = stImg(c, ex), exprs = stHas(c) ? STAND[c].exprs : [];
+  const pal = String(sh.palette || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const pick = IS_ADMIN ? `<select style="width:auto;flex:0 1 auto" onchange="SHEET.code=this.value;SHEET.edit=false;sheetPaint(true)">${sheetCodes().map(x => `<option value="${x}" ${x === c ? 'selected' : ''}>${esc(cname(x))}</option>`).join('')}</select>` : `<b>${esc(cname(c))}</b>`;
+  const body = SHEET.edit ? `<div id="shEditBox">
+     <label class="muted" style="font-size:.8rem">코코포리아에서 가져오기 — 「캐릭터 복사」 내용이나 채팅 팔레트를 그대로 붙여 넣어요</label>
+     <textarea id="shImport" rows="3" placeholder='{"kind":"character",…} 또는 CCB<=65 【관찰력】'></textarea>
+     <div style="text-align:right;margin:4px 0 10px"><button class="sm" onclick="sheetImport()">붙여 넣은 내용으로 채우기</button></div>
+     <label class="muted" style="font-size:.8rem">스테이터스 (한 줄에 하나 · 예: HP 10/12)</label><textarea id="shStatus" rows="3">${esc((sh.status || []).map(x => `${x.label} ${x.value}${x.max != null && x.max !== '' ? '/' + x.max : ''}`).join('\n'))}</textarea>
+     <label class="muted" style="font-size:.8rem">능력치 (예: STR 60)</label><textarea id="shParams" rows="3">${esc((sh.params || []).map(x => `${x.label} ${x.value}`).join('\n'))}</textarea>
+     <label class="muted" style="font-size:.8rem">채팅 팔레트 (한 줄 = 버튼 하나 · {SAN}처럼 쓰면 시트 값이 들어가요)</label><textarea id="shPal" rows="6">${esc(sh.palette || '')}</textarea>
+     <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button onclick="SHEET.edit=false;sheetPaint()">취소</button><button class="primary" onclick="sheetSave()">저장</button></div></div>`
+   : `${(sh.status || []).length ? `<div class="shstat">${sh.status.map((x, i) => `<div class="shs"><span>${esc(x.label)}</span><b>${esc(String(x.value))}${x.max != null && x.max !== '' ? `<small>/${esc(String(x.max))}</small>` : ''}</b>${me ? `<span class="row" style="gap:2px;flex-wrap:nowrap"><button class="sm" onclick="sheetStat(${i},-1)">−</button><button class="sm" onclick="sheetStat(${i},1)">＋</button></span>` : ''}</div>`).join('')}</div>` : ''}
+     ${(sh.params || []).length ? `<div class="shpar">${sh.params.map(x => `<div><span>${esc(x.label)}</span><b>${esc(String(x.value))}</b></div>`).join('')}</div>` : ''}
+     ${pal.length ? `<div class="shpal">${pal.map((l, i) => `<button ${me ? `onclick="sheetRoll(${i})"` : 'disabled'} title="${esc(l)}">${esc(l)}</button>`).join('')}</div>` : `<p class="muted" style="font-size:.85rem">${me ? '「✏ 고치기」에서 코코포리아 팔레트를 붙여 넣으면 판정 버튼이 생겨요.' : '아직 비어 있어요.'}</p>`}
+     ${pal.length && me ? '<p class="muted" style="font-size:.76rem;margin:4px 0 0">버튼을 누르면 회의실 채팅에 굴린 결과가 올라가요.</p>' : ''}`;
+  modal(`<div class="sheetm"><div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap"><h2 style="margin:0;display:flex;gap:6px;align-items:center">📜 ${pick}</h2>
+     <div class="row" style="gap:6px;flex-wrap:nowrap">${me && !SHEET.edit ? '<button class="sm" onclick="SHEET.edit=true;sheetPaint()">✏ 고치기</button>' : ''}<button class="sm" onclick="sheetClose()">닫기</button></div></div>
+   <div class="shwrap"><div class="shst">${src ? `<img src="${src}" alt="">` : `<div class="mcard">${typeof charImgOf === 'function' && charImgOf(c) ? `<img src="${charImgOf(c)}" alt="">` : '🎭'}</div>`}
+     ${exprs.length > 1 && me ? `<div class="shex">${exprs.map(e => `<button class="sm ${stExpr(c, ex).id === e.id ? 'on' : ''}" onclick="ST_EX['${c}']='${e.id}';sheetPaint()">${esc(e.name)}</button>`).join('')}</div>` : ''}</div>
+    <div class="shbody">${body}</div></div></div>`);
+}
+const shNum = v => { const n = Number(v); return isNaN(n) || v === '' ? v : n; };
+function shLines(t, withMax) { return String(t || '').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const m = l.match(/^(.+?)[\s:：=]+(-?[\d.]+)(?:\s*\/\s*(-?[\d.]+))?\s*$/); if (!m) return null; const o = { label: m[1].trim(), value: shNum(m[2]) }; if (withMax && m[3] != null) o.max = shNum(m[3]); return o; }).filter(Boolean); }
+async function sheetSave() {
+  const c = SHEET.code, d = { status: shLines($('#shStatus').value, true), params: shLines($('#shParams').value, false), palette: $('#shPal').value.replace(/\r/g, '') };
+  try { await B.set('sheet/' + c, d); SHEETS[c] = d; SHEET.edit = false; document.activeElement && document.activeElement.blur(); sheetPaint(); toast('시트를 저장했어요'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
+}
+function sheetImport() {
+  const t = $('#shImport').value.trim(); if (!t) return;
+  let j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (j && (j.data || j.kind)) {
+    const d = j.data || j;
+    if (Array.isArray(d.status)) $('#shStatus').value = d.status.map(x => `${x.label} ${x.value ?? ''}${x.max != null ? '/' + x.max : ''}`).join('\n');
+    if (Array.isArray(d.params)) $('#shParams').value = d.params.map(x => `${x.label} ${x.value ?? ''}`).join('\n');
+    if (d.commands) $('#shPal').value = String(d.commands).replace(/\r/g, '');
+    toast('코코포리아 캐릭터 내용을 넣었어요. 저장을 눌러 주세요');
+  } else { $('#shPal').value = t.replace(/\r/g, ''); toast('채팅 팔레트를 넣었어요. 저장을 눌러 주세요'); }
+}
+async function sheetStat(i, d) {
+  const c = SHEET.code, sh = JSON.parse(JSON.stringify(SHEETS[c] || {})), x = (sh.status || [])[i]; if (!x) return;
+  x.value = (Number(x.value) || 0) + d;
+  try { await B.set('sheet/' + c, sh); SHEETS[c] = sh; sheetPaint(); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+}
+/* 팔레트 한 줄 굴리기: CC(B)<=65 · 1d100<=65 · 2d6+1 · 그 밖의 글은 그대로 말하기 */
+async function sheetRoll(i) {
+  const c = SHEET.code, sh = SHEETS[c] || {}, V = sheetVars(sh);
+  let line = String(sh.palette || '').split('\n').map(l => l.trim()).filter(Boolean)[i]; if (!line) return;
+  line = line.replace(/\{([^}]+)\}/g, (m, k) => { const v = V[String(k).trim().toUpperCase()]; return v != null ? v : m; });
+  let m, extra;
+  if ((m = line.match(/^S?(?:CCB?|CC)\s*(?:\(\s*\d+\s*\))?\s*<=\s*(\d+)\s*([\s\S]*)$/i))) extra = { dice: rollDice('1d100<=' + m[1]), text: m[2].trim() };
+  else if ((m = line.match(/^S?(\d*[dD]\d+(?:\s*[+\-]\s*\d*[dD]?\d+)*(?:\s*<=?\s*\d+)?)\s*([\s\S]*)$/))) extra = { dice: rollDice(m[1]), text: m[2].trim() };
+  else extra = { text: line };
+  if (extra.dice === null) return toast('굴릴 수 없는 식이에요: ' + line);
+  const ex = stMsgEx(c);
+  try { await sendMsg(Object.assign({ kind: 'ic', code: c }, ex ? { ex } : {}, extra), 'meet'); toast('🎲 회의실 채팅에 올렸어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+}
 /* 회의실: 아이템 보여 주기 (PL은 내 소지품 · KP는 아무거나) — 보여 줄 때의 내용을 meet/show 에 그대로 복사 */
 function meetShowPick() {
   const mine = (typeof ITEMS !== 'undefined' ? ITEMS : []).filter(i => IS_ADMIN || i.owner === ME.uid);
