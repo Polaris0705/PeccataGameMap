@@ -108,6 +108,10 @@ function standEditPaint() {
        <input value="${esc(e.name)}" maxlength="12" title="눌러서 이름 바꾸기" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter')this.blur()" onchange="stRename('${e.id}',this.value)">
        <div class="row" style="gap:3px;justify-content:center"><button class="sm" title="표정 이름 바꾸기" onclick="event.stopPropagation();stRenameAsk('${e.id}')">✏</button>${s.def === e.id || (!s.def && l[0] === e) ? '<span class="badge">기본</span>' : `<button class="sm" onclick="event.stopPropagation();stDef('${e.id}')">기본</button>`}<button class="sm danger" onclick="event.stopPropagation();stDel('${e.id}')">✕</button></div></div>`; }).join('')}
      <label class="stitem add">＋ 표정 추가<input type="file" accept="image/*" multiple style="display:none" onchange="stAdd(this)"></label></div>
+   ${l.length ? `<div class="row" style="gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px">
+     <label style="font-size:.85rem;display:flex;gap:6px;align-items:center;flex:1 1 220px">무대 크기 <input type="range" min="50" max="150" step="5" value="${Math.round((s.scale || 1) * 100)}" oninput="this.nextElementSibling.textContent=this.value+'%'" onchange="stScale(this.value)" style="flex:1"><b style="min-width:44px">${Math.round((s.scale || 1) * 100)}%</b></label>
+     <button class="sm" title="표정 그림을 WebP로 다시 줄여 저장 공간을 아껴요" onclick="stShrinkAll()">🗜 용량 줄이기${(() => { const t = l.reduce((a, e) => a + stKB((STIMG[code + '_' + e.id] || {}).d), 0); return t ? ` · 지금 ${t}KB` : ''; })()}</button></div>
+     <p class="muted" style="font-size:.76rem;margin:2px 0 0">무대 크기는 회의실에서 이 캐릭터 스탠딩이 서는 크기예요 (캐릭터마다). 새로 올리는 그림은 자동으로 작게 바꿔 저장돼요.</p>` : ''}
    ${cur ? `<h3 style="margin:12px 0 4px">얼굴 위치 — ${esc(cur.name)}</h3>
      <p class="muted" style="font-size:.8rem;margin:0 0 6px">네모를 끌어서 얼굴에 맞추고, 아래 막대로 크기를 정해요. 채팅 인장 · 스케줄러 초상화에 쓰여요. 보통은 <b>모든 표정 공통</b>으로 한 번 정하고, 안 맞는 표정만 따로 맞춰요.</p>
      <label style="display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:.88rem;cursor:pointer"><input type="checkbox" style="width:auto" ${STE.own ? 'checked' : ''} onchange="STE.own=this.checked;if(!this.checked){STE.face=Object.assign({},FACE_DEF,(STAND[STE.code]||{}).face||{});}standEditPaint()"> 이 표정만 따로 맞추기 <span class="muted" style="font-size:.78rem">(끄고 저장하면 공통 위치로 돌아가요)</span></label>
@@ -119,12 +123,25 @@ function standEditPaint() {
      </div>` : ''}
    <div style="text-align:right;margin-top:12px"><button onclick="STE=null;closeModal()">닫기</button></div>`);
 }
-async function stImgData(file) {
-  const raw = await readFile(file); let d = await compressImage(raw, 900, .86);
-  if (d.length > 900000) d = await compressImage(raw, 700, .78);
-  if (d.length > 900000) d = await compressImage(raw, 520, .7);
+/* 스탠딩 그림 줄이기: 긴 변 800px · WebP(투명 유지) — 못 쓰는 브라우저(PNG)면 더 작게 */
+async function stShrink(raw) {
+  let d = await compressImage(raw, 800, .8);
+  if (d.length > 420000) d = await compressImage(raw, 680, .74);
+  if (d.length > 420000) d = await compressImage(raw, 560, .7);
+  if (d.length > 900000) d = await compressImage(raw, 440, .66);
   return d.length > 950000 ? '' : d;
 }
+async function stImgData(file) { return stShrink(await readFile(file)); }
+const stKB = d => Math.round((d || '').length * .75 / 1024);
+/* 이미 올린 표정들 다시 줄이기 (비율은 그대로라 얼굴 위치는 안 바뀜) */
+async function stShrinkAll() {
+  const code = STE.code, l = (STAND[code].exprs || []).slice(); let before = 0, after = 0, n = 0; toast('줄이는 중…');
+  for (let i = 0; i < l.length; i++) { const e = l[i], k = code + '_' + e.id; let d = (STIMG[k] || {}).d; if (!d) { try { const x = await B.get('standimg/' + k); d = x && x.d; } catch (er) {} } if (!d) continue;
+    const nd = await stShrink(d); before += d.length; if (nd && nd.length < d.length * .92) { try { await B.set('standimg/' + k, { d: nd }); l[i] = Object.assign({}, e, { v: (e.v || 0) + 1 }); STIMG[k] = { d: nd, v: l[i].v }; after += nd.length; n++; } catch (er) { after += d.length; } } else after += d.length; }
+  if (n) { try { await B.update('stand/' + code, { exprs: l }); STAND[code].exprs = l; } catch (er) {} }
+  toast(n ? `${Math.round(before * .75 / 1024)}KB → ${Math.round(after * .75 / 1024)}KB 로 줄였어요` : '이미 충분히 작아요'); standEditPaint();
+}
+async function stScale(v) { const code = STE.code, sc = Math.round(v) / 100; try { await B.update('stand/' + code, { scale: sc }); STAND[code].scale = sc; } catch (e) { toast('실패: ' + (e.code || e.message)); } }
 async function stAdd(inp) {
   const code = STE.code, files = [...inp.files]; if (!files.length) return;
   const s = Object.assign({ exprs: [] }, STAND[code] || {}), l = (s.exprs || []).slice();
@@ -196,7 +213,8 @@ function meetSides(msgs) {
 function meetFig(c, side, on, ex) {
   if (!c) return '';
   const gone = typeof charGone === 'function' && charGone(c), src = stImg(c, gone ? (standDeadId(c) || ex[c]) : ex[c]), face = !src && (typeof charImgOf === 'function' ? charImgOf(c) : '');
-  return `<div class="mfig ${side}${on ? ' on' : ' dim'}">${src ? `<img class="mst" src="${src}" alt=""${gone && !standDeadId(c) ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : `<div class="mcard">${face ? `<img src="${face}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}</div>`;
+  const sc = (STAND[c] && STAND[c].scale) || 1;
+  return `<div class="mfig ${side}${on ? ' on' : ' dim'}" style="height:${Math.round(90 * sc)}%">${src ? `<img class="mst" src="${src}" alt=""${gone && !standDeadId(c) ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : `<div class="mcard">${face ? `<img src="${face}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}</div>`;
 }
 function meetStageHtml() {
   const msgs = (CH.msgs.meet || []).filter(m => !m.deleted), last = msgs[msgs.length - 1], S2 = meetSides(msgs);
