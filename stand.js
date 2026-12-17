@@ -7,7 +7,7 @@
    ========================================================= */
 let STAND = {}, STIMG = {}, STFACE = {};
 const ST_LOAD = {}, ST_FP = {};
-const MEET = { bg: '', npcs: [], ps: [], joined: false, timer: null, draft: '' };
+const MEET = { bg: '', npcs: [], ps: [], show: null, joined: false, timer: null, draft: '' };
 const FACE_DEF = { x: .5, y: .22, s: .38 };
 
 FEATS.meet = { n: '회의실', ic: '🕯', d: '스탠딩으로 모여 이야기하기' };
@@ -18,6 +18,7 @@ function standOnAuth(sub) {
   sub(B.onDoc('meet/bg', d => { MEET.bg = (d && d.d) || ''; meetPaint(); }));
   sub(B.onDoc('meet/state', d => { MEET.npcs = (d && d.npcs) || []; meetPaint(); }));
   sub(B.onCol('meetp', l => { MEET.ps = l; meetPaint(); }));
+  sub(B.onDoc('meet/show', d => { MEET.show = d && d.name ? d : null; meetPaint(); }));
 }
 
 /* ---------- 그림 · 얼굴 ---------- */
@@ -99,8 +100,8 @@ function standEditPaint() {
    <p class="muted" style="font-size:.82rem;margin:0 0 8px">배경이 투명한 PNG를 추천해요. 여러 장을 한꺼번에 고르면 파일 이름이 표정 이름이 돼요.</p>
    <div class="stlist">${l.map(e => { const f = standFace(code, e.id);
      return `<div class="stitem ${cur && cur.id === e.id ? 'on' : ''}" onclick="STE.sel='${e.id}';standEditPaint()">${f ? `<img src="${f}" alt="">` : '<span class="stph">…</span>'}
-       <input value="${esc(e.name)}" maxlength="12" onclick="event.stopPropagation()" onchange="stRename('${e.id}',this.value)">
-       <div class="row" style="gap:3px;justify-content:center">${s.def === e.id || (!s.def && l[0] === e) ? '<span class="badge">기본</span>' : `<button class="sm" onclick="event.stopPropagation();stDef('${e.id}')">기본</button>`}<button class="sm danger" onclick="event.stopPropagation();stDel('${e.id}')">✕</button></div></div>`; }).join('')}
+       <input value="${esc(e.name)}" maxlength="12" title="눌러서 이름 바꾸기" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter')this.blur()" onchange="stRename('${e.id}',this.value)">
+       <div class="row" style="gap:3px;justify-content:center"><button class="sm" title="표정 이름 바꾸기" onclick="event.stopPropagation();stRenameAsk('${e.id}')">✏</button>${s.def === e.id || (!s.def && l[0] === e) ? '<span class="badge">기본</span>' : `<button class="sm" onclick="event.stopPropagation();stDef('${e.id}')">기본</button>`}<button class="sm danger" onclick="event.stopPropagation();stDel('${e.id}')">✕</button></div></div>`; }).join('')}
      <label class="stitem add">＋ 표정 추가<input type="file" accept="image/*" multiple style="display:none" onchange="stAdd(this)"></label></div>
    ${cur ? `<h3 style="margin:12px 0 4px">얼굴 위치 <span class="muted" style="font-size:.8rem">(캐릭터당 한 번 · 모든 표정에 적용)</span></h3>
      <p class="muted" style="font-size:.8rem;margin:0 0 6px">네모를 끌어서 얼굴에 맞추고, 아래 막대로 크기를 정해요. 채팅 인장 · 스케줄러 초상화에 쓰여요.</p>
@@ -136,6 +137,7 @@ async function stReplace(inp, id) {
   try { await B.set('standimg/' + code + '_' + id, { d }); await B.update('stand/' + code, { exprs: l }); } catch (e) { return toast('실패: ' + (e.code || e.message)); }
   STIMG[code + '_' + id] = { d, v }; STAND[code].exprs = l; delete STFACE[code + '_' + id]; delete ST_FP[code + '_' + id]; standEditPaint();
 }
+function stRenameAsk(id) { const e = (STAND[STE.code].exprs || []).find(x => x.id === id); if (!e) return; const v = prompt('표정 이름 (12자까지 · 띄어쓰기 없이)', e.name); if (v != null) stRename(id, v).then(() => standEditPaint()); }
 async function stRename(id, v) { const code = STE.code, n = String(v || '').trim().replace(/\s+/g, '').slice(0, 12); if (!n) return standEditPaint();
   const l = (STAND[code].exprs || []).map(e => e.id === id ? Object.assign({}, e, { name: n }) : e); try { await B.update('stand/' + code, { exprs: l }); STAND[code].exprs = l; } catch (e) { toast('실패: ' + (e.code || e.message)); } }
 async function stDef(id) { const code = STE.code; try { await B.update('stand/' + code, { def: id }); STAND[code].def = id; standEditPaint(); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
@@ -184,10 +186,13 @@ function meetStageHtml() {
   const lastEx = {}; msgs.forEach(m => { if (m.kind === 'ic' && m.code) lastEx[m.code] = m.ex || lastEx[m.code] || ''; });
   const codes = meetCodes(), spk = last && last.kind === 'ic' ? last.code : '';
   const figs = codes.map(c => { const on = c === spk, src = stImg(c, lastEx[c]), face = !src && (typeof charImgOf === 'function' ? charImgOf(c) : '');
-    const bub = on && last.text ? `<div class="mbub">${esc(String(last.text).slice(0, 120))}</div>` : '';
-    return `<div class="mfig${on ? ' on' : ''}${spk && !on ? ' dim' : ''}">${bub}${src ? `<img class="mst" src="${src}" alt="">` : `<div class="mcard">${face ? `<img src="${face}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}<div class="mname">${esc(cname(c))}</div></div>`; }).join('');
-  const narr = last && last.kind !== 'ic' ? `<div class="mnarr"><b>${last.kind === 'narr' ? 'KP' : esc(last.pname || '')}</b> ${esc(String(last.text || (last.dice ? '🎲 ' + last.dice.expr + ' → ' + last.dice.total : '')).slice(0, 160))}</div>` : '';
-  return `<div class="mstage" style="${MEET.bg ? `background-image:url('${MEET.bg}')` : ''}">${codes.length ? `<div class="mrow">${figs}</div>` : '<p class="mempty">아직 아무도 없어요</p>'}${narr}</div>`;
+    return `<div class="mfig${on ? ' on' : ''}${spk && !on ? ' dim' : ''}">${src ? `<img class="mst" src="${src}" alt="">` : `<div class="mcard">${face ? `<img src="${face}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}<div class="mname">${esc(cname(c))}</div></div>`; }).join('');
+  // 비주얼 노벨 풍 대사창 (아래)
+  const say = last ? String(last.text || (last.dice ? '🎲 ' + last.dice.expr + ' → ' + last.dice.total + (last.dice.res ? ' ' + last.dice.res : '') : last.img ? '🖼 그림' : '')) : '';
+  const who = last ? (last.kind === 'narr' ? '' : last.kind === 'ic' ? cname(last.code) : (last.pname || '')) : '';
+  const narr = last && say ? `<div class="mvn${last.kind === 'narr' ? ' narr' : ''}">${who ? `<div class="mvnname">${esc(who)}</div>` : ''}<div class="mvntxt">${esc(say).replace(/\n/g, '<br>')}</div></div>` : '';
+  const sh = MEET.show, show = sh ? `<div class="mshow"><div class="mshowh"><b>📦 ${esc(sh.name)}</b><span class="muted" style="font-size:.75rem">${esc(sh.byName || '')}</span>${IS_ADMIN || sh.by === (ME && ME.uid) ? `<button class="sm" onclick="meetShowClear()">내리기</button>` : ''}</div>${sh.img && typeof itemPic === 'function' ? `<div style="text-align:center">${itemPic(sh, { w: 240, h: 170 })}</div>` : ''}<div class="mshowb">${typeof hoBody === 'function' ? hoBody(sh) : esc(sh.desc || '')}</div></div>` : '';
+  return `<div class="mstage" style="${MEET.bg ? `background-image:url('${MEET.bg}')` : ''}">${codes.length ? `<div class="mrow">${figs}</div>` : '<p class="mempty">아직 아무도 없어요</p>'}${show}${narr}</div>`;
 }
 function meetLogHtml() {
   const msgs = (CH.msgs.meet || []).filter(m => !m.deleted).slice(-5);
@@ -219,7 +224,7 @@ VIEWS.meet = () => {
   meetJoin();
   const npcSel = IS_ADMIN ? `<details style="margin-top:8px"><summary class="muted" style="cursor:pointer">🎭 무대에 NPC 세우기</summary><div class="toggles" style="margin-top:6px">${(typeof NPC_CODES !== 'undefined' ? NPC_CODES : []).map(c => `<button class="sm ${(MEET.npcs || []).includes(c) ? 'on' : ''}" onclick="meetNpc('${c}')">${esc(cname(c))}</button>`).join('')}</div></details>` : '';
   return `<div class="panel"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🕯 회의실</h2>
-    <div class="row" style="gap:6px">${typeof openChan === 'function' ? `<button class="sm" onclick="openChan('meet');if(typeof openDock==='function')openDock()">💬 회의실 채팅 전체</button>` : ''}${myHo() && stCanEdit(myHo()) ? `<button class="sm" onclick="standEdit('${myHo()}')">🎭 내 스탠딩</button>` : ''}${IS_ADMIN ? `<label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px">🖼 배경<input type="file" accept="image/*" style="display:none" onchange="meetBg(this)"></label>` : ''}</div></div>
+    <div class="row" style="gap:6px">${typeof openChan === 'function' ? `<button class="sm" onclick="openChan('meet');if(typeof openDock==='function')openDock()">💬 회의실 채팅 전체</button>` : ''}<button class="sm" onclick="meetShowPick()">📦 아이템 보여 주기</button>${myHo() && stCanEdit(myHo()) ? `<button class="sm" onclick="standEdit('${myHo()}')">🎭 내 스탠딩</button>` : ''}${IS_ADMIN ? `<label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px">🖼 배경<input type="file" accept="image/*" style="display:none" onchange="meetBg(this)"></label>` : ''}</div></div>
    <div id="meetStage" style="margin-top:8px">${meetStageHtml()}</div>
    <div id="meetLog" class="mlogs">${meetLogHtml()}</div>
    <div id="meetIn">${meetInHtml()}</div>${npcSel}</div>`;
@@ -229,3 +234,21 @@ async function meetBg(inp) {
   const f = inp.files[0]; if (!f) return; const raw = await readFile(f); let d = await compressImage(raw, 1600, .82); if (d.length > 900000) d = await compressImage(raw, 1200, .72);
   try { await B.set('meet/bg', { d }); toast('배경을 바꿨어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
+
+/* 회의실: 아이템 보여 주기 (PL은 내 소지품 · KP는 아무거나) — 보여 줄 때의 내용을 meet/show 에 그대로 복사 */
+function meetShowPick() {
+  const mine = (typeof ITEMS !== 'undefined' ? ITEMS : []).filter(i => IS_ADMIN || i.owner === ME.uid);
+  const defs = IS_ADMIN && typeof DEFS !== 'undefined' ? DEFS : [];
+  const row = (it, src) => `<button class="mshowpick" onclick="meetShow('${src}','${it.id}')">${it.img && typeof itemPic === 'function' ? itemPic(it, 36) : '<span style="font-size:1.4rem">📦</span>'}<span><b>${esc(it.name || '')}</b>${src === 'i' && IS_ADMIN && it.owner ? `<small class="muted"> · ${esc(typeof uname === 'function' ? uname(userOf(it.owner)) : '')}</small>` : ''}</span></button>`;
+  modal(`<h2>📦 회의실에 아이템 보여 주기</h2>${mine.length || defs.length ? '' : '<p class="muted">보여 줄 아이템이 없어요.</p>'}
+   ${mine.length ? `<h3 style="margin:6px 0">${IS_ADMIN ? '지급된 아이템' : '내 소지품'}</h3><div class="mshowlist">${mine.map(it => row(it, 'i')).join('')}</div>` : ''}
+   ${defs.length ? `<h3 style="margin:10px 0 6px">만든 아이템 (아직 지급 안 한 것 포함)</h3><div class="mshowlist">${defs.map(it => row(it, 'd')).join('')}</div>` : ''}
+   <div style="text-align:right;margin-top:10px"><button onclick="closeModal()">닫기</button></div>`);
+}
+async function meetShow(src, id) {
+  const it = (src === 'd' ? DEFS : ITEMS).find(x => x.id === id); if (!it) return;
+  const o = { name: it.name || '', desc: it.desc || '', by: ME.uid, byName: myHo() ? cname(myHo()) : (IS_ADMIN ? 'KP' : PROF.name || ''), at: Date.now() };
+  ['img', 'imgPx', 'imgW', 'imgH', 'imgN', 'imgMs', 'fmt', 'cat', 'paper', 'lh', 'css'].forEach(k => { if (it[k] != null && it[k] !== '') o[k] = it[k]; });
+  try { await B.set('meet/show', o); closeModal(); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+}
+async function meetShowClear() { try { await B.set('meet/show', { name: '' }); } catch (e) { toast('실패: ' + (e.code || e.message)); } }

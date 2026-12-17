@@ -402,7 +402,14 @@ body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transfo
 .mname{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);color:#fff;font-size:.75rem;padding:1px 8px;border-radius:10px;white-space:nowrap}
 .mbub{position:absolute;bottom:calc(100% - 4px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(260px,60vw);background:#fffdf6;color:#2a1f17;border:2px solid #2a1f17;border-radius:12px;padding:6px 10px;font-size:.85rem;line-height:1.4;z-index:4;box-shadow:0 3px 8px rgba(0,0,0,.3)}.mbub::after{content:'';position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#2a1f17}
 .mfig.on{margin-top:0}.mrow .mfig.on .mst{max-height:calc(100% - 0px)}
-.mnarr{position:absolute;left:3%;right:3%;bottom:3%;background:rgba(15,10,8,.82);color:#f4ead8;padding:8px 12px;border-radius:8px;font-size:.88rem;z-index:5}
+.mvn{position:absolute;left:2.5%;right:2.5%;bottom:3%;min-height:24%;background:linear-gradient(rgba(20,12,10,.80),rgba(10,6,5,.90));color:#f6ecdc;border:1px solid rgba(255,230,180,.45);border-radius:10px;padding:14px 18px 12px;z-index:6;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+.mvn.narr{text-align:center;font-style:italic;display:flex;align-items:center;justify-content:center}
+.mvnname{position:absolute;top:-14px;left:16px;background:#2a1a14;color:#ffe7b0;border:1px solid rgba(255,230,180,.6);border-radius:6px;padding:2px 12px;font-weight:700;font-size:.88rem}
+.mvntxt{font-size:clamp(.85rem,1.6vw,1.02rem);line-height:1.55;max-height:5.2em;overflow:auto}
+.mstage .mrow{padding-bottom:0}
+.mshow{position:absolute;top:4%;left:50%;transform:translateX(-50%);width:min(380px,78%);max-height:62%;overflow:auto;background:var(--panel);color:var(--text);border:2px solid var(--gold);border-radius:10px;padding:10px 12px;z-index:7;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.mshowh{display:flex;gap:8px;align-items:center;margin-bottom:6px}.mshowh b{flex:1}.mshowb{font-size:.88rem}
+.mshowlist{display:flex;flex-direction:column;gap:4px}.mshowpick{display:flex;gap:8px;align-items:center;text-align:left;padding:6px 8px}
 .mempty{position:absolute;inset:0;display:grid;place-items:center;color:#fff9;margin:0}
 .mlogs{margin:8px 0;max-height:150px;overflow:auto;font-size:.86rem}.mlog{display:flex;gap:6px;align-items:center;padding:2px 0}.mlog img,.mlogph{width:22px;height:22px;border-radius:50%;object-fit:cover;flex:none;background:var(--inbg)}.mlog span{color:var(--text)}
 .foldHead{cursor:pointer;user-select:none}.foldHead h2,h2.foldHead{display:flex;align-items:center}h2.foldHead::after,.foldHead h2::after{content:'▾';margin-left:auto;padding-left:8px;font-size:.8em;opacity:.6;transition:transform .15s}.folded h2.foldHead::after,.folded .foldHead h2::after{transform:rotate(-90deg)}.panel.folded>*:not(.foldHead){display:none!important}.panel.folded h2{margin-bottom:0}
@@ -1141,7 +1148,7 @@ function checkAtt(){
 /* ================= 진행도 ================= */
 function freshP(){return {coins:CONFIG.startCoins,earned:0,plotCount:3,plots:Array.from({length:6},()=>({seed:null,start:0,dur:0})),riddles:{},owned:['t0'],title:'t0',frame:'',secret:false,memo:''};}
 /* Firestore 규칙이 이 앱 버전에 맞게 게시됐는지 (KP에게만 알림) — 규칙을 바꾸면 firestore.rules 의 rulesver 이름과 같이 올림 */
-const RULES_VER='r282';
+const RULES_VER='r284';
 async function rulesCheck(){try{await B.get('rulesver/'+RULES_VER);rulesBar(false);}catch(e){if(/permission|insufficient/i.test((e&&(e.code||e.message))||''))rulesBar(true);}}
 async function rulesCopy(){try{const t=await (await fetch('firestore.rules',{cache:'no-store'})).text();if(!/rules_version|service cloud\.firestore/.test(t))throw 0;await navigator.clipboard.writeText(t);toast('규칙을 복사했어요. 콘솔에 붙여 넣어 주세요');}catch(e){toast('복사하지 못했어요. 저장소의 firestore.rules를 열어 복사해 주세요');}}
 function rulesConsole(){const id=CONFIG.firebase&&CONFIG.firebase.projectId;window.open(id?`https://console.firebase.google.com/project/${encodeURIComponent(id)}/firestore/rules`:'https://console.firebase.google.com/','_blank');}
@@ -1356,7 +1363,7 @@ async function drawPlMap(){
   const MK=Math.max(.3,(W/V.w)/MAP_REF_W),FF=getComputedStyle(document.body).fontFamily||'sans-serif';   // 지도가 보이는 크기에 맞춰 글자 · 말 크기도 같이 줄고 늚
   if(!MZ_CROP)pls.forEach(p=>{const x=toX(p.nx),y=toY(p.ny),w=p.nw/V.w*cv.width,h=p.nh/vh*cv.height,sel=p.name===MAP_PLACE,here=myPlace()===p.name;
     if(x+w<0||y+h<0||x>cv.width||y>cv.height)return;
-    ctx.fillStyle=p.color+(sel?'55':'33');ctx.fillRect(x,y,w,h);ctx.strokeStyle=sel?'#ffe7a3':p.color;ctx.lineWidth=(sel?3:2)*u;ctx.setLineDash(sel?[]:[5*u,3*u]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
+    if(p.hi||sel){ctx.fillStyle=p.color+(sel?'55':'33');ctx.fillRect(x,y,w,h);ctx.strokeStyle=sel?'#ffe7a3':p.color;ctx.lineWidth=(sel?3:2)*u;ctx.setLineDash(sel?[]:[5*u,3*u]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);}   // 색 표시를 켠 장소만 칠함 (고른 곳은 늘)
     const fs=Math.round(Math.max(7,14*(p.ls?p.ls/12:1)*MK)*u),lh=Math.round(fs*1.25);ctx.font=`bold ${fs}px ${FF}`;const lines=tkStr(p.lbl||p.name).split('\n');lines[0]=(here?'📍 ':'')+lines[0];lines[lines.length-1]+=subOf(p.name)?' 🚪':'';
     const tw=Math.max(...lines.map(t=>ctx.measureText(t).width)),pd=Math.max(2*u,Math.round(fs*.3)),bw=tw+pd*2,bh=lines.length*lh+pd;
     const lx=Math.max(2*u,Math.min((p.lox!=null?toX(p.nx+p.lox):x+3*u),cv.width-bw-2*u)),ly=Math.max(2*u,Math.min((p.loy!=null?toY(p.ny+p.loy):y+3*u),cv.height-bh-2*u));
@@ -1564,7 +1571,7 @@ VIEWS.book=()=>{
    ${!places.length?'<p class="muted" style="margin-top:10px">아직 공개된 장소가 없어요. KP가 장소를 공개하면 신청할 수 있어요.</p>':`
    <div class="card" style="margin-top:12px;${BK.edit?'border-color:var(--gold2)':''}">${BK.edit?'<div style="color:var(--gold2);margin-bottom:4px">✏ 예약을 고치는 중</div>':''}<b>${when||'<span class="muted">시간을 골라 주세요</span>'}</b>
    <label class="f">장소</label><select onchange="BK.place=this.value">${places.map(p=>`<option ${p.name===BK.place?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
-   <label class="f">함께 갈 사람 (나 포함 2인 이상)</label><div class="toggles"><button class="on" disabled>${esc(cname(me))} (나)</button>${partBtns}</div>
+   <label class="f">함께 갈 사람 (혼자 가도 돼요)</label><div class="toggles"><button class="on" disabled>${esc(cname(me))} (나)</button>${partBtns}</div>
    <label class="f">하고 싶은 행동 (선택)</label><input maxlength="80" value="${esc(BK.note)}" oninput="BK.note=this.value" placeholder="예: 책장 뒤를 살펴본다">
    ${BK.edit?`<div class="row" style="margin-top:12px"><button class="primary" style="flex:1" onclick="submitBooking()">수정 저장</button><button onclick="bookEditStop()">그만두기</button></div>`:'<button class="primary" style="width:100%;margin-top:12px" onclick="submitBooking()">예약 신청</button>'}</div>`}</div>
    <div class="panel"><h2>내 조사 일정</h2>${qi?`<p>${qi}</p>`:''}
@@ -1575,7 +1582,6 @@ function togBK(k,v){BK[k]=BK[k].includes(v)?BK[k].filter(x=>x!==v):[...BK[k],v];
 async function submitBooking(){
   if(!BK.place)return toast('장소를 골라 주세요');
   if(!BK.slots.length)return toast('슬롯을 골라 주세요');
-  if(BK.parts.length<2)return toast('조사는 2인 이상이어야 해요');
   if(BK.edit){const id=BK.edit,o=BOOKINGS.find(b=>b.id===id);if(!o||o.status!=='pending'){BK.edit=null;render();return toast('이미 처리된 예약이라 고칠 수 없어요');}
     try{await B.update('bookings/'+id,clean({day:BK.day,slots:BK.slots.slice().sort(),place:BK.place,parts:BK.parts,note:BK.note.trim(),editedAt:Date.now()}));}catch(e){return toast('수정 실패: '+(e.code||e.message));}
     BK={day:BK.day,slots:[],place:BK.place,parts:[myHo()],note:'',edit:null};toast('예약을 수정했어요');return render();}
@@ -1776,7 +1782,7 @@ window.KPBridge={
 };
 function derivePublic(st){
   const maps=(st.maps||[]);
-  const color=n=>(st.customColors||{})[n]||PAL[((st.pcIdx||{})[n]??0)%8];
+  const color=n=>st.placeColor||'#c8954a';   // 장소 색은 하나로 통일
   const occ={};
   Object.entries(st.schedule||{}).forEach(([c,o])=>{const k=Object.keys(o||{});if(k.length){occ[c]={};k.forEach(x=>occ[c][x]=1);}});
   const n0=st.now,dep={};Object.entries(st.departures||{}).forEach(([c,d])=>{const past=!!(n0&&(n0.d>d.day||(n0.d===d.day&&n0.s>=d.slot)));if(d.shown||past)dep[c]={day:d.day,slot:d.slot,shown:1};});   // PL에겐 그 칸에 온 이탈만 (미리 새지 않게)
@@ -1784,7 +1790,7 @@ function derivePublic(st){
     days:st.days,slotsPerDay:st.slotsPerDay,dayNames:st.dayNames,names:st.names,
     maps:maps.filter(m=>m.revealed).map(m=>({key:m.key,name:m.name,ver:m.ver||0})),
     places:(st.places||[]).filter(p=>p.revealed).map(p=>{const m=p.mapIdx!=null?maps[p.mapIdx]:null;const on=m&&m.revealed;
-      return {name:p.name,color:color(p.name),mapKey:on?m.key:null,nx:on?p.nx??null:null,ny:on?p.ny??null:null,nw:on?p.nw??null:null,nh:on?p.nh??null:null,lbl:p.lbl||null,lox:p.lox??null,loy:p.loy??null,lc:p.lc||null,lb:p.lb||null,ls:p.ls||st.lblSize||null};}),
+      return {name:p.name,color:color(p.name),hi:p.hi?1:0,mapKey:on?m.key:null,nx:on?p.nx??null:null,ny:on?p.ny??null:null,nw:on?p.nw??null:null,nh:on?p.nh??null:null,lbl:p.lbl||null,lox:p.lox??null,loy:p.loy??null,lc:p.lc||null,lb:p.lb||null,ls:p.ls||st.lblSize||null};}),
     tod:st.tod||{},occ,dep,clock:(()=>{const n=st.now;if(!n||!n.d)return null;return {day:n.d,slot:n.s,dayName:(st.dayNames||[])[n.d-1]||('Day '+(n.d-1)),tod:(st.tod||{})[n.d+'_'+n.s]||'',locs:(()=>{const open=new Set((st.places||[]).filter(p=>p.revealed).map(p=>p.name)),o={};Object.entries(st.schedule||{}).forEach(([c,m])=>{const a=m&&m['d'+n.d+'s'+n.s];if(a&&a.place&&open.has(a.place))o[c]=a.place;});return o;})()};})(),at:Date.now()
   });
 }
