@@ -590,9 +590,9 @@ const ALL=[...HOS,...NPCS];
 const DEFAULT_PCOLS=['#d4924c','#4caa7e','#4c7ec9','#9b6ec9','#c97a4c','#4caaa0','#c9b04c','#a06ec9'];
 
 let S={
-  days:1,
-  slotsPerDay: [3],          // (1) Day별 슬롯 수 배열
-  dayNames: ['Day 0'],
+  days:6,
+  slotsPerDay: [3,3,3,3,3,3], // (1) Day별 슬롯 수 배열 · 기본 Day 0~5
+  dayNames: ['Day 0','Day 1','Day 2','Day 3','Day 4','Day 5'],
   names: Object.fromEntries(ALL.map(c=>[c,c])),
   portraits: {},
   tokens: {},
@@ -660,7 +660,7 @@ function charBg(c){return isHO(c)?'var(--accent3)':'#eef2fb';}
 function charFg(c){return isHO(c)?'var(--accent)':'#2a5a9b';}
 function charSc(c){return c.replace('NPC','N').replace('HO','');}
 /* 이탈 공개된 캐릭터: 탈락용 그림(c~dep)이 있으면 그것, 없으면 원래 그림을 흑백으로 */
-function depShown(c){const d=S.departures[c];return !!(d&&d.shown);}
+function depShown(c){const d=S.departures[c];return !!(d&&(d.shown||depPassed(c)));}   // 그 칸에 오면 자동으로 이탈 표시
 function depPassed(c){const d=S.departures[c];if(!d||!S.now)return false;return S.now.d>d.day||(S.now.d===d.day&&S.now.s>=d.slot);}
 function effImg(c,kind){const g=depShown(c),dp=g?(kind==='tok'?(S.tokens[c+'~dep']||S.portraits[c+'~dep']):(S.portraits[c+'~dep']||S.tokens[c+'~dep'])):'';
   if(dp)return{src:dp,gray:false};const src=kind==='tok'?(S.tokens[c]||S.portraits[c]):S.portraits[c];return{src:src||'',gray:g};}
@@ -712,7 +712,7 @@ function renderSidebar(){
           <input type="file" accept="image/*" onchange="loadToken(event,'${c}')">
         </div>
         <div class="char-info">
-          <div class="char-name${S.departures[c]?' departed-name':''}" onclick="openNameEdit('${c}')" title="클릭 → 이름 변경">${S.names[c]}</div>
+          <div class="char-name${depShown(c)?' departed-name':''}" onclick="openNameEdit('${c}')" title="클릭 → 이름 변경">${S.names[c]}</div>
           ${S.departures[c]?`<div style="font-size:9px;color:var(--text3);">✈ ${departureLabel(c)}${depShown(c)?' · 공개됨':depPassed(c)?` <button class="btn sm" style="font-size:9px;padding:1px 5px" onclick="event.stopPropagation();depReveal('${c}',true)">이탈 공개</button>`:''}</div>`:''}
           <div class="char-code">${c}</div>
         </div>
@@ -758,9 +758,8 @@ function openDepartureEdit(c){
   document.getElementById('depTitle').textContent=`이탈 설정 — ${S.names[c]}`;
   // Day 옵션
   const ds=document.getElementById('depDay');
-  // 아직 만들지 않은 Day도 미리 고를 수 있게 (KP는 이탈 시점을 미리 앎) — 만든 Day + 앞으로 10일
-  const depN=Math.max(S.days+10,(S.departures[c]&&S.departures[c].day)||0);
-  ds.innerHTML=Array.from({length:depN},(_,i)=>`<option value="${i+1}">${S.dayNames[i]||'Day '+i}${i>=S.days?' (아직 안 만든 날)':''}</option>`).join('');
+  const depN=Math.max(S.days,(S.departures[c]&&S.departures[c].day)||0);   // 만든 Day 전부 (Day는 + 버튼으로 더 추가)
+  ds.innerHTML=Array.from({length:depN},(_,i)=>`<option value="${i+1}">${S.dayNames[i]||'Day '+i}</option>`).join('');
   // 기존 이탈 있으면 복원
   const dep=S.departures[c];
   if(dep){
@@ -788,10 +787,10 @@ function depImgUI(){
       ${v?`<button class="btn sm" style="font-size:9px;padding:1px 5px" onclick="depImgDel('${k}')">지우기</button>`:''}</div>`;};
   document.getElementById('depImgRow').innerHTML=box('p','초상화','4px')+box('t','토큰','50%');
   const dep=S.departures[c],rv=document.getElementById('depRevealRow');
-  if(!dep){rv.innerHTML='<div style="font-size:11px;color:var(--text3)">이탈을 적용한 뒤, 이탈 칸이 지나면 「이탈 공개」로 그림을 바꿀 수 있어요.</div>';return;}
-  rv.innerHTML=dep.shown?`<div style="font-size:11px;color:var(--text2)">✓ 이탈 공개됨 · KP · PL 화면에서 탈락 그림으로 보여요. <button class="btn sm" style="font-size:10px" onclick="depReveal('${c}',false)">공개 취소</button></div>`
-    :depPassed(c)?`<button class="btn pri sm" onclick="depReveal('${c}',true)">🕯 이탈 공개 (그림 바꾸기)</button>`
-    :'<div style="font-size:11px;color:var(--text3)">이탈 칸이 지나면(▶ 다음 칸으로) 「이탈 공개」 버튼이 생겨요.</div>';
+  if(!dep){rv.innerHTML='<div style="font-size:11px;color:var(--text3)">이탈을 적용하면, 진행이 그 칸에 왔을 때 자동으로 취소선 · 탈락 그림으로 바뀌어요.</div>';return;}
+  rv.innerHTML=depPassed(c)?'<div style="font-size:11px;color:var(--text2)">✓ 이탈 칸에 왔어요 · KP · PL 화면에서 취소선 · 탈락 그림으로 보여요.</div>'
+    :dep.shown?`<div style="font-size:11px;color:var(--text2)">✓ 미리 공개됨 · 지금부터 탈락 그림으로 보여요. <button class="btn sm" style="font-size:10px" onclick="depReveal('${c}',false)">공개 취소</button></div>`
+    :`<div style="font-size:11px;color:var(--text3)">진행이 ${departureLabel(c)}에 오면(▶ 다음 칸으로) 자동으로 취소선 · 탈락 그림으로 바뀌어요. <button class="btn sm" style="font-size:10px" onclick="depReveal('${c}',true)">지금 미리 공개</button></div>`;
 }
 function depImgLoad(ev,k){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{(k==='p'?S.portraits:S.tokens)[_depChar+'~dep']=e.target.result;depImgUI();renderSidebar();renderSchedule();};r.readAsDataURL(f);}
 function depImgDel(k){delete (k==='p'?S.portraits:S.tokens)[_depChar+'~dep'];depImgUI();renderSidebar();renderSchedule();}
@@ -864,7 +863,7 @@ function openMapNameEdit(idx){
 /* ═══════════════ 시간대 · 지금 진행 중 ═══════════════ */
 const TOD_ORDER=['morning','day','evening','night'],TOD_IC={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
 function cycleTod(d,s){S.tod=S.tod||{};const k=d+'_'+s,i=TOD_ORDER.indexOf(S.tod[k]);if(i===TOD_ORDER.length-1)delete S.tod[k];else S.tod[k]=TOD_ORDER[i+1];renderSchedule();}
-function setNowSlot(d,s){S.now=(S.now&&S.now.d===d&&S.now.s===s)?null:{d,s};renderSchedule();if(S.now)notifyNow();}
+function setNowSlot(d,s){S.now=(S.now&&S.now.d===d&&S.now.s===s)?null:{d,s};renderSchedule();renderSidebar();if(S.now)notifyNow();}
 /* '지금 진행 중' 칸이 바뀌면 앱에 알려서 그 칸 참가자 호출 + 다음 칸 참가자 예고 */
 const SYM10=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
 function slotInfo(d,s){const ps=[];ALL.forEach(c=>{const a=getA(c,d,s);if(a&&!isDeparted(c,d,s))ps.push({c,place:a.place||'',ev:a.stype==='event'});});
@@ -876,7 +875,7 @@ function nextNow(){
   else{const nx=nextOf(S.now.d,S.now.s);
     if(!nx){if(!confirm('마지막 칸. 새 Day를 추가하고 넘어갈까요?'))return;addDay();S.now={d:S.days,s:1};}
     else S.now=nx;}
-  renderSchedule();notifyNow();
+  renderSchedule();renderSidebar();notifyNow();
 }
 const autoCallOn=()=>{try{return localStorage.getItem('peccata_autocall')!=='0';}catch(e){return true;}};
 function setAutoCall(v){try{localStorage.setItem('peccata_autocall',v?'1':'0');}catch(e){}}
@@ -2004,7 +2003,7 @@ function loadProject(){
       const restoredMaps=await Promise.all((data.maps||[]).map(m=>new Promise(res=>{
         const img=new Image();img.onload=()=>res({key:m.key||mkKey(),name:m.name,revealed:!!m.revealed,img,dataURL:m.dataURL});img.src=m.dataURL;
       })));
-      S.days=data.days??1;
+      S.days=data.days??6;
       S.slotsPerDay=data.slotsPerDay??Array(S.days).fill(3);
       S.dayNames=data.dayNames??Array.from({length:S.days},(_,i)=>'Day '+i);
       S.names=data.names??{};S.portraits=data.portraits??{};S.tokens=data.tokens??{};
@@ -2252,6 +2251,7 @@ function removeBooking(b){
     if(busy()){pending=st;return;}
     pending=null;
     KEYS.forEach(k=>{if(st[k]!==undefined)S[k]=st[k];});
+    while(S.days<6){S.slotsPerDay[S.days]=S.slotsPerDay[S.days]||3;S.dayNames[S.days]=S.dayNames[S.days]||('Day '+S.days);S.days++;}   // 기본 Day 0~5는 늘 있음
     ALL.forEach(c=>{if(!S.schedule[c])S.schedule[c]={};if(!S.names[c])S.names[c]=c;});
     if(st.appTitle)document.getElementById('appTitle').textContent=st.appTitle;
     const next=[];

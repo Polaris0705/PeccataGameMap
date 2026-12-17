@@ -1757,7 +1757,7 @@ function derivePublic(st){
   const color=n=>(st.customColors||{})[n]||PAL[((st.pcIdx||{})[n]??0)%8];
   const occ={};
   Object.entries(st.schedule||{}).forEach(([c,o])=>{const k=Object.keys(o||{});if(k.length){occ[c]={};k.forEach(x=>occ[c][x]=1);}});
-  const dep={};Object.entries(st.departures||{}).forEach(([c,d])=>dep[c]=d.shown?{day:d.day,slot:d.slot,shown:1}:{day:d.day,slot:d.slot});
+  const n0=st.now,dep={};Object.entries(st.departures||{}).forEach(([c,d])=>{const past=!!(n0&&(n0.d>d.day||(n0.d===d.day&&n0.s>=d.slot)));if(d.shown||past)dep[c]={day:d.day,slot:d.slot,shown:1};});   // PL에겐 그 칸에 온 이탈만 (미리 새지 않게)
   return clean({
     days:st.days,slotsPerDay:st.slotsPerDay,dayNames:st.dayNames,names:st.names,
     maps:maps.filter(m=>m.revealed).map(m=>({key:m.key,name:m.name,ver:m.ver||0})),
