@@ -24,7 +24,7 @@ body{margin:0;background:radial-gradient(ellipse at top,var(--panel) 0%,var(--bg
 .wrap{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 #callBar{padding-top:calc(12px + env(safe-area-inset-top))!important}
 body.kp .wrap{max-width:1400px}
-body.insched .wrap{padding-bottom:4px}
+body.insched .wrap,body.insched.chat-on.dock-mob:not(.sheet-open) .wrap{padding-bottom:4px}   /* 스케줄러: 위 칸과 스케줄러 사이 빈칸 없이 */
 body.insched #app{padding-bottom:0!important}body.insched #view>.panel:last-child{margin-bottom:6px}
 header.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:6px 0 10px;border-bottom:1px solid var(--line);margin-bottom:12px}
 header.top h1{margin:0;font-size:1.3rem;letter-spacing:.1em;color:var(--tcol,var(--gold2));font-family:var(--tfont,inherit);font-weight:800}
