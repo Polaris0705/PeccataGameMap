@@ -70,7 +70,7 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:va
 .sch-nowbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 6px;font-size:11px;font-family:var(--font);color:var(--text2)}.sch-nowbar label{display:flex;gap:3px;align-items:center;cursor:pointer}
 .slot-hcol{flex:1;text-align:center;font-size:10px;color:var(--text3);font-family:var(--font);display:flex;justify-content:center;gap:3px;align-items:center;}
 .slot-hcol .sl-num,.slot-hcol .sl-tod{cursor:pointer;padding:0 2px;}
-.slot-hcol .sl-tod{font-size:11px;opacity:.85;cursor:default}
+.slot-hcol .sl-tod{font-size:11px;opacity:.85;cursor:default;white-space:nowrap}.slot-hcol{white-space:nowrap}
 .sch-daynav{display:flex;align-items:center;gap:8px;margin:4px 0 8px;font-family:var(--font)}.sch-daynav b{min-width:70px;text-align:center}
 .slot-hcol.now{background:var(--accent3);color:var(--accent);font-weight:700;outline:1px solid var(--accent2);}
 .sch-row{display:flex;align-items:stretch;margin-bottom:3px;flex:1 0 auto;min-height:32px;}
@@ -869,7 +869,7 @@ function openMapNameEdit(idx){
 }
 
 /* ═══════════════ 시간대 · 지금 진행 중 ═══════════════ */
-const TOD_ORDER=['morning','day','evening','night'],TOD_IC={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
+const TOD_ORDER=['morning','day','evening','night'],TOD_IC={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};   // 전체 보기에선 칸이 좁아서 이모지로
 function cycleTod(d,s){S.tod=S.tod||{};const k=d+'_'+s,i=TOD_ORDER.indexOf(S.tod[k]);if(i===TOD_ORDER.length-1)delete S.tod[k];else S.tod[k]=TOD_ORDER[i+1];renderSchedule();}
 function setNowSlot(d,s){S.now=(S.now&&S.now.d===d&&S.now.s===s)?null:{d,s};renderSchedule();renderSidebar();if(S.now)notifyNow();}
 /* '지금 진행 중' 칸이 바뀌면 앱에 알려서 그 칸 참가자 호출 + 다음 칸 참가자 예고 */
@@ -912,7 +912,7 @@ function renderSchedule(){
   for(let d=D0;d<=D1;d++){
     const slots=slotsOf(d);
     for(let s=1;s<=slots;s++){const tk=(S.tod||{})[d+'_'+s],isNow=S.now&&S.now.d===d&&S.now.s===s;
-      h+=`<div class="slot-hcol${isNow?' now':''}"><span class="sl-num" onclick="setNowSlot(${d},${s})" title="눌러서 '지금 진행 중'으로 정하기">${isNow?'▶':''}${SLOT_SYMS[s-1]||s}</span><span class="sl-tod" title="시간대 (고정)">${TOD_TXT[TOD_AUTO(d,s)]}</span></div>`;}
+      h+=`<div class="slot-hcol${isNow?' now':''}"><span class="sl-num" onclick="setNowSlot(${d},${s})" title="눌러서 '지금 진행 중'으로 정하기">${isNow?'▶':''}${SLOT_SYMS[s-1]||s}</span><span class="sl-tod" title="${TOD_TXT[TOD_AUTO(d,s)]}">${SCH_ALL?TOD_IC[TOD_AUTO(d,s)]:TOD_TXT[TOD_AUTO(d,s)]}</span></div>`;}
     if(d<D1)h+='<div style="width:5px;"></div>';
   }
   h+='</div>';
