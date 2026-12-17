@@ -907,6 +907,12 @@ function slotInfo(d,s){const ps=[];ALL.forEach(c=>{const a=getA(c,d,s);if(a&&!is
   return {d,s,day:S.dayNames[d-1]||('Day '+(d-1)),sym:SYM10[s-1]||String(s),tod:(S.tod||{})[d+'_'+s]||'',ps};}
 function nextOf(d,s){return s<slotsOf(d)?{d,s:s+1}:(d<S.days?{d:d+1,s:1}:null);}
 function notifyNow(){if(!S.now)return;try{const kb=parent.KPBridge;if(kb&&kb.nowChanged){const nx=nextOf(S.now.d,S.now.s);kb.nowChanged(slotInfo(S.now.d,S.now.s),nx?slotInfo(nx.d,nx.s):null);}}catch(e){}}
+/* 한 칸 되돌리기 (알림은 안 보냄) */
+function prevNow(){
+  if(!S.now)return;let {d,s}=S.now;
+  if(s>1)s--;else if(d>1){d--;s=slotsOf(d);}else return;
+  S.now={d,s};SCH_DAY=d;renderSchedule();renderSidebar();
+}
 function nextNow(){
   if(!S.now)S.now={d:1,s:1};
   else{const nx=nextOf(S.now.d,S.now.s);
@@ -922,7 +928,7 @@ function renderSchedule(){
   fixDays();
   const wrap=document.getElementById('schWrap');
   let h='';
-  h+=`<div class="sch-nowbar"><button class="btn sm pri" onclick="nextNow()" title="지금 진행 중인 칸을 한 칸 넘겨요 (날도 넘어가요)">▶ 다음 칸으로</button><span>${S.now?`지금: <b>${S.dayNames[S.now.d-1]||'Day '+(S.now.d-1)} ${SYM10[S.now.s-1]||S.now.s}</b>`:'진행 중인 칸 없음 (칸 번호를 누르거나 ▶)'}</span><label title="진행 중인 칸이 바뀌면 그 칸 사람을 호출하고, 다음 칸 사람에게 예고를 보냄"><input type="checkbox" ${autoCallOn()?'checked':''} onchange="setAutoCall(this.checked)"> 🔔 자동 호출</label></div>`;
+  h+=`<div class="sch-nowbar">${S.now&&(S.now.d>1||S.now.s>1)?`<button class="btn sm" onclick="prevNow()" title="진행 중인 칸을 한 칸 되돌려요 (알림 없음)">◀ 이전 칸</button>`:''}<button class="btn sm pri" onclick="nextNow()" title="지금 진행 중인 칸을 한 칸 넘겨요 (날도 넘어가요)">▶ 다음 칸으로</button><span>${S.now?`지금: <b>${S.dayNames[S.now.d-1]||'Day '+(S.now.d-1)} ${SYM10[S.now.s-1]||S.now.s}</b>`:'진행 중인 칸 없음 (칸 번호를 누르거나 ▶)'}</span><label title="진행 중인 칸이 바뀌면 그 칸 사람을 호출하고, 다음 칸 사람에게 예고를 보냄"><input type="checkbox" ${autoCallOn()?'checked':''} onchange="setAutoCall(this.checked)"> 🔔 자동 호출</label></div>`;
   const [D0,D1]=schRange();
   h+=`<div class="sch-daynav"><button class="btn sm" onclick="schGo(-1)" ${!SCH_ALL&&D0<=1?'disabled':''}>‹</button><b>${SCH_ALL?'전체 Day':(S.dayNames[D0-1]||'Day '+(D0-1))}</b><button class="btn sm" onclick="schGo(1)" ${!SCH_ALL&&D0>=S.days?'disabled':''}>›</button>${S.now&&!SCH_ALL&&S.now.d!==D0?`<button class="btn sm" onclick="SCH_DAY=S.now.d;renderSchedule()">지금 날로</button>`:''}<button class="btn sm" onclick="SCH_ALL=!SCH_ALL;renderSchedule()">${SCH_ALL?'하루씩 보기':'전체 보기'}</button></div>`;
   // 하루씩 보기: 설명이 긴 슬롯 열은 넓혀서 한 줄로 (줄바꿈 대신)
