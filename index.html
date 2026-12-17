@@ -1378,7 +1378,8 @@ async function drawPlMap(){
   const MK=Math.max(.3,(W/V.w)/MAP_REF_W),FF=getComputedStyle(document.body).fontFamily||'sans-serif';   // 지도가 보이는 크기에 맞춰 글자 · 말 크기도 같이 줄고 늚
   if(!MZ_CROP)pls.forEach(p=>{const x=toX(p.nx),y=toY(p.ny),w=p.nw/V.w*cv.width,h=p.nh/vh*cv.height,sel=p.name===MAP_PLACE,here=myPlace()===p.name;
     if(x+w<0||y+h<0||x>cv.width||y>cv.height)return;
-    if(p.hi||sel){ctx.fillStyle=p.color+(sel?'55':'33');ctx.fillRect(x,y,w,h);ctx.strokeStyle=sel?'#ffe7a3':p.color;ctx.lineWidth=(sel?3:2)*u;ctx.setLineDash(sel?[]:[5*u,3*u]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);}   // 색 표시를 켠 장소만 칠함 (고른 곳은 늘)
+    const hiOn=p.hi||(p.hiDays||[]).includes((PUB.clock&&PUB.clock.day)||1);   // 날마다 따로 정했으면 진행 중인 날 기준
+    if(hiOn||sel){ctx.fillStyle=p.color+(sel?'55':'33');ctx.fillRect(x,y,w,h);ctx.strokeStyle=sel?'#ffe7a3':p.color;ctx.lineWidth=(sel?3:2)*u;ctx.setLineDash(sel?[]:[5*u,3*u]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);}   // 색 표시를 켠 장소만 칠함 (고른 곳은 늘)
     const fs=Math.round(Math.max(7,14*(p.ls?p.ls/12:1)*MK)*u),lh=Math.round(fs*1.25);ctx.font=`bold ${fs}px ${FF}`;const lines=tkStr(p.lbl||p.name).split('\n');lines[0]=(here?'📍 ':'')+lines[0];lines[lines.length-1]+=subOf(p.name)?' 🚪':'';
     const tw=Math.max(...lines.map(t=>ctx.measureText(t).width)),pd=Math.max(2*u,Math.round(fs*.3)),bw=tw+pd*2,bh=lines.length*lh+pd;
     let ax=p.lox!=null?toX(p.nx+p.lox):x+3*u,ay=p.loy!=null?toY(p.ny+p.loy):y+3*u;
@@ -1817,7 +1818,7 @@ function derivePublic(st){
     days:st.days,slotsPerDay:st.slotsPerDay,dayNames:st.dayNames,names:st.names,
     maps:maps.filter(m=>m.revealed).map(m=>({key:m.key,name:m.name,ver:m.ver||0})),
     places:(st.places||[]).filter(p=>p.revealed).map(p=>{const m=p.mapIdx!=null?maps[p.mapIdx]:null;const on=m&&m.revealed;
-      return {name:p.name,color:color(p.name),hi:p.hi?1:0,mapKey:on?m.key:null,nx:on?p.nx??null:null,ny:on?p.ny??null:null,nw:on?p.nw??null:null,nh:on?p.nh??null:null,lbl:p.lbl||null,lox:p.lox??null,loy:p.loy??null,la:p.la||null,ta:p.ta||null,lc:p.lc||null,lb:p.lb||null,ls:p.ls||st.lblSize||null};}),
+      return {name:p.name,color:color(p.name),hi:p.hi?1:0,hiDays:p.hiDays&&p.hiDays.length?p.hiDays:null,mapKey:on?m.key:null,nx:on?p.nx??null:null,ny:on?p.ny??null:null,nw:on?p.nw??null:null,nh:on?p.nh??null:null,lbl:p.lbl||null,lox:p.lox??null,loy:p.loy??null,la:p.la||null,ta:p.ta||null,lc:p.lc||null,lb:p.lb||null,ls:p.ls||st.lblSize||null};}),
     tod:st.tod||{},occ,sch,dep,clock:(()=>{const n=st.now;if(!n||!n.d)return null;return {day:n.d,slot:n.s,dayName:(st.dayNames||[])[n.d-1]||('Day '+(n.d-1)),tod:(st.tod||{})[n.d+'_'+n.s]||'',locs:(()=>{const open=new Set((st.places||[]).filter(p=>p.revealed).map(p=>p.name)),o={};Object.entries(st.schedule||{}).forEach(([c,m])=>{const a=m&&m['d'+n.d+'s'+n.s];if(a&&a.place&&open.has(a.place))o[c]=a.place;});return o;})()};})(),at:Date.now()
   });
 }

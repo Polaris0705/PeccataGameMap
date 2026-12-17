@@ -578,7 +578,13 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
             </div><div id="lblAlignBox"></div>
             <div style="font-size:10px;color:var(--text3);margin-top:3px;">위치는 ✏ 편집 모드에서 이름표를 끌어서 옮겨요.</div></div>
           <div class="frow">
-            <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="plHiInput" style="width:auto"> 색으로 표시 <span style="color:var(--text3);font-size:10px;">(정보가 있거나 갈 수 있는 곳 · 끄면 지도에 색 없이 이름만)</span></label>
+            <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="plHiInput" style="width:auto" onchange="plHiPaint()"> 색으로 표시 · 모든 날 <span style="color:var(--text3);font-size:10px;">(정보가 있거나 갈 수 있는 곳 · 끄면 지도에 색 없이 이름만)</span></label>
+            <div style="font-size:10px;color:var(--text3);margin:4px 0 2px;">날마다 따로 — 고른 날에만 색으로 표시 (진행 중인 날 기준 · 다시 누르면 해제)</div>
+            <div id="plHiDays" style="display:flex;flex-wrap:wrap;gap:3px;"></div>
+          </div>
+          <div class="frow">
+            <label>구역 맞추기 <span style="color:var(--text3);font-size:10px;">(이 구역 기준으로 고른 구역들의 크기 · 줄을 맞춤)</span></label>
+            <button class="btn sm" onclick="openZoneAlign()">구역 맞추기…</button><div id="zoneAlignBox"></div>
           </div>
           <div class="frow">
             <label>장소 색 <span style="color:var(--text3);font-size:10px;">(모든 장소 공통)</span></label>
@@ -1220,9 +1226,9 @@ function redrawMap(){
   });
   S.places.filter(p=>p.mapIdx===S.curMapIdx).forEach(pl=>{
     const col=pCol(pl.name);
-    ctx.save();ctx.strokeStyle=pl.hi?col:'rgba(150,150,150,.6)';ctx.lineWidth=pl.hi?2:1;ctx.setLineDash([4,2]);
+    const hiOn=placeHiOn(pl);ctx.save();ctx.strokeStyle=hiOn?col:'rgba(150,150,150,.6)';ctx.lineWidth=hiOn?2:1;ctx.setLineDash([4,2]);
     ctx.strokeRect(pl.x,pl.y,pl.w,pl.h);
-    if(pl.hi){ctx.fillStyle=col+'2a';ctx.fillRect(pl.x,pl.y,pl.w,pl.h);}   // 색 표시를 켠 장소만 칠함
+    if(hiOn){ctx.fillStyle=col+'2a';ctx.fillRect(pl.x,pl.y,pl.w,pl.h);}   // 색 표시를 켠 장소만 칠함 (날마다 따로 정했으면 진행 중인 날 기준)
     ctx.setLineDash([]);
     plLabel(ctx,pl,canvas,col);
     // 8방향 리사이즈 핸들 (편집 모드일 때만)
@@ -1558,7 +1564,7 @@ function placeItemHtml(p,i){
   const tokHtml=chars.slice(0,5).map(c=>tokenTag(c,14)).join('')+(chars.length>5?`<span style="font-size:9px;color:var(--text3);">+${chars.length-5}</span>`:'');
   return`<div class="place-item" id="plitem_${i}">
     <div class="place-item-head" onclick="selectPlace(${i})">
-      <div class="place-dot" style="background:${p.hi?col:'transparent'};border:1px solid ${col};" onclick="openPlaceEdit(event,${i})" title="${p.hi?'색 표시 중':'색 없음'} · 눌러서 편집"></div>
+      <div class="place-dot" style="background:${placeHiOn(p)?col:'transparent'};border:1px ${p.hiDays&&p.hiDays.length&&!p.hi?'dashed':'solid'} ${col};" onclick="openPlaceEdit(event,${i})" title="${p.hi?'색 표시: 모든 날':p.hiDays&&p.hiDays.length?'색 표시: '+p.hiDays.map(d=>S.dayNames[d-1]||'Day '+(d-1)).join(', '):'색 없음'} · 눌러서 편집"></div>
       <div style="flex:1;min-width:0;">
         <div class="place-item-name">${p.revealed?'<span title="PL에게 공개돼요">👁 </span>':''}${p.name}</div>
         ${onMap}
@@ -1606,7 +1612,7 @@ function openPlaceEdit(ev,i){
   _placeEditIdx=i;
   const p=S.places[i];
   document.getElementById('plNameInput').value=p.name;
-  document.getElementById('plHiInput').checked=!!p.hi;
+  document.getElementById('plHiInput').checked=!!p.hi;_plHiDays=(p.hiDays||[]).slice();plHiPaint();document.getElementById('zoneAlignBox').innerHTML='';
   document.getElementById('plLblInput').value=p.lbl||'';
   document.getElementById('plLsInput').value=p.ls?String(p.ls):'';document.getElementById('plLcDef').checked=!p.lc;document.getElementById('plLcInput').value=p.lc||'#ffffff';
   _plLa=p.la||'';_plTa=p.ta||'';plLaPaint();
@@ -1656,6 +1662,26 @@ function selectPlaceColor(col){
   document.getElementById('thprev_place').style.background=col;
   updateHslSliderBg('place',hsl.h,hsl.s,hsl.l);
 }
+/* 색 표시: 모든 날(hi) 또는 고른 날(hiDays) — 진행 중인 날 기준 */
+function hiDayNow(){return (S.now&&S.now.d)||1;}
+function placeHiOn(p){return !!(p&&(p.hi||(p.hiDays||[]).includes(hiDayNow())));}
+let _plHiDays=[];
+function plHiPaint(){const el=document.getElementById('plHiDays');if(!el)return;const all=document.getElementById('plHiInput').checked;
+  el.innerHTML=Array.from({length:S.days},(_,i)=>i+1).map(d=>`<button class="tog${_plHiDays.includes(d)?' sel':''}" style="padding:2px 6px;font-size:10px;${all?'opacity:.45':''}" onclick="_plHiDays=_plHiDays.includes(${d})?_plHiDays.filter(x=>x!==${d}):[..._plHiDays,${d}];plHiPaint()">${_esc(S.dayNames[d-1]||'Day '+(d-1))}</button>`).join('')+(all?'<span style="font-size:10px;color:var(--text3);align-self:center;">(모든 날이 켜져 있어 날짜는 무시돼요)</span>':'');}
+/* 구역 맞추기: 이 구역 기준으로 고른 구역들의 크기 · 위 · 아래 · 왼쪽 · 오른쪽 · 가로/세로 간격 */
+function openZoneAlign(){
+  const p=S.places[_placeEditIdx];if(!p)return;const others=S.places.map((q,i)=>({q,i})).filter(o=>o.i!==_placeEditIdx&&o.q.mapIdx===p.mapIdx&&o.q.nx!=null);
+  if(p.nx==null||!others.length)return alert('같은 지도에 맞출 다른 구역이 없어요 (맵 탭에서 지도를 연 뒤에 해 주세요)');
+  document.getElementById('zoneAlignBox').innerHTML=`<div style="font-size:11px;color:var(--text2);margin:6px 0 4px;">「${_esc(p.name)}」에 맞출 구역</div><div style="display:flex;flex-wrap:wrap;gap:4px;max-height:120px;overflow:auto;">${others.map(o=>`<label style="font-size:11px;display:flex;gap:3px;align-items:center;border:1px solid var(--border);border-radius:4px;padding:2px 5px;"><input type="checkbox" value="${o.i}"> ${_esc(o.q.name)}</label>`).join('')}</div>
+   <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${[['size','크기 같게'],['w','너비만'],['h','높이만'],['top','위 맞추기'],['bottom','아래 맞추기'],['left','왼쪽 맞추기'],['right','오른쪽 맞추기'],['cx','세로 가운데'],['cy','가로 가운데'],['dx','가로 간격 고르게'],['dy','세로 간격 고르게']].map(([k,n])=>`<button class="btn sm" onclick="zoneAlign('${k}')">${n}</button>`).join('')}<button class="btn sm" onclick="document.getElementById('zoneAlignBox').innerHTML=''">닫기</button></div>`;
+}
+function zoneAlign(mode){
+  const p=S.places[_placeEditIdx],ids=[...document.querySelectorAll('#zoneAlignBox input:checked')].map(x=>+x.value);if(!p||!ids.length)return alert('맞출 구역을 골라 주세요');
+  const Q=ids.map(i=>S.places[i]).filter(q=>q&&q.nx!=null);
+  Q.forEach(q=>{if(mode==='size'||mode==='w')q.nw=p.nw;if(mode==='size'||mode==='h')q.nh=p.nh;if(mode==='top')q.ny=p.ny;if(mode==='bottom')q.ny=p.ny+p.nh-q.nh;if(mode==='left')q.nx=p.nx;if(mode==='right')q.nx=p.nx+p.nw-q.nw;if(mode==='cx')q.nx=p.nx+(p.nw-q.nw)/2;if(mode==='cy')q.ny=p.ny+(p.nh-q.nh)/2;});
+  if(mode==='dx'||mode==='dy'){const A=[p,...Q],X=mode==='dx';A.sort((a,b)=>X?a.nx-b.nx:a.ny-b.ny);if(A.length>2){const first=A[0],last=A[A.length-1],tot=A.reduce((t,a)=>t+(X?a.nw:a.nh),0),gap=((X?last.nx+last.nw-first.nx:last.ny+last.nh-first.ny)-tot)/(A.length-1);let c=X?first.nx:first.ny;A.forEach(a=>{if(X)a.nx=c;else a.ny=c;c+=(X?a.nw:a.nh)+gap;});}else return alert('간격 고르게는 이 구역 포함 3개 이상 골라 주세요');}
+  redrawMap();renderSchedule();
+}
 function resetLabelPos(){const p=S.places[_placeEditIdx];if(!p)return;delete p.lox;delete p.loy;delete p.la;_plLa='';plLaPaint();redrawMap();}
 /* 이름표 칸 안 위치 (9칸) · 글자 정렬 */
 let _plLa='',_plTa='';
@@ -1697,6 +1723,7 @@ function confirmPlaceEdit(){
   }
   if(S._editColor)S.placeColor=S._editColor;   // 공통 색
   p.hi=document.getElementById('plHiInput').checked;if(!p.hi)delete p.hi;
+  if(_plHiDays.length)p.hiDays=_plHiDays.slice().sort((a,b)=>a-b);else delete p.hiDays;
   const lbl=document.getElementById('plLblInput').value.replace(/\r/g,'').replace(/\s+$/,'');if(lbl&&lbl!==p.name)p.lbl=lbl;else delete p.lbl;
   {const ls=+document.getElementById('plLsInput').value;if(ls)p.ls=ls;else delete p.ls;}
   if(document.getElementById('plLcDef').checked)delete p.lc;else p.lc=document.getElementById('plLcInput').value;
