@@ -1298,15 +1298,15 @@ function mzsZoom(f,fx,fy){
 function plLabel(ctx,pl,cv,col){
   const tks=(()=>{try{return window.parent&&window.parent!==window&&window.parent.tkStr;}catch(e){return null;}})()||(x=>x);
   const MK=Math.max(.3,(cv._lw||cv.width)/MAP_REF_W),lines=String(tks(pl.lbl||pl.name)).split('\n'),fs=Math.max(6,(pl.ls||S.lblSize||12)*MK),lh=Math.round(fs*1.25);ctx.font=`bold ${fs}px ${cvFont()}`;
-  const tw=Math.max(...lines.map(t=>ctx.measureText(t).width)),pd=Math.max(3,Math.round(fs/3)),bw=tw+pd*2,bh=lines.length*lh+4;
+  const tw=Math.max(...lines.map(t=>ctx.measureText(t).width)),pd=Math.max(2,Math.round(fs*.3)),bw=tw+pd*2,bh=lines.length*lh+pd;   // 저택 지도(PL)와 같은 크기 · 여백
   const CW=cv._lw||cv.width,CH=cv._lh||cv.height;let x=pl.x+(pl.lox!=null?pl.lox*CW:2),y=pl.y+(pl.loy!=null?pl.loy*CH:2);
   if(pl.la){const m=2;x=pl.la[1]==='l'?pl.x+m:pl.la[1]==='c'?pl.x+(pl.w-bw)/2:pl.x+pl.w-bw-m;y=pl.la[0]==='t'?pl.y+m:pl.la[0]==='m'?pl.y+(pl.h-bh)/2:pl.y+pl.h-bh-m;}   // 칸 안 위치 (9칸)
   const lxOf=(t)=>pl.ta==='c'?x+(bw-ctx.measureText(t).width)/2:pl.ta==='r'?x+bw-pd-ctx.measureText(t).width:x+pd;   // 글자 정렬
   x=Math.max(0,Math.min(CW-bw,x));y=Math.max(0,Math.min(CH-bh,y));
-  if(pl.lb&&pl.lb!=='none'){ctx.fillStyle=pl.lb+'dd';ctx.fillRect(x,y,bw,bh);}
-  ctx.fillStyle=pl.lc||col;ctx.textBaseline='top';
-  if(!pl.lb||pl.lb==='none'){ctx.lineJoin='round';ctx.lineWidth=Math.max(2,fs*.22);ctx.strokeStyle='rgba(255,255,255,.92)';lines.forEach((t,i)=>ctx.strokeText(t,lxOf(t),y+3+i*lh));}   // 배경 없으면 흰 테두리로 읽히게
-  lines.forEach((t,i)=>ctx.fillText(t,lxOf(t),y+3+i*lh));ctx.textBaseline='alphabetic';
+  if(pl.lb!=='none'){ctx.fillStyle=pl.lb?pl.lb+'dd':'rgba(255,255,255,.86)';ctx.fillRect(x,y,bw,bh);if(!pl.lb){ctx.strokeStyle='#2a1f17';ctx.lineWidth=1;ctx.strokeRect(x+.5,y+.5,bw-1,bh-1);}}   // 배경 기본 = 저택 지도와 같은 흰 상자
+  ctx.fillStyle=pl.lc||(pl.lb?'#fff':'#2a1f17');ctx.textBaseline='top';
+  if(pl.lb==='none'){const tc=pl.lc||'#2a1f17',n=parseInt(tc.slice(1,7),16),lum=((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/255000;ctx.lineJoin='round';ctx.lineWidth=Math.max(2,fs*.22);ctx.strokeStyle=lum>.55?'rgba(0,0,0,.85)':'rgba(255,255,255,.92)';lines.forEach((t,i)=>ctx.strokeText(t,lxOf(t),y+pd/2+i*lh));}   // 배경 없으면 흰 테두리로 읽히게
+  lines.forEach((t,i)=>ctx.fillText(t,lxOf(t),y+pd/2+i*lh));ctx.textBaseline='alphabetic';
   if(S.editMode){ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(x+.5,y+.5,bw-1,bh-1);ctx.setLineDash([]);}
   pl._lb={x,y,w:bw,h:bh};
 }
