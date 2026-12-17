@@ -213,13 +213,13 @@ function charGone(code) { return !!(code && typeof PUB !== 'undefined' && PUB &&
 function charImgOf(code, ex) {
   if (!code) return '';
   if (typeof standFace === 'function' && !charGone(code)) { const f = standFace(code, ex); if (f) return f; }   // 스탠딩 얼굴이 있으면 그것
-  if (charGone(code)) { const d = (PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']; if (d) return d; }
+  if (charGone(code)) { const d = (typeof standDeadFace === 'function' && standDeadFace(code)) || (PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']; if (d) return d; }   // 이탈: 스탠딩 「사망」 표정 → 탈락 그림
   const u = USERS.find(x => x.ho === code && x.charImg);
   return (u && u.charImg) || (PORTRAITS.tokens || {})[code] || (PORTRAITS.portraits || {})[code] || '';
 }
 function avatarHtml(code, name, uid, ex) {
   const src = code ? charImgOf(code, ex) : (uid && (userOf(uid) || {}).avatar) || '';
-  const gray = code && charGone(code) && !((PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']);
+  const gray = code && charGone(code) && !((typeof standDeadId === 'function' && standDeadId(code)) || (PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']);
   return src ? `<img src="${src}" alt=""${gray ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : esc((name || '?').slice(0, 1));
 }
 function diceHtml(d) {

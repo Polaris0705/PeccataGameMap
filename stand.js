@@ -46,6 +46,9 @@ function standFace(code, id) {
   const im = new Image(); im.onload = () => { STFACE[k] = cropFace(im, e.face || (STAND[code] && STAND[code].face)); standRefresh(); }; im.src = src;
   return '';
 }
+/* 이탈(사망) 때 쓸 표정: 이름이 「사망」인 표정 */
+function standDeadId(code) { const e = stHas(code) && (STAND[code].exprs || []).find(x => String(x.name || '').trim() === '사망'); return e ? e.id : ''; }
+function standDeadFace(code) { const id = standDeadId(code); return id ? standFace(code, id) : ''; }
 function standRefresh() {
   clearTimeout(standRefresh.t); standRefresh.t = setTimeout(() => {
     try { if (typeof renderChatLog === 'function') renderChatLog(); if (typeof chatInputSoft === 'function') chatInputSoft(); } catch (e) {}
@@ -189,7 +192,7 @@ function meetStageHtml() {
   const msgs = (CH.msgs.meet || []).filter(m => !m.deleted), last = msgs[msgs.length - 1];
   const lastEx = {}; msgs.forEach(m => { if (m.kind === 'ic' && m.code) lastEx[m.code] = m.ex || lastEx[m.code] || ''; });
   const codes = meetCodes(), spk = last && last.kind === 'ic' ? last.code : '';
-  const figs = codes.map(c => { const on = c === spk, src = stImg(c, lastEx[c]), face = !src && (typeof charImgOf === 'function' ? charImgOf(c) : '');
+  const figs = codes.map(c => { const gone = typeof charGone === 'function' && charGone(c), did = gone ? standDeadId(c) : '', on = c === spk, src = stImg(c, did || lastEx[c]), face = !src && (typeof charImgOf === 'function' ? charImgOf(c) : '');
     return `<div class="mfig${on ? ' on' : ''}${spk && !on ? ' dim' : ''}">${src ? `<img class="mst" src="${src}" alt="">` : `<div class="mcard">${face ? `<img src="${face}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}<div class="mname">${esc(cname(c))}</div></div>`; }).join('');
   // 비주얼 노벨 풍 대사창 (아래)
   const say = last ? String(last.text || (last.dice ? '🎲 ' + last.dice.expr + ' → ' + last.dice.total + (last.dice.res ? ' ' + last.dice.res : '') : last.img ? '🖼 그림' : '')) : '';

@@ -682,9 +682,12 @@ function charSc(c){return c.replace('NPC','N').replace('HO','');}
 /* 이탈 공개된 캐릭터: 탈락용 그림(c~dep)이 있으면 그것, 없으면 원래 그림을 흑백으로 */
 function depShown(c){const d=S.departures[c];return !!(d&&(d.shown||depPassed(c)));}   // 그 칸에 오면 자동으로 이탈 표시
 function depPassed(c){const d=S.departures[c];if(!d||!S.now)return false;return S.now.d>d.day||(S.now.d===d.day&&S.now.s>=d.slot);}
-function effImg(c,kind){const g=depShown(c),dp=g?(kind==='tok'?(S.tokens[c+'~dep']||S.portraits[c+'~dep']):(S.portraits[c+'~dep']||S.tokens[c+'~dep'])):'';
-  if(dp)return{src:dp,gray:false};let sf='';try{sf=parent.standFace?parent.standFace(c):'';}catch(e){}   // 스탠딩 얼굴이 있으면 초상화 · 토큰으로
-  const src=sf||(kind==='tok'?(S.tokens[c]||S.portraits[c]):S.portraits[c]);return{src:src||'',gray:g};}
+function effImg(c,kind){const g=depShown(c);let dead='',sf='';
+  if(g){try{dead=parent.standDeadFace?parent.standDeadFace(c):'';}catch(e){}}   // 이탈: 스탠딩에 「사망」 표정이 있으면 그 얼굴
+  const dp=g?(dead||(kind==='tok'?(S.tokens[c+'~dep']||S.portraits[c+'~dep']):(S.portraits[c+'~dep']||S.tokens[c+'~dep']))):'';
+  if(dp)return{src:dp,gray:false};try{sf=parent.standFace?parent.standFace(c):'';}catch(e){}
+  // 토큰: 올린 토큰이 있으면 그대로, 없으면 스탠딩 얼굴 · 초상화: 스탠딩 얼굴이 먼저
+  const src=kind==='tok'?(S.tokens[c]||sf||S.portraits[c]):(sf||S.portraits[c]);return{src:src||'',gray:g};}
 const GRAYCSS='filter:grayscale(1) brightness(.7);';
 function tokenTag(c,size=20){
   const E=effImg(c,'tok'),t=E.src;
