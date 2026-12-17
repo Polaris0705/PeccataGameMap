@@ -121,7 +121,7 @@ function chatHeadHtml() {
   const who = mem.length ? `<div style="font-size:.74rem;margin-top:2px">${mem.map(u => `<span style="margin-right:6px;${isOnline(u) ? '' : 'opacity:.5'}"><span class="odot${isOnline(u) ? '' : ' off'}"></span>${esc(u.ho ? cname(u.ho) : uname(u))}</span>`).join('')}</div>` : '';
   return `<div><b>${esc(chanTitle(id))}</b>${isLocked() ? ' <span class="badge rejected">🔒 잠김</span>' : ''}<div class="muted" style="font-size:.78rem">${esc(info)}</div>${who}</div>
    <div class="row" style="flex:0 0 auto;gap:5px">${IS_ADMIN && !id.startsWith('dm_') ? `<button class="sm" onclick="toggleLock('${id}')">${isLocked() ? '🔓 잠금 해제' : '🔒 잠그기'}</button>` : ''}
-   ${IS_ADMIN && m && m.type === 'secret' ? `<button class="sm" onclick="chanEdit('${id}')">⚙</button>` : ''}<button class="sm" onclick="exportLog()">로그</button></div>`;
+   ${IS_ADMIN && m && m.type === 'secret' ? `<button class="sm" onclick="chanEdit('${id}')">⚙</button>` : ''}${IS_ADMIN && (CH.msgs[id] || []).some(x => x.deleted) ? `<button class="sm" title="예전에 남은 '삭제된 메시지' 기록을 모두 지워요" onclick="purgeDeleted('${id}')">🧹 삭제 기록</button>` : ''}<button class="sm" onclick="exportLog()">로그</button></div>`;
 }
 
 /* ---------- 도킹 패널 (PC: 오른쪽 상시 / 폰: 💬 버튼) ---------- */
@@ -236,7 +236,7 @@ function msgHtml(m, prev) {
 }
 function renderChatLog() {
   const el = $('#chatLog'); if (!el) return;
-  const l = CH.msgs[CH.cur] || [];
+  const l = (CH.msgs[CH.cur] || []).filter(m => !m.deleted);   // 삭제 표시는 안 보여 줌
   const fresh = !el.dataset.init; el.dataset.init = '1';
   const wasBottom = fresh ? CH.atBottom !== false : (el.scrollHeight - el.scrollTop - el.clientHeight < 80);
   el.innerHTML = l.length ? l.map((m, i) => msgHtml(m, l[i - 1])).join('') : '<p class="muted" style="text-align:center;margin-top:30px">아직 대화가 없어요.</p>';
@@ -290,8 +290,16 @@ async function delMsg(id) {
   const m = (CH.msgs[CH.cur] || []).find(x => x.id === id); if (!m) return;
   if (!confirm('이 메시지를 삭제할까요?')) return;
   const p = `channels/${CH.cur}/msgs/${id}`;
-  try { if (m.uid === ME.uid) await B.update(p, { deleted: true, text: '', img: '' }); else await B.del(p); } catch (e) { toast('삭제 실패: ' + (e.code || e.message)); }
-  CH.sel = null;
+  try { await B.del(p); }   // 흔적 없이 지움
+  catch (e) { try { if (m.uid === ME.uid) await B.update(p, { deleted: true, text: '', img: '' }); else throw e; } catch (e2) { toast('삭제 실패: ' + (e2.code || e2.message)); } }   // 규칙을 아직 안 바꿨으면 예전 방식
+  CH.sel = null; renderChatLog();
+}
+/* KP: 예전에 남은 '삭제된 메시지' 기록 한꺼번에 지우기 */
+async function purgeDeleted(ch) {
+  const l = (CH.msgs[ch] || []).filter(m => m.deleted); if (!l.length) return toast('지울 기록이 없어요');
+  if (!confirm(`이 채널에 남은 삭제 기록 ${l.length}개를 지울까요?`)) return;
+  let n = 0; for (const m of l) { try { await B.del(`channels/${ch}/msgs/${m.id}`); n++; } catch (e) {} }
+  toast(`삭제 기록 ${n}개를 지웠어요`);
 }
 
 /* ---------- 주사위 ---------- */
