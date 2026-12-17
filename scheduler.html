@@ -571,6 +571,11 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
             <select id="plLbMode" style="font-size:11px;"><option value="">배경 기본</option><option value="none">배경 없음</option><option value="c">배경 색</option></select><input type="color" id="plLbInput" style="width:38px;height:26px;padding:0;" oninput="document.getElementById('plLbMode').value='c'">
             <select id="plLsInput" style="font-size:11px;" title="이름표 글자 크기"><option value="">크기 기본</option><option>8</option><option>10</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>28</option><option>32</option></select>
             <button class="btn sm" onclick="resetLabelPos()">글씨 위치 처음대로</button></div>
+            <div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;margin-top:6px;">
+              <div><div style="font-size:10px;color:var(--text3);margin-bottom:2px;">칸 안 위치</div><div id="plLaGrid" style="display:grid;grid-template-columns:repeat(3,22px);gap:2px;"></div></div>
+              <div><div style="font-size:10px;color:var(--text3);margin-bottom:2px;">글자 정렬</div><div id="plTaRow" style="display:flex;gap:2px;"></div></div>
+              <div><div style="font-size:10px;color:var(--text3);margin-bottom:2px;">다른 이름표와 줄 맞추기</div><button class="btn sm" onclick="openLblAlign()">줄 맞추기…</button></div>
+            </div><div id="lblAlignBox"></div>
             <div style="font-size:10px;color:var(--text3);margin-top:3px;">위치는 ✏ 편집 모드에서 이름표를 끌어서 옮겨요.</div></div>
           <div class="frow">
             <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="plHiInput" style="width:auto"> 색으로 표시 <span style="color:var(--text3);font-size:10px;">(정보가 있거나 갈 수 있는 곳 · 끄면 지도에 색 없이 이름만)</span></label>
@@ -1287,11 +1292,13 @@ function plLabel(ctx,pl,cv,col){
   const MK=Math.max(.3,(cv._lw||cv.width)/MAP_REF_W),lines=String(tks(pl.lbl||pl.name)).split('\n'),fs=Math.max(6,(pl.ls||S.lblSize||12)*MK),lh=Math.round(fs*1.25);ctx.font=`bold ${fs}px ${cvFont()}`;
   const tw=Math.max(...lines.map(t=>ctx.measureText(t).width)),pd=Math.max(3,Math.round(fs/3)),bw=tw+pd*2,bh=lines.length*lh+4;
   const CW=cv._lw||cv.width,CH=cv._lh||cv.height;let x=pl.x+(pl.lox!=null?pl.lox*CW:2),y=pl.y+(pl.loy!=null?pl.loy*CH:2);
+  if(pl.la){const m=2;x=pl.la[1]==='l'?pl.x+m:pl.la[1]==='c'?pl.x+(pl.w-bw)/2:pl.x+pl.w-bw-m;y=pl.la[0]==='t'?pl.y+m:pl.la[0]==='m'?pl.y+(pl.h-bh)/2:pl.y+pl.h-bh-m;}   // 칸 안 위치 (9칸)
+  const lxOf=(t)=>pl.ta==='c'?x+(bw-ctx.measureText(t).width)/2:pl.ta==='r'?x+bw-pd-ctx.measureText(t).width:x+pd;   // 글자 정렬
   x=Math.max(0,Math.min(CW-bw,x));y=Math.max(0,Math.min(CH-bh,y));
   if(pl.lb&&pl.lb!=='none'){ctx.fillStyle=pl.lb+'dd';ctx.fillRect(x,y,bw,bh);}
   ctx.fillStyle=pl.lc||col;ctx.textBaseline='top';
-  if(!pl.lb||pl.lb==='none'){ctx.lineJoin='round';ctx.lineWidth=Math.max(2,fs*.22);ctx.strokeStyle='rgba(255,255,255,.92)';lines.forEach((t,i)=>ctx.strokeText(t,x+pd,y+3+i*lh));}   // 배경 없으면 흰 테두리로 읽히게
-  lines.forEach((t,i)=>ctx.fillText(t,x+pd,y+3+i*lh));ctx.textBaseline='alphabetic';
+  if(!pl.lb||pl.lb==='none'){ctx.lineJoin='round';ctx.lineWidth=Math.max(2,fs*.22);ctx.strokeStyle='rgba(255,255,255,.92)';lines.forEach((t,i)=>ctx.strokeText(t,lxOf(t),y+3+i*lh));}   // 배경 없으면 흰 테두리로 읽히게
+  lines.forEach((t,i)=>ctx.fillText(t,lxOf(t),y+3+i*lh));ctx.textBaseline='alphabetic';
   if(S.editMode){ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1;ctx.setLineDash([2,2]);ctx.strokeRect(x+.5,y+.5,bw-1,bh-1);ctx.setLineDash([]);}
   pl._lb={x,y,w:bw,h:bh};
 }
@@ -1402,7 +1409,7 @@ function onMapMove(e){
   const r=mc.getBoundingClientRect();const cx=e.clientX-r.left,cy=e.clientY-r.top;
   if(mzsPts.has(e.pointerId))mzsPts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(mzsPinch&&mzsPts.size===2){const [a,b]=[...mzsPts.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(mzsPinch.d>0&&Math.abs(d/mzsPinch.d-1)>.03){mzsZoom(d/mzsPinch.d,(a.x+b.x)/2,(a.y+b.y)/2);mzsPinch.d=d;}return;}
-  if(isLabelMode&&labelPlace){const canvas=document.getElementById('mapCanvas');labelPlace.lox=(cx-lblOffX-labelPlace.x)/(canvas._lw||canvas.width);labelPlace.loy=(cy-lblOffY-labelPlace.y)/(canvas._lh||canvas.height);redrawMap();return;}
+  if(isLabelMode&&labelPlace){const canvas=document.getElementById('mapCanvas');delete labelPlace.la;labelPlace.lox=(cx-lblOffX-labelPlace.x)/(canvas._lw||canvas.width);labelPlace.loy=(cy-lblOffY-labelPlace.y)/(canvas._lh||canvas.height);redrawMap();return;}
   if(mzsPan&&!isDrag&&!isMoveMode&&!isResizeMode){const w=document.getElementById('mapWrap'),dx=e.clientX-mzsPan.x,dy=e.clientY-mzsPan.y;if(Math.hypot(dx,dy)>4)mzsPan.moved=true;if(mzsPan.moved){w.scrollLeft=mzsPan.sl-dx;w.scrollTop=mzsPan.st-dy;document.getElementById('mapTooltip').style.display='none';return;}}
 
   // 새 영역 그리기
@@ -1600,6 +1607,7 @@ function openPlaceEdit(ev,i){
   document.getElementById('plHiInput').checked=!!p.hi;
   document.getElementById('plLblInput').value=p.lbl||'';
   document.getElementById('plLsInput').value=p.ls?String(p.ls):'';document.getElementById('plLcDef').checked=!p.lc;document.getElementById('plLcInput').value=p.lc||'#ffffff';
+  _plLa=p.la||'';_plTa=p.ta||'';plLaPaint();
   document.getElementById('plLbMode').value=p.lb==='none'?'none':p.lb?'c':'';document.getElementById('plLbInput').value=p.lb&&p.lb!=='none'?p.lb:'#000000';
   const curCol=pCol(p.name);
   S._editColor=curCol;
@@ -1646,7 +1654,30 @@ function selectPlaceColor(col){
   document.getElementById('thprev_place').style.background=col;
   updateHslSliderBg('place',hsl.h,hsl.s,hsl.l);
 }
-function resetLabelPos(){const p=S.places[_placeEditIdx];if(!p)return;delete p.lox;delete p.loy;redrawMap();}
+function resetLabelPos(){const p=S.places[_placeEditIdx];if(!p)return;delete p.lox;delete p.loy;delete p.la;_plLa='';plLaPaint();redrawMap();}
+/* 이름표 칸 안 위치 (9칸) · 글자 정렬 */
+let _plLa='',_plTa='';
+function plLaPaint(){
+  const g=document.getElementById('plLaGrid'),r=document.getElementById('plTaRow');if(!g||!r)return;
+  const AR={tl:'↖',tc:'↑',tr:'↗',ml:'←',mc:'•',mr:'→',bl:'↙',bc:'↓',br:'↘'};
+  g.innerHTML=Object.keys(AR).map(k=>`<button class="tog${_plLa===k?' sel':''}" style="padding:0;width:22px;height:22px;font-size:11px;" title="칸의 ${k}" onclick="_plLa=_plLa==='${k}'?'':'${k}';plLaApply()">${AR[k]}</button>`).join('');
+  r.innerHTML=[['','왼'],['c','가운데'],['r','오른']].map(([k,n])=>`<button class="tog${_plTa===k?' sel':''}" style="padding:2px 6px;font-size:11px;" onclick="_plTa='${k}';plLaApply()">${n}</button>`).join('');
+}
+function plLaApply(){const p=S.places[_placeEditIdx];if(!p)return;if(_plLa){p.la=_plLa;delete p.lox;delete p.loy;}else delete p.la;if(_plTa)p.ta=_plTa;else delete p.ta;plLaPaint();redrawMap();}
+/* 여러 이름표 줄 맞추기: 이 이름표 기준으로 고른 이름표들의 높이(가로 줄) 또는 왼쪽(세로 줄)을 같게 */
+function openLblAlign(){
+  const p=S.places[_placeEditIdx];if(!p)return;const others=S.places.map((q,i)=>({q,i})).filter(o=>o.i!==_placeEditIdx&&o.q.mapIdx===p.mapIdx);
+  if(!others.length)return alert('같은 지도에 다른 장소가 없어요');
+  const box=document.getElementById('lblAlignBox');box.innerHTML=`<div style="font-size:11px;color:var(--text2);margin:6px 0 4px;">「${_esc(p.name)}」 이름표에 맞출 장소</div><div style="display:flex;flex-wrap:wrap;gap:4px;max-height:120px;overflow:auto;">${others.map(o=>`<label style="font-size:11px;display:flex;gap:3px;align-items:center;border:1px solid var(--border);border-radius:4px;padding:2px 5px;"><input type="checkbox" value="${o.i}" ${p.mapIdx!=null&&Math.abs((o.q.ny||0)-(p.ny||0))<.06?'checked':''}> ${_esc(o.q.name)}</label>`).join('')}</div>
+   <div style="display:flex;gap:4px;margin-top:6px;"><button class="btn sm" onclick="lblAlign('row')">가로 줄 맞추기 (높이 같게)</button><button class="btn sm" onclick="lblAlign('col')">세로 줄 맞추기 (왼쪽 같게)</button><button class="btn sm" onclick="document.getElementById('lblAlignBox').innerHTML=''">닫기</button></div>`;
+}
+function lblAlign(mode){
+  const p=S.places[_placeEditIdx],cv=document.getElementById('mapCanvas');if(!p||!p._lb||!cv)return alert('맵 탭에서 지도를 연 뒤에 해 주세요');
+  const CW=cv._lw||cv.width,CH=cv._lh||cv.height,ids=[...document.querySelectorAll('#lblAlignBox input:checked')].map(x=>+x.value);if(!ids.length)return;
+  ids.forEach(i=>{const q=S.places[i];if(!q||!q._lb)return;delete q.la;const lx=q._lb.x,ly=q._lb.y;
+    q.lox=((mode==='col'?p._lb.x:lx)-q.x)/CW;q.loy=((mode==='row'?p._lb.y:ly)-q.y)/CH;});
+  redrawMap();document.getElementById('lblAlignBox').innerHTML='';
+}
 function confirmPlaceEdit(){
   if(_placeEditIdx<0)return;
   const p=S.places[_placeEditIdx];
