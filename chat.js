@@ -199,7 +199,7 @@ function fmtText(t) {
 }
 function speakerOf(m) {
   if (m.kind === 'narr') return { name: 'KP', sub: '나레이션' };
-  if (m.kind === 'ooc') return { name: m.pname || '?', sub: 'OOC' };
+  if (m.kind === 'ooc') return { name: m.pname || '?', sub: '' };   // OOC 표기 없음 (인장으로 구분)
   return { name: cname(m.code), sub: m.pname || '' };
 }
 /* KP가 「이탈 공개」한 캐릭터: 탈락 그림(code~dep)이 있으면 그것, 없으면 원래 그림을 흑백으로 */
