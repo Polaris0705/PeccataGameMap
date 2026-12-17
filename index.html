@@ -260,7 +260,8 @@ canvas{-webkit-tap-highlight-color:transparent}
  #lobbyFold .grid{align-items:start}
  .roomMain{display:flex;gap:14px;align-items:flex-start;justify-content:center}.roomMain .rcwrap{margin:10px 0 0!important;flex:1 1 auto}
  .roomBar{flex:0 0 150px;margin-top:10px;display:flex;flex-direction:column;gap:6px;position:sticky;top:10px}.roomBar .row{flex-direction:column;align-items:stretch;margin-top:0!important;gap:6px!important}.roomBar button{width:100%;text-align:left;padding:8px 10px}.roomBar .roomMoreBtn{display:none}.roomBar .roomMore{display:flex!important;padding-top:6px;border-top:1px solid var(--line)}.roomBar .roomMore button{font-size:.88rem}
- .roomBar .row>span.muted{align-self:flex-start!important}}
+ .roomBar .row>span.muted{align-self:flex-start!important}
+ .roomMain.editing .roomBar{flex:0 1 300px;min-width:220px;max-height:calc(100vh - 20px);overflow:auto}.roomMain.editing .roomBtns{flex-direction:row!important;flex-wrap:wrap}.roomMain.editing .roomBtns button{width:auto}.roomBar .roomedit{margin:0;padding-top:8px;border-top:1px dashed var(--line)}.roomBar .roomedit button{width:auto;text-align:center}.roomBar .roomedit .row{flex-direction:row;flex-wrap:wrap}}
 .roomMore:not(.open){display:none}
 #lobbyFold>.panel,#lobbyFold>.grid+*{margin-top:12px}
 #lobbyFold .grid{align-items:start}
@@ -768,6 +769,7 @@ function render(){
   if(tab==='lobby')lobbyFold();
   if(MENU){const d=document.querySelector('.pdrop');if(d){const r=d.getBoundingClientRect();if(r.left<8){d.style.right='auto';d.style.left='0';}if(d.getBoundingClientRect().right>innerWidth-8){d.style.left='auto';d.style.right='0';}}}   // 프로필 메뉴가 화면 밖으로 잘리지 않게
   if(typeof roomAfter==='function')roomAfter();
+  {const re=document.querySelector('#view .roomedit'),bar=document.querySelector('#view .roomBar');if(re&&bar&&matchMedia('(min-width:561px)').matches){bar.appendChild(re);bar.closest('.roomMain').classList.add('editing');}}   // PC: 꾸미기 칸도 방 오른쪽 메뉴 안으로
   if(typeof layoutDock==='function')layoutDock();
 }
 function markEmpty(r){(r||document).querySelectorAll('p.muted').forEach(p=>{if(!p.children.length&&/없음[.)]?$/.test(p.textContent.trim())&&p.textContent.length<40)p.classList.add('empty');});}
