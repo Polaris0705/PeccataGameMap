@@ -929,6 +929,7 @@ function setNowSlot(d,s){S.now=(S.now&&S.now.d===d&&S.now.s===s)?null:{d,s};rend
 const SYM10=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
 function slotInfo(d,s){const ps=[];ALL.forEach(c=>{const a=getA(c,d,s);if(a&&!isDeparted(c,d,s))ps.push({c,place:a.place||'',ev:a.stype==='event'});});
   return {d,s,day:S.dayNames[d-1]||('Day '+(d-1)),sym:SYM10[s-1]||String(s),tod:(S.tod||{})[d+'_'+s]||'',ps};}
+window.__schInfo=()=>({places:(S.places||[]).map(p=>p.name).filter(Boolean),days:S.days||6});
 function nextOf(d,s){return s<slotsOf(d)?{d,s:s+1}:(d<S.days?{d:d+1,s:1}:null);}
 function notifyNow(){if(!S.now)return;try{const kb=parent.KPBridge;if(kb&&kb.nowChanged){const nx=nextOf(S.now.d,S.now.s);kb.nowChanged(slotInfo(S.now.d,S.now.s),nx?slotInfo(nx.d,nx.s):null);}}catch(e){}}
 /* 한 칸 되돌리기 (알림은 안 보냄) */
