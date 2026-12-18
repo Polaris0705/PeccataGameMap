@@ -40,7 +40,7 @@ function tourRect(st) {
 function pageTour(k) {
   const L = (typeof PAGE_TOURS !== 'undefined' && PAGE_TOURS[k]) || null; if (!L || TI >= 0) return false;
   if (!L.some(st => !st.opt && tourFind(st))) return false;   // 짚을 버튼이 하나도 안 보이면 (예: 일정이 아직 안 열림)
-  TOUR_CUR = L.filter(st => !st.opt || tourFind(st)); TOUR_KEY = k; tourStart(); return true;
+  TOUR_CUR = L.filter(st => (!st.opt || tourFind(st)) && !(st.unless && tourFind({ fr: st.fr, sel: st.unless })));   // unless: 그게 보이면 이 장은 건너뜀 TOUR_KEY = k; tourStart(); return true;
 }
 let TI = -1;
 function tourStart() { if (TI >= 0) return; try { closeModal(); } catch (e) {} if (typeof MENU !== 'undefined') MENU = false; if (!TOUR_CUR) window.scrollTo(0, 0); TI = 0; setTimeout(tourDraw, 50); }

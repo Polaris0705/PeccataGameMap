@@ -352,7 +352,7 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
   <div class="header">
     <h1 id="appTitle">Peccata Scheduler</h1>
     <span id="dayLabel" style="font-size:11px;color:var(--text2);font-family:var(--font);"></span>
-    <button class="btn sm mob-only" onclick="document.body.classList.toggle('sb-open')">☰ 캐릭터</button>
+    <button class="btn sm mob-only" onclick="document.body.classList.toggle('sb-open');if(document.body.classList.contains('sb-open'))try{parent.schTabChanged&&parent.schTabChanged('char')}catch(e){}">☰ 캐릭터</button>
     <button class="btn sm pri" onclick="selectImageFolder()" title="HO1.png / HO1_mini.png 패턴 자동 인식">🖼 이미지 폴더</button>
     <button class="btn sm" onclick="saveProject()">💾 저장</button>
     <button class="btn sm" onclick="loadProject()">📂 불러오기</button>
@@ -2328,6 +2328,7 @@ function switchTab(t,btn){
   if(t==='settings')renderSettings();
   if(t==='events')renderCevPanel();
   if(t==='map'){renderPlaces();updateMapDaySelect();setTimeout(()=>{fitCanvas();redrawMap();},50);}
+  try{parent.schTabChanged&&parent.schTabChanged(t)}catch(e){}
 }
 window.addEventListener('resize',()=>{if(document.getElementById('panel-map').classList.contains('active')){fitCanvas();redrawMap();}});
 

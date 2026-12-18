@@ -1835,7 +1835,31 @@ VIEWS.sched=()=>{const n=BOOKINGS.filter(b=>b.status==='pending').length;helpAut
    <span class="row" style="flex:0 0 auto;gap:6px">${helpBtn('sched')}${agQ().length?`<button class="sm primary" onclick="agOpen()">📦 지급 대기 ${agQ().length}</button>`:''}<button class="sm ${n?'primary':''}" style="flex:0 0 auto" onclick="openBookList()">📋 예약 목록${n?' · 대기 '+n:''}</button></span></div>${slChecks().replace('같이 보낼 링크','자동 호출에 같이 보낼 링크')}</div>`;};
 /* 페이지 도움말 ❔ (처음 한 번 자동) */
 /* 페이지 안내 ❔ — 버튼마다 짚어 주기 (tour.js pageTour). 처음 한 번 자동 */
+const SCH_CHAR=[
+  {fr:1,sel:'#sidebar [title="클릭 → 이름 변경"]',t:'이름',d:'눌러서 이름을 바꿔요.'},
+  {fr:1,union:1,sel:['#sidebar [title="포트레이트 업로드"]','#sidebar [title="토큰 업로드"]'],t:'PORT · TOK',d:'초상화와 지도 토큰 그림을 올려요.'},
+  {fr:1,sel:'#sidebar [title="이탈 설정"]',t:'✈ 이탈',d:'이탈할 칸과 돌아올 칸을 정해요.<br>그 칸이 지나면 「이탈 공개」 버튼이 생겨요.'}];
 const PAGE_TOURS={
+ schChar:SCH_CHAR,
+ schMap:[
+  {fr:1,sel:'.map-toolbar label.btn',t:'+ 맵 추가',d:'지도 그림을 올려요.<br>여러 장 올리면 아래에 지도 탭이 생겨요.'},
+  {fr:1,sel:'#mapTabsRow',t:'지도 탭',d:'올린 지도끼리 바꿔 봐요.'},
+  {fr:1,sel:'#drawBtn',t:'영역 그리기',d:'지도 위를 끌어서 장소 구역을 만들어요.'},
+  {fr:1,sel:'#editBtn',t:'✏ 편집 모드',d:'구역과 이름표를 끌어서<br>옮기거나 크기를 바꿔요.'},
+  {fr:1,sel:'#tokenBtn',t:'토큰 표시',d:'일정에 따라 그 장소에 가는<br>캐릭터 토큰을 지도에 보여요.'},
+  {fr:1,sel:'.mzs',t:'➖ 100% ➕',d:'지도를 확대 · 축소해요.'},
+  {fr:1,sel:'#mapDaySelect',t:'Day 고르기',d:'고른 날 기준으로 지도를 봐요.<br>「전체 Day」는 모든 날이에요.'},
+  {fr:1,sel:'#lblSizeSel',t:'이름표 크기',d:'지도 이름표 글씨 크기예요.<br>PL 저택 지도에도 똑같이 적용돼요.'},
+  {fr:1,sel:'.map-toolbar .btn.dng',t:'영역 초기화',d:'이 지도의 구역을 모두 지워요.<br>되돌릴 수 없으니 조심하세요.'},
+  {fr:1,sel:'#placeList',t:'장소 목록',d:'장소를 누르면 지도에서 찾아 줘요.<br>왼쪽 동그라미를 누르면<br>색 표시(모든 날 / 날마다 따로)를 정해요.'},
+  {fr:1,sel:['.place-item-actions','[onclick="addPlaceDirect()"]'],t:'장소 버튼',d:'<div>✏ 편집 — 이름표 글자 · 정렬 · 줄 맞추기 · 구역 맞추기</div><div>▲▼ 순서 · 📁 폴더</div><div>👁 PL 공개 / 🚫 숨기기 · × 삭제</div><div style="margin-top:8px">맨 아래 「+ 직접 추가」로 지도 없이 장소만 넣을 수도 있어요.</div>'}],
+ schSum:[{fr:1,sel:'.sum-sub-tabs',t:'캐릭터별 · 장소별',d:'누가 언제 어디로 가는지,<br>장소마다 누가 오는지<br>한눈에 정리해서 봐요.'}],
+ schEv:[
+  {fr:1,sel:'#panel-events .action-bar .btn.pri',t:'+ 이벤트 등록',d:'「이 장소를 Day 범위 안에<br>한 번 이상 / 몇 번 이상 조사하면」<br>일어나는 이벤트를 등록해요.'},
+  {fr:1,sel:'#cevPanel',t:'이벤트 목록',d:'몇 번 채웠는지 보여요.<br>✏로 고치고 ×로 지워요.<br>일정표 위 띠에도 진행 상황이 떠요.'}],
+ schSet:[
+  {fr:1,sel:'#settingsWrap .settings-section:nth-child(1)',t:'앱 테마 따라가기',d:'켜 두면 앱에서 고른<br>테마 · 글꼴을 그대로 써요.'},
+  {fr:1,sel:'#settingsWrap .settings-section:nth-child(2)',t:'색상 · 폰트 · 헤더',d:'끄면 스케줄러 색 · 글꼴 · 제목을<br>따로 정할 수 있어요.'}],
  book:[
   {sel:'[data-tour="bk-inv"]',opt:1,t:'🙋 같이 가자는 신청',d:'다른 PL이 같이 가자고 하면<br>여기서 「같이 감」 / 「못 감」을 골라요.'},
   {sel:'[data-tour="bk-grid"]',t:'시간 고르기',d:'갈 시간(Day · 아침/점심/밤)을 골라요.<br>하루에 세 번까지 조사할 수 있어요.'},
@@ -1852,15 +1876,20 @@ const PAGE_TOURS={
   {fr:1,sel:['.slot'],t:'일정 칸',d:'빈 칸을 눌러 배정하고,<br>배정된 칸을 눌러 고치거나 지워요.'},
   {sel:'button[onclick="openBookList()"]',t:'📋 예약 목록',d:'PL 신청을 승인하면 칸에 들어가요.'},
   {sel:'button[onclick="agOpen()"]',opt:1,t:'📦 지급 대기',d:'자동 지급 조건을 채운 아이템이에요.<br>지급하거나 빼 주세요.'},
-  {fr:1,sel:['button.mob-only','#sidebar'],t:'☰ 캐릭터',d:'이름 · 초상화와<br>이탈(✈) · 돌아올 칸을 정해요.'},
+  {fr:1,opt:1,unless:'#sidebar [title="이탈 설정"]',sel:'button.mob-only',t:'☰ 캐릭터',d:'캐릭터 목록을 열어요.<br>열어 둔 채로 ❔를 누르면<br>캐릭터 칸 안내가 나와요.'},
+  ...SCH_CHAR.map(x=>({...x,opt:1,pc:1})),
   {fr:1,sel:'.tab-btn[onclick*="\'map\'"]',t:'맵/장소',d:'장소 공개, 날마다 색칠,<br>라벨 · 구역 줄 맞추기를 해요.'},
   {fr:1,union:1,sel:['.tab-btn[onclick*="\'summary\'"]','.tab-btn[onclick*="\'events\'"]'],t:'요약 · 조건 이벤트',d:'캐릭터별 · 장소별 일정 정리와,<br>「몇 번 조사하면 일어나는」 이벤트를 관리해요.'},
   {fr:1,union:1,sel:['button[onclick="saveProject()"]','button[onclick="loadProject()"]','.tab-btn[onclick*="\'settings\'"]'],t:'💾 저장 · 📂 불러오기 · ⚙ 설정',d:'일정 파일 백업과<br>스케줄러 색 · 글꼴 설정이에요.'}]};
-const helpBtn=k=>`<button class="sm" title="버튼마다 짚어 주는 안내" style="padding:0 7px;font-size:.85rem;vertical-align:middle" onclick="event.stopPropagation();if(!pageTour('${k}'))toast('${k==='book'?'KP가 조사 일정을 열면 안내를 볼 수 있어요':'스케줄러를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요'}')">❔</button>`;
+/* 스케줄러 안: 지금 보고 있는 탭 · 열린 캐릭터 칸에 맞는 안내 */
+function schTourKey(){const f=tourFrame();try{const d=f&&f.contentDocument;if(!d)return 'sched';const a=d.querySelector('.panel.active');const id=a?a.id.replace('panel-',''):'schedule';
+  if(id==='schedule'&&d.body.classList.contains('sb-open'))return 'schChar';return {map:'schMap',summary:'schSum',events:'schEv',settings:'schSet'}[id]||'sched';}catch(e){return 'sched';}}
+function schTabChanged(t){const k=t==='char'?'schChar':{map:'schMap',summary:'schSum',events:'schEv',settings:'schSet'}[t];if(k)helpAuto(k);}
+const helpBtn=k=>`<button class="sm" title="버튼마다 짚어 주는 안내" style="padding:0 7px;font-size:.85rem;vertical-align:middle" onclick="event.stopPropagation();if(!pageTour('${k}'==='sched'?schTourKey():'${k}'))toast('${k==='book'?'KP가 조사 일정을 열면 안내를 볼 수 있어요':'스케줄러를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요'}')">❔</button>`;
 let HELP_T={};
-function helpReady(k){if(k==='book')return !!document.querySelector('[data-tour="bk-grid"]');const f=tourFrame();try{return !!(f&&f.contentDocument&&f.contentDocument.querySelector('.sch-nowbar'));}catch(e){return false;}}
+function helpReady(k){if(k.startsWith('sch')&&k!=='sched')return !!PAGE_TOURS[k].some(st=>tourFind(st));if(k==='book')return !!document.querySelector('[data-tour="bk-grid"]');const f=tourFrame();try{return !!(f&&f.contentDocument&&f.contentDocument.querySelector('.sch-nowbar'));}catch(e){return false;}}
 function helpAuto(k,n=0){try{const key='peccata_help_'+k+'_'+(ME&&ME.uid||'');if(localStorage.getItem(key)||HELP_T[k])return;
-  HELP_T[k]=setTimeout(()=>{HELP_T[k]=0;if(localStorage.getItem(key))return;const v=(typeof tab!=='undefined')?tab:null;if(v&&v!==k)return;
+  HELP_T[k]=setTimeout(()=>{HELP_T[k]=0;if(localStorage.getItem(key))return;const v=(typeof tab!=='undefined')?tab:null,want=k.startsWith('sch')?'sched':k;if(v&&v!==want)return;if(k.startsWith('sch')&&schTourKey()!==k)return;
     const tourWait=IS_ADMIN?(PROF&&!PROF.kpTourSeen):(P&&!P.tourSeen&&typeof myHo==='function'&&myHo());
     if(modalOpen()||tourWait||(typeof TI!=='undefined'&&TI>=0)||!helpReady(k)){if(n<60)helpAuto(k,n+1);return;}
     pageTour(k);},n?1500:800);}catch(e){}}
