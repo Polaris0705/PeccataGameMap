@@ -81,7 +81,7 @@ function hoCatBadge(it) { const c = it && it.cat; return c && c !== 'gen' && HO_
    · 편집기의 「↵폰」 · 「↵PC」 표시(span.hbk-m / hbk-p): 그 환경에서만 줄을 바꿈
    · 그냥 줄바꿈: 문장 끝(. ! ? 등)이 아닌 곳이면 넓은 화면(PC)에서는 풀고 한 칸 띄움. 문장 끝 · 빈 줄은 그대로 */
 const HO_END = /[.!?。…~”"」』)\]:;♡♥★☆>]$/, HO_LIST = /^\s*([-•·*※▶▷◆◇○●■□]|\d+[.)])/;
-(function () { const st = document.createElement('style'); st.textContent = '@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}.hoFM .hbS>br,.hoFM .hbM>br,.hoFP .hbP>br{display:inline!important}.hoFM .hbS::after,.hoFM .hbM::after,.hoFP .hbP::after{content:none!important}.hoFM .hbP>br,.hoFP .hbS>br,.hoFP .hbM>br{display:none!important}.hoFM .hbP::after,.hoFP .hbS::after,.hoFP .hbM::after{content:" "!important}#hoEd[data-ph]:empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
+(function () { const st = document.createElement('style'); st.textContent = '.veil.vm{filter:blur(4px);user-select:none;-webkit-user-select:none;pointer-events:none}#hoEd .veil,#hoLive .veil{background:repeating-linear-gradient(135deg,rgba(150,140,230,.22) 0 6px,rgba(150,140,230,.08) 6px 12px);border-radius:3px}.veil:not(.vm){animation:veilIn 1.2s ease}@keyframes veilIn{from{filter:blur(4px)}to{filter:none}}@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}.hoFM .hbS>br,.hoFM .hbM>br,.hoFP .hbP>br{display:inline!important}.hoFM .hbS::after,.hoFM .hbM::after,.hoFP .hbP::after{content:none!important}.hoFM .hbP>br,.hoFP .hbS>br,.hoFP .hbM>br{display:none!important}.hoFM .hbP::after,.hoFP .hbS::after,.hoFP .hbM::after{content:" "!important}#hoEd[data-ph]:empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
 function hoBreaks(html) {
   if (!html || !/<(br|div|span class="hbk)/i.test(html)) return html;
   const box = document.createElement('div'); box.innerHTML = html;
@@ -106,7 +106,7 @@ function hoBody(it) {
     : `<div class="story" style="line-height:${lh};white-space:normal">${inner}</div>`;
 }
 /* 지급 · 놓기 · 조합 때 옮겨 붙일 필드 */
-function hoFields(d) { const o = {}; ['fmt', 'cat', 'paper', 'lh', 'css', 'imgPx', 'imgW', 'imgH', 'imgN', 'imgMs'].forEach(k => { if (d && d[k]) o[k] = d[k]; }); return o; }   // 그림 도트 정보도 같이
+function hoFields(d) { const o = {}; ['fmt', 'cat', 'paper', 'lh', 'css', 'imgPx', 'imgW', 'imgH', 'imgN', 'imgMs'].forEach(k => { if (d && d[k]) o[k] = d[k]; }); const m = hoVeilMask(o.fmt); if (m) { o.fmt = m; o.desc = hoText(m); o.veil = 1; } return o; }   // 가림 글은 가려서 보냄   // 그림 도트 정보도 같이
 
 /* ---------- KP 편집기 (글자를 골라 서식) ---------- */
 let HE_RANGE = null;
@@ -159,6 +159,22 @@ function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') re
 function heBreak(k) { const ed = heRestore(true); if (!ed) return; document.execCommand('insertHTML', false, `<span class="hbk-${k}" contenteditable="false">↵${k === 'm' ? '폰' : 'PC'}</span>\u200b`); heKeep(); heSync(); hoLive(); }
 function heEdHtml(h) { return String(h).replace(/<span class="hbk-(m|p)">/g, '<span class="hbk-$1" contenteditable="false">'); }
 function heFont(k) { if (!k) return; const F = FONTS[k]; if (!F) return; hoFontLoad(F.f); heCmd('fontName', F.f.replace(/"/g, "'")); }
+/* 가림 글: 고른 글을 span.veil 로 감싸기 / 풀기 */
+function heVeil() {
+  const ed = heRestore(); if (!ed) return; const sel = document.getSelection(); if (!sel.rangeCount) return; const r = sel.getRangeAt(0);
+  const inV = n => { while (n && n !== ed) { if (n.nodeType === 1 && n.classList.contains('veil')) return n; n = n.parentNode; } return null; };
+  const v = inV(r.commonAncestorContainer);
+  if (v) { const f = document.createDocumentFragment(); while (v.firstChild) f.appendChild(v.firstChild); v.replaceWith(f); }
+  else { if (r.collapsed) return toast('가릴 글을 먼저 골라 주세요'); const sp = document.createElement('span'); sp.className = 'veil'; sp.appendChild(r.extractContents()); r.insertNode(sp); }
+  heSync(); hoLive();
+}
+/* PL에게 줄 때: 가림 글은 같은 길이의 다른 글자로 바꿔 보냄 (진짜 글은 살펴보기 성공 때 KP가 공개) */
+function hoVeilMask(html) {
+  if (!html || !/class="[^"]*\bveil\b/.test(html)) return null;
+  const box = document.createElement('div'), G = '가나다라마바사아자차카타파하거너더러머버서어저처'; box.innerHTML = html;
+  box.querySelectorAll('.veil').forEach(v => { v.textContent = [...(v.textContent || '')].map(ch => /\s/.test(ch) ? ch : G[Math.random() * G.length | 0]).join(''); v.classList.add('vm'); });
+  return box.innerHTML;
+}
 function heClear() { const ed = heRestore(); if (!ed) return; document.execCommand('removeFormat'); heSync(); }
 /* 공용 메모용 작은 편집기 (같은 #hoEd · 서식 도구를 씀) */
 function noteEditorHtml() {
@@ -187,6 +203,7 @@ function hoEditorHtml() {
     ${B('bold', '<b>B</b>', '굵게')}${B('italic', '<i>I</i>', '기울임')}${B('underline', '<u>U</u>', '밑줄')}${B('strikeThrough', '<s>S</s>', '취소선')}
     ${B('justifyLeft', '⇤', '왼쪽 정렬')}${B('justifyCenter', '↔', '가운데 정렬')}${B('justifyRight', '⇥', '오른쪽 정렬')}
     <button type="button" class="sm" title="서식 지우기" onmousedown="event.preventDefault()" onclick="heClear()">지우기</button>
+    <button type="button" class="sm" title="가림: 살펴보기 전엔 흐려서 못 읽고, 살펴보기에 성공하면 보여요 (다시 누르면 풀기)" onmousedown="event.preventDefault()" onclick="heVeil()">🌫 가림</button>
     <button type="button" class="sm" title="폰(좁은 화면)에서만 줄바꿈" onmousedown="event.preventDefault()" onclick="heBreak('m')">↵폰</button><button type="button" class="sm" title="PC(넓은 화면)에서만 줄바꿈" onmousedown="event.preventDefault()" onclick="heBreak('p')">↵PC</button>
     <label class="sm" title="이미지 넣기" style="cursor:pointer;display:inline-flex;align-items:center">🖼<input type="file" accept="image/*" style="display:none" onchange="heImg(this)"></label>
     <button type="button" class="sm ${HE_MODE === 'html' ? 'primary' : ''}" title="HTML 직접 고치기" onclick="heMode()">&lt;/&gt; HTML</button><button type="button" class="sm ${HE_FR ? 'primary' : ''}" title="찾기 · 바꾸기" onclick="heSync();HE_FR=!HE_FR;render()">🔍</button></div>

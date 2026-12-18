@@ -1988,8 +1988,10 @@ async function delDef(id){if(!confirm('아이템 정의를 삭제할까요? (이
 async function giveDef(id){const d=defOf(id),uid=$('#give_'+id).value,u=userOf(uid);
   await B.add('items',clean({defId:id,owner:uid,ownerName:uname(u),name:d.name,desc:d.desc||'',img:d.img||'',...hoFields(d),revealed:false,seen:false,at:Date.now()}));toast(`${uname(u)}에게 「${d.name}」 지급`);}
 async function revealItem(id){const it=ITEMS.find(x=>x.id===id),d=defOf(it.defId);
-  if(!d||!(d.hidden||d.hfmt)){toast('숨은 글이 없는 아이템');await B.update('items/'+id,{inspectReq:false});return;}
-  await B.update('items/'+id,{revealed:true,hiddenText:d.hidden||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',inspectReq:false});toast('숨은 글을 공개했어요');}
+  if(!d||!(d.hidden||d.hfmt||it.veil)){toast('숨은 글이 없는 아이템');await B.update('items/'+id,{inspectReq:false});return;}
+  const up={revealed:true,hiddenText:d.hidden||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',inspectReq:false};
+  if(it.veil){up.fmt=d.fmt||'';up.desc=d.desc||'';}   // 가림 글: 진짜 글로 바꿔서 흐림이 걷힘
+  await B.update('items/'+id,up);toast(it.veil?'가림 글 · 숨은 글을 공개했어요':'숨은 글을 공개했어요');}
 async function saveRecipe(){const {a,b,r,consume}=RCF;if(!a||!b||!r)return toast('재료 2개와 결과를 골라 주세요');if(a===b)return toast('서로 다른 재료를 골라 주세요');
   const d=defOf(r),k=[a,b].sort().join('__');
   await B.set('recipes/'+k,clean({a,b,result:r,name:d.name,desc:d.desc||'',img:d.img||'',...hoFields(d),consume}));RCF={a:'',b:'',r:'',consume:true};render();toast('조합법 추가했어요');}
