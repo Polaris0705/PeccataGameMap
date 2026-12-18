@@ -142,6 +142,19 @@ const HE_PX = new Proxy({}, { get: (o, k) => ITF[HE_HMAP[k] || k], set: (o, k, v
 let NOTEF = { fmt: '', desc: '' };   // 공용 메모 쓰는 칸
 const HF = () => HE_T === 'note' ? NOTEF : HE_T === 'hid' ? HE_PX : ITF;
 function heTarget(t) { heSync(); if (HE_MODE === 'html') { const x = document.getElementById('hoHtml'); if (x) { HF().fmt = hoSan(x.value); HF().desc = hoText(HF().fmt); } } HE_T = t; HE_RANGE = null; HE_PICK = null; render(); }
+/* 찾기 · 바꾸기: 글자만 바꾸고 서식(굵게 · 색 · class)은 그대로 */
+let HE_FR = false, HE_FIND = '', HE_REPL = '';
+function heFmtNow() { return HF().fmt ? hoSan(HF().fmt) : esc(HF().desc || '').replace(/\n/g, '<br>'); }
+function heFindN() { if (!HE_FIND) return ''; const t = hoText(heFmtNow()); return (t.split(HE_FIND).length - 1) + '곳'; }
+function heFindCount() { const el = document.getElementById('heFindN'); if (el) el.textContent = heFindN(); }
+function heReplaceAll() {
+  heSync(); if (!HE_FIND) return toast('찾을 글을 적어 주세요');
+  const box = document.createElement('div'); box.innerHTML = heFmtNow(); let n = 0;
+  const tw = document.createTreeWalker(box, NodeFilter.SHOW_TEXT); const nodes = []; while (tw.nextNode()) nodes.push(tw.currentNode);
+  nodes.forEach(t => { const c = t.nodeValue.split(HE_FIND).length - 1; if (c) { n += c; t.nodeValue = t.nodeValue.split(HE_FIND).join(HE_REPL); } });
+  if (!n) return toast('찾는 글이 없어요 (서식 때문에 글이 나뉘어 있으면 못 찾을 수 있어요)');
+  HF().fmt = box.innerHTML; HF().desc = hoText(HF().fmt); render(); toast(`${n}곳을 바꿨어요`);
+}
 function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; HF().fmt = ed.innerHTML; HF().desc = hoText(ed.innerHTML); }
 function heBreak(k) { const ed = heRestore(true); if (!ed) return; document.execCommand('insertHTML', false, `<span class="hbk-${k}" contenteditable="false">↵${k === 'm' ? '폰' : 'PC'}</span>\u200b`); heKeep(); heSync(); hoLive(); }
 function heEdHtml(h) { return String(h).replace(/<span class="hbk-(m|p)">/g, '<span class="hbk-$1" contenteditable="false">'); }
@@ -176,7 +189,8 @@ function hoEditorHtml() {
     <button type="button" class="sm" title="서식 지우기" onmousedown="event.preventDefault()" onclick="heClear()">지우기</button>
     <button type="button" class="sm" title="폰(좁은 화면)에서만 줄바꿈" onmousedown="event.preventDefault()" onclick="heBreak('m')">↵폰</button><button type="button" class="sm" title="PC(넓은 화면)에서만 줄바꿈" onmousedown="event.preventDefault()" onclick="heBreak('p')">↵PC</button>
     <label class="sm" title="이미지 넣기" style="cursor:pointer;display:inline-flex;align-items:center">🖼<input type="file" accept="image/*" style="display:none" onchange="heImg(this)"></label>
-    <button type="button" class="sm ${HE_MODE === 'html' ? 'primary' : ''}" title="HTML 직접 고치기" onclick="heMode()">&lt;/&gt; HTML</button></div>
+    <button type="button" class="sm ${HE_MODE === 'html' ? 'primary' : ''}" title="HTML 직접 고치기" onclick="heMode()">&lt;/&gt; HTML</button><button type="button" class="sm ${HE_FR ? 'primary' : ''}" title="찾기 · 바꾸기" onclick="heSync();HE_FR=!HE_FR;render()">🔍</button></div>
+   ${HE_FR ? `<div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;margin:0 0 6px;padding:6px;border:1px dashed var(--line);border-radius:6px"><input id="heFind" placeholder="찾을 글" value="${esc(HE_FIND)}" oninput="HE_FIND=this.value;heFindCount()" style="flex:1 1 110px;min-width:0"><input id="heRepl" placeholder="바꿀 글 (비우면 지움)" value="${esc(HE_REPL)}" oninput="HE_REPL=this.value" style="flex:1 1 110px;min-width:0"><span id="heFindN" class="muted" style="font-size:.8rem;min-width:44px">${heFindN()}</span><button type="button" class="sm primary" onclick="heReplaceAll()">모두 바꾸기</button></div>` : ''}
    ${HE_MODE === 'html' ? `<textarea id="hoHtml" spellcheck="false" style="min-height:160px;font-family:monospace;font-size:.82rem" oninput="HF().fmt=this.value;HF().desc=hoText(this.value);hoLive()">${esc(HF().fmt ? hoSan(HF().fmt) : esc(HF().desc || '').replace(/\n/g, '<br>'))}</textarea>` : ''}
    <div id="hoEd" contenteditable="true" oninput="heSync();hoLive()" ${HE_MODE === 'html' ? 'hidden' : ''} style="min-height:120px;max-height:50vh;overflow:auto;padding:12px;outline:none;white-space:normal;line-height:${HF().lh || '1.6'};${(HO_PAPERS[paperSel] || HO_PAPERS.none).css || 'background:var(--panel);border:1px solid var(--accent)'};border-radius:3px">${HF().fmt ? heEdHtml(hoSan(HF().fmt)) : esc(HF().desc || '').replace(/\n/g, '<br>')}</div>
    <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap">
