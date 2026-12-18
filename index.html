@@ -1585,17 +1585,17 @@ VIEWS.book=()=>{helpAuto('book');
   const qi=queueInfo(me);
   const when=BK.slots.length?`${esc(dayName(BK.day))} ${BK.slots.slice().sort((a,b)=>a-b).map(s=>SYMS[s-1]||s).join('')}`:'';
   const inv=BOOKINGS.filter(b=>b.status==='pending'&&b.uid!==ME.uid&&(b.parts||[]).includes(me)&&!(b.resp||{})[me]);
-  return `${inv.length?`<div class="panel" style="border-color:var(--gold)"><h2>🙋 같이 가자는 신청 (${inv.length})</h2>${inv.map(b=>bookingCard(b,{actions:`<button class="sm primary" onclick="bookResp('${b.id}','ok')">같이 감</button><button class="sm danger" onclick="bookResp('${b.id}','no')">못 감</button>`})).join('')}</div>`:''}<div class="panel"><h2>조사 예약 ${helpBtn('book')}</h2>
+  return `${inv.length?`<div class="panel" data-tour="bk-inv" style="border-color:var(--gold)"><h2>🙋 같이 가자는 신청 (${inv.length})</h2>${inv.map(b=>bookingCard(b,{actions:`<button class="sm primary" onclick="bookResp('${b.id}','ok')">같이 감</button><button class="sm danger" onclick="bookResp('${b.id}','no')">못 감</button>`})).join('')}</div>`:''}<div class="panel"><h2>조사 예약 ${helpBtn('book')}</h2>
    <p class="muted">① <b>내 줄</b>에서 시간 칸 → ② 함께 갈 사람 → ③ 장소 고르고 신청</p>
-   ${bookGrid()}
+   <div data-tour="bk-grid">${bookGrid()}</div>
    <div class="legend"><span><i style="background:var(--wine)"></i>선택</span><span><i style="outline:1.5px dashed var(--gold);outline-offset:-2px"></i>신청 중</span><span><i style="background:repeating-linear-gradient(45deg,var(--panel2),var(--panel2) 3px,var(--inbg) 3px,var(--inbg) 6px)"></i>일정 있음</span><span><i style="background:var(--inbg);opacity:.6"></i>이탈</span></div>
    ${!places.length?'<p class="muted" style="margin-top:10px">아직 공개된 장소가 없어요. KP가 장소를 공개하면 신청할 수 있어요.</p>':`
    <div class="card" style="margin-top:12px;${BK.edit?'border-color:var(--gold2)':''}">${BK.edit?'<div style="color:var(--gold2);margin-bottom:4px">✏ 예약을 고치는 중</div>':''}<b>${when||'<span class="muted">시간을 골라 주세요</span>'}</b>
-   <label class="f">장소</label><select onchange="BK.place=this.value">${places.map(p=>`<option ${p.name===BK.place?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
-   <label class="f">함께 갈 사람 (NPC 포함 두 명 이상)</label><div class="toggles"><button class="on" disabled>${esc(cname(me))} (나)</button>${partBtns}</div>
-   <label class="f">하고 싶은 행동 (선택)</label><input maxlength="80" value="${esc(BK.note)}" oninput="BK.note=this.value" placeholder="예: 책장 뒤를 살펴본다">
-   ${BK.edit?`<div class="row" style="margin-top:12px"><button class="primary" style="flex:1" onclick="submitBooking()">수정 저장</button><button onclick="bookEditStop()">그만두기</button></div>`:'<button class="primary" style="width:100%;margin-top:12px" onclick="submitBooking()">예약 신청</button>'}</div>`}</div>
-   <div class="panel"><h2>내 조사 일정</h2>${qi?`<p>${qi}</p>`:''}${mySchHtml()}
+   <label class="f">장소</label><select data-tour="bk-place" onchange="BK.place=this.value">${places.map(p=>`<option ${p.name===BK.place?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
+   <label class="f">함께 갈 사람 (NPC 포함 두 명 이상)</label><div class="toggles" data-tour="bk-with"><button class="on" disabled>${esc(cname(me))} (나)</button>${partBtns}</div>
+   <label class="f">하고 싶은 행동 (선택)</label><input data-tour="bk-note" maxlength="80" value="${esc(BK.note)}" oninput="BK.note=this.value" placeholder="예: 책장 뒤를 살펴본다">
+   ${BK.edit?`<div class="row" style="margin-top:12px"><button class="primary" data-tour="bk-send" style="flex:1" onclick="submitBooking()">수정 저장</button><button onclick="bookEditStop()">그만두기</button></div>`:'<button class="primary" data-tour="bk-send" style="width:100%;margin-top:12px" onclick="submitBooking()">예약 신청</button>'}</div>`}</div>
+   <div class="panel" data-tour="bk-mine"><h2>내 조사 일정</h2>${qi?`<p>${qi}</p>`:''}${mySchHtml()}
    ${(()=>{const hide=P.bkHide||[],old=mine.filter(b=>bkOld(b)&&!hide.includes(b.id));const act=mine.filter(b=>!bkOld(b));return (act.length?act.map(b=>bookingCard(b,{actions:b.uid!==ME.uid?'':b.status==='pending'?`<button class="sm" onclick="bookEdit('${b.id}')">✏ 고치기</button><button class="sm danger" onclick="cancelBooking('${b.id}')">취소</button>`:b.status==='approved'?(b.cancelReq?`<button class="sm" onclick="cancelReqUndo('${b.id}')">요청 철회</button>`:`<button class="sm danger" onclick="cancelReqAsk('${b.id}')">취소 요청</button>`):''})).join(''):'<p class="muted">다가오는 예약이 없어요.</p>')
      +(old.length?`<details style="margin-top:8px"><summary class="muted">지난 예약 (${old.length})</summary>${old.map(b=>bookingCard(b,{actions:`<button class="sm" onclick="bkHide('${b.id}')">✕ 지우기</button>`})).join('')}<button class="sm" style="margin-top:6px" onclick="bkHideAll()">🧹 지난 예약 모두 지우기</button></details>`:'');})()}</div>`;
 };
@@ -1834,17 +1834,36 @@ VIEWS.sched=()=>{const n=BOOKINGS.filter(b=>b.status==='pending').length;helpAut
   return `<div class="panel" style="margin-bottom:8px;padding:10px 14px"><div class="row" style="justify-content:space-between"><p class="muted schedinfo" style="margin:0;flex:1 1 300px">PL 예약은 <b style="color:var(--gold2)">점선 칸</b>으로 떠요 (눌러서 승인/거절).<br>장소 공개는 <b>맵/장소</b> 탭의 <b>👁 PL 공개</b>.</p>
    <span class="row" style="flex:0 0 auto;gap:6px">${helpBtn('sched')}${agQ().length?`<button class="sm primary" onclick="agOpen()">📦 지급 대기 ${agQ().length}</button>`:''}<button class="sm ${n?'primary':''}" style="flex:0 0 auto" onclick="openBookList()">📋 예약 목록${n?' · 대기 '+n:''}</button></span></div>${slChecks().replace('같이 보낼 링크','자동 호출에 같이 보낼 링크')}</div>`;};
 /* 페이지 도움말 ❔ (처음 한 번 자동) */
-const HELPS={
- book:{t:'조사 예약 쓰는 법',li:['하루에 <b>세 번(아침 · 점심 · 밤)</b> 조사할 수 있어요. 세 번이 지나면 잠드는 시간이에요.','조사는 <b>NPC를 포함해 두 명 이상</b>이 함께 가요. 비밀 대화도 한 번의 행동으로 쳐요.','<b>시간 → 장소 → 함께 갈 사람 → 하고 싶은 행동(선택)</b> 순서로 골라 신청해요.','같이 가자는 신청이 오면 「🙋 같이 가자는 신청」에서 받아 주세요.','KP가 확인하기 전까지는 점선으로 보이고, 확인되면 「내 조사 일정」에 들어가요.','저택 지도에서 장소를 눌러도 바로 예약할 수 있어요.']},
- sched:{t:'스케줄러 쓰는 법',li:['<b>일정표</b> — Day를 하루씩 보여 줘요. ‹ ›로 넘기고, 「전체 보기」로 모든 날을 한눈에 볼 수 있어요.','<b>배정</b> — 빈 칸을 눌러 일정을 넣어요. 배정된 칸을 누르면 고치거나 지울 수 있어요.','<b>예약 승인</b> — 「📋 예약 목록」에서 PL 신청을 승인하면 칸에 들어가요.','<b>진행</b> — 「▶ 다음 칸으로」로 진행을 넘기고, 잘못 넘겼으면 「◀ 이전 칸」으로 돌아가요. 넘길 때 이탈 공개와 「📦 지급 대기」가 함께 처리돼요.','<b>이탈</b> — 「☰ 캐릭터」에서 이탈(✈)할 칸과 돌아올 칸을 정해요.','<b>장소</b> — 「맵/장소」에서 장소 공개, 날마다 색칠, 라벨 · 구역 줄 맞추기를 해요.','<b>Day</b> — 「+ Day 추가」와 「− Day 제거」로 날을 늘리거나 줄여요.']}};
-const helpBtn=k=>`<button class="sm" title="쓰는 법" style="padding:0 7px;font-size:.85rem;vertical-align:middle" onclick="event.stopPropagation();helpShow('${k}')">❔</button>`;
-function helpShow(k){const h=HELPS[k];if(!h)return;modal(`<h2 style="color:var(--gold2);margin-top:0">${h.t}</h2><ul class="helpL">${h.li.map(x=>`<li>${x}</li>`).join('')}</ul><button class="primary" style="width:100%" onclick="closeModal()">알겠어요</button>`);}
+/* 페이지 안내 ❔ — 버튼마다 짚어 주기 (tour.js pageTour). 처음 한 번 자동 */
+const PAGE_TOURS={
+ book:[
+  {sel:'[data-tour="bk-inv"]',opt:1,t:'🙋 같이 가자는 신청',d:'다른 PL이 같이 가자고 하면<br>여기서 「같이 감」 / 「못 감」을 골라요.'},
+  {sel:'[data-tour="bk-grid"]',t:'시간 고르기',d:'갈 시간(Day · 아침/점심/밤)을 골라요.<br>하루에 세 번까지 조사할 수 있어요.'},
+  {sel:'[data-tour="bk-place"]',t:'장소',d:'조사할 장소를 골라요.<br>저택 지도에서 장소를 눌러도 여기로 와요.'},
+  {sel:'[data-tour="bk-with"]',t:'함께 갈 사람',d:'NPC를 포함해 두 명 이상 함께 가요.<br>고른 PL에게는 같이 가자는 신청이 가요.'},
+  {sel:'[data-tour="bk-note"]',t:'하고 싶은 행동',d:'미리 적어 두면 KP가 참고해요.<br>비워도 돼요.'},
+  {sel:'[data-tour="bk-send"]',t:'예약 신청',d:'누르면 신청돼요.<br>KP가 확인하기 전까지는 점선으로 보여요.'},
+  {sel:'[data-tour="bk-mine"]',t:'내 조사 일정',d:'확인된 일정이 여기 모여요.<br>✏ 고치기와 취소도 여기서 해요.'}],
+ sched:[
+  {fr:1,sel:'.sch-nowbar button.pri',t:'▶ 다음 칸으로',d:'진행을 다음 칸으로 넘겨요.<br>이탈 공개와 📦 지급 대기도 함께 처리돼요.'},
+  {fr:1,sel:'.sch-nowbar button[onclick="prevNow()"]',t:'◀ 이전 칸',d:'잘못 넘겼을 때 한 칸 되돌려요.<br>PL에게 알림은 가지 않아요.<br>(진행이 시작되면 보여요)'},
+  {fr:1,sel:'.sch-nowbar label',t:'🔔 자동 호출',d:'켜 두면 칸을 넘길 때<br>그 칸 사람들을 자동으로 불러요.'},
+  {fr:1,sel:'.sch-daynav',t:'‹ Day › · 전체 보기',d:'날을 넘기거나<br>모든 날을 한눈에 봐요.'},
+  {fr:1,sel:['.slot'],t:'일정 칸',d:'빈 칸을 눌러 배정하고,<br>배정된 칸을 눌러 고치거나 지워요.'},
+  {sel:'button[onclick="openBookList()"]',t:'📋 예약 목록',d:'PL 신청을 승인하면 칸에 들어가요.'},
+  {sel:'button[onclick="agOpen()"]',opt:1,t:'📦 지급 대기',d:'자동 지급 조건을 채운 아이템이에요.<br>지급하거나 빼 주세요.'},
+  {fr:1,sel:['button.mob-only','#sidebar'],t:'☰ 캐릭터',d:'이름 · 초상화와<br>이탈(✈) · 돌아올 칸을 정해요.'},
+  {fr:1,sel:'.tab-btn[onclick*="\'map\'"]',t:'맵/장소',d:'장소 공개, 날마다 색칠,<br>라벨 · 구역 줄 맞추기를 해요.'},
+  {fr:1,union:1,sel:['.tab-btn[onclick*="\'summary\'"]','.tab-btn[onclick*="\'events\'"]'],t:'요약 · 조건 이벤트',d:'캐릭터별 · 장소별 일정 정리와,<br>「몇 번 조사하면 일어나는」 이벤트를 관리해요.'},
+  {fr:1,union:1,sel:['button[onclick="saveProject()"]','button[onclick="loadProject()"]','.tab-btn[onclick*="\'settings\'"]'],t:'💾 저장 · 📂 불러오기 · ⚙ 설정',d:'일정 파일 백업과<br>스케줄러 색 · 글꼴 설정이에요.'}]};
+const helpBtn=k=>`<button class="sm" title="버튼마다 짚어 주는 안내" style="padding:0 7px;font-size:.85rem;vertical-align:middle" onclick="event.stopPropagation();if(!pageTour('${k}'))toast('${k==='book'?'KP가 조사 일정을 열면 안내를 볼 수 있어요':'스케줄러를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요'}')">❔</button>`;
 let HELP_T={};
+function helpReady(k){if(k==='book')return !!document.querySelector('[data-tour="bk-grid"]');const f=tourFrame();try{return !!(f&&f.contentDocument&&f.contentDocument.querySelector('.sch-nowbar'));}catch(e){return false;}}
 function helpAuto(k,n=0){try{const key='peccata_help_'+k+'_'+(ME&&ME.uid||'');if(localStorage.getItem(key)||HELP_T[k])return;
-  HELP_T[k]=setTimeout(()=>{HELP_T[k]=0;if(localStorage.getItem(key))return;const v=(typeof tab!=='undefined')?tab:null;
+  HELP_T[k]=setTimeout(()=>{HELP_T[k]=0;if(localStorage.getItem(key))return;const v=(typeof tab!=='undefined')?tab:null;if(v&&v!==k)return;
     const tourWait=IS_ADMIN?(PROF&&!PROF.kpTourSeen):(P&&!P.tourSeen&&typeof myHo==='function'&&myHo());
-    if(modalOpen()||tourWait||(typeof TI!=='undefined'&&TI>=0)){if(n<60)helpAuto(k,n+1);return;}
-    if(v&&v!==k)return;helpShow(k);setTimeout(()=>{if(modalOpen()&&$('#modal .helpL'))localStorage.setItem(key,'1');else if(n<60)helpAuto(k,n+1);},700);},n?1500:500);}catch(e){}}
+    if(modalOpen()||tourWait||(typeof TI!=='undefined'&&TI>=0)||!helpReady(k)){if(n<60)helpAuto(k,n+1);return;}
+    pageTour(k);},n?1500:800);}catch(e){}}
 function openBookList(){window._bookList=true;modal(VIEWS.kbook()+'<button style="width:100%" onclick="window._bookList=false;closeModal()">닫기</button>');}
 function refreshBookList(){if(window._bookList&&modalOpen())openBookList();}
 function reviewBooking(id){

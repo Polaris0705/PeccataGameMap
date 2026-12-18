@@ -20,11 +20,33 @@ const TOUR_KP = [
   { sel: '.pbtn', t: '관리 메뉴', d: '여기 이름을 누르면 KP 메뉴가 나와요.<br>「저택 설정」은 게임 전체 설정,<br>「데이터 관리」는 PL 진행 초기화,<br>「가구 · 토큰」은 가구와 캐릭터 그림 관리예요.' },
   { sel: 'nav button[onclick*="\'map\'"]', t: 'PL 방 고치기', d: '지도에서 방을 눌러 구경하다가<br>「🛠 방 관리」를 누르면<br>그 PL 방을 고칠 수 있어요.<br>가구는 모두 무료예요.<br><br>이 안내는 「내 정보 → 안내」에서<br>다시 볼 수 있어요.' },
 ];
-const tourList = () => (typeof IS_ADMIN !== 'undefined' && IS_ADMIN ? TOUR_KP : TOUR);
+let TOUR_CUR = null, TOUR_KEY = null;   // 페이지 안내 (조사 예약 · 스케줄러) — 버튼마다 짚어 줌
+const tourList = () => TOUR_CUR || (typeof IS_ADMIN !== 'undefined' && IS_ADMIN ? TOUR_KP : TOUR);
+const tourFrame = () => { const f = document.querySelector('#schedWrap iframe'); try { return f && f.contentDocument ? f : null; } catch (e) { return null; } };
+function tourFind(st) {   // sel: 문자열 또는 배열 (앞에서부터 보이는 것) · fr: 스케줄러 iframe 안 · union: 찾은 것 모두 감싸기
+  if (!st.sel) return null; const f = st.fr ? tourFrame() : null; const doc = st.fr ? (f && f.contentDocument) : document; if (!doc) return null;
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const els = []; for (const q of [].concat(st.sel)) { const e = doc.querySelector(q); if (e && vis(e)) { els.push(e); if (!st.union) break; } }
+  return els.length ? { els, f } : null;
+}
+function tourRect(st) {
+  const hit = tourFind(st); if (!hit) return null; const { els, f } = hit;
+  const e0 = els[0]; if (f) { const fr = f.getBoundingClientRect(); if (fr.top < 0 || fr.bottom > innerHeight) f.scrollIntoView({ block: 'nearest' }); }
+  const r1 = e0.getBoundingClientRect(), vh = f ? f.clientHeight : innerHeight; if (r1.top < 0 || r1.bottom > vh) e0.scrollIntoView({ block: 'center' });
+  let L = 1e9, T = 1e9, R = -1e9, B_ = -1e9; els.forEach(e => { const r = e.getBoundingClientRect(); L = Math.min(L, r.left); T = Math.min(T, r.top); R = Math.max(R, r.right); B_ = Math.max(B_, r.bottom); });
+  if (f) { const fr = f.getBoundingClientRect(); L += fr.left; R += fr.left; T += fr.top; B_ += fr.top; }
+  return { left: L, top: T, right: R, bottom: B_, width: R - L, height: B_ - T };
+}
+function pageTour(k) {
+  const L = (typeof PAGE_TOURS !== 'undefined' && PAGE_TOURS[k]) || null; if (!L || TI >= 0) return false;
+  if (!L.some(st => !st.opt && tourFind(st))) return false;   // 짚을 버튼이 하나도 안 보이면 (예: 일정이 아직 안 열림)
+  TOUR_CUR = L.filter(st => !st.opt || tourFind(st)); TOUR_KEY = k; tourStart(); return true;
+}
 let TI = -1;
-function tourStart() { if (TI >= 0) return; try { closeModal(); } catch (e) {} if (typeof MENU !== 'undefined') MENU = false; window.scrollTo(0, 0); TI = 0; setTimeout(tourDraw, 50); }
+function tourStart() { if (TI >= 0) return; try { closeModal(); } catch (e) {} if (typeof MENU !== 'undefined') MENU = false; if (!TOUR_CUR) window.scrollTo(0, 0); TI = 0; setTimeout(tourDraw, 50); }
 function tourEnd() {
   TI = -1; const o = document.getElementById('tourOv'); if (o) o.remove(); tourCall(false);
+  if (TOUR_CUR) { try { localStorage.setItem('peccata_help_' + TOUR_KEY + '_' + (ME && ME.uid || ''), '1'); } catch (e) {} TOUR_CUR = null; TOUR_KEY = null; return; }
   if (IS_ADMIN) { if (PROF && !PROF.kpTourSeen) { PROF.kpTourSeen = Date.now(); B.update('users/' + ME.uid, { kpTourSeen: PROF.kpTourSeen }).catch(() => {}); } }
   else if (typeof P !== 'undefined' && P && !P.tourSeen) { P.tourSeen = Date.now(); saveP(); }
 }
@@ -38,7 +60,7 @@ function tourDraw() {
   const L = tourList(), st = L[TI]; tourCall(!!st.demoCall);
   if (st.go && typeof tab !== 'undefined' && tab !== st.go) { go(st.go); return setTimeout(tourDraw, 80); }
   o = document.createElement('div'); o.id = 'tourOv'; o.style.cssText = 'position:fixed;inset:0;z-index:9500';
-  const el = st.sel ? document.querySelector(st.sel) : null, r0 = el ? el.getBoundingClientRect() : null, r = r0 && r0.width > 0 && r0.height > 0 ? r0 : null, P_ = 6;
+  const r = tourRect(st), P_ = 6;
   const hole = r ? `<div style="position:absolute;left:${r.left - P_}px;top:${r.top - P_}px;width:${r.width + P_ * 2}px;height:${r.height + P_ * 2}px;border-radius:10px;box-shadow:0 0 0 9999px rgba(10,6,8,.72);border:2px solid #e8c36a;pointer-events:none"></div>` : '<div style="position:absolute;inset:0;background:rgba(10,6,8,.72)"></div>';
   const below = !r || r.bottom < innerHeight * .55;
   /* 넓은 화면: 카드를 짚은 버튼 쪽으로 붙이고, 문장 중간 줄바꿈은 풀기 (문장 끝 · 문단 줄바꿈은 그대로) */
