@@ -156,6 +156,15 @@ function heReplaceAll() {
   if (!n) return toast('찾는 글이 없어요 (서식 때문에 글이 나뉘어 있으면 못 찾을 수 있어요)');
   HF().fmt = box.innerHTML; HF().desc = hoText(HF().fmt); render(); toast(`${n}곳을 바꿨어요`);
 }
+/* 추가 자료 넣기 체크 (내용이 있으면 켜진 채로 시작) */
+function heXOn() { return ITF.xo != null ? ITF.xo : !!String(ITF.hfmt || ITF.hidden || '').trim(); }
+function heXToggle(cb) {
+  heSync();
+  if (!cb.checked && String(ITF.hfmt || ITF.hidden || '').replace(/<[^>]*>/g, '').trim() && !confirm('적어 둔 추가 자료를 지울까요?')) { cb.checked = true; return; }
+  ITF.xo = cb.checked; if (!cb.checked) { Object.assign(ITF, { hfmt: '', hidden: '', hpaper: '', hlh: '', hcss: '' }); if (HE_T === 'hid') HE_T = 'main'; }
+  else HE_T = 'hid';
+  render();
+}
 function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; HF().fmt = ed.innerHTML; HF().desc = hoText(ed.innerHTML); }
 function heBreak(k) { const ed = heRestore(true); if (!ed) return; document.execCommand('insertHTML', false, `<span class="hbk-${k}" contenteditable="false">↵${k === 'm' ? '폰' : 'PC'}</span>\u200b`); heKeep(); heSync(); hoLive(); }
 function heEdHtml(h) { return String(h).replace(/<span class="hbk-(m|p)">/g, '<span class="hbk-$1" contenteditable="false">'); }
@@ -195,7 +204,8 @@ function hoEditorHtml() {
   const B = (c, l, t, st) => `<button type="button" class="sm" title="${t}" style="min-width:30px;${st || ''}" onmousedown="event.preventDefault()" onclick="heCmd('${c}')">${l}</button>`;
   const paperSel = HF().paper || (HF().cat === 'handout' ? 'parch' : 'none');
   return `<label class="f">분류</label><select onchange="HF().cat=this.value;render()">${Object.entries(HO_CATS).map(([k, n]) => `<option value="${k}" ${(HF().cat || 'gen') === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
-   <div class="toggles" style="margin:10px 0 4px"><button type="button" class="${HE_T === 'main' ? 'on' : ''}" onclick="heTarget('main')">📄 설명</button><button type="button" class="${HE_T === 'hid' ? 'on' : ''}" onclick="heTarget('hid')">📎 추가 자료${ITF.hfmt || ITF.hidden ? ' ✓' : ''}</button></div>
+   <div class="row" style="margin:10px 0 4px;gap:10px;align-items:center;flex-wrap:wrap"><div class="toggles" style="margin:0"><button type="button" class="${HE_T === 'main' ? 'on' : ''}" onclick="heTarget('main')">📄 설명</button>${heXOn() ? `<button type="button" class="${HE_T === 'hid' ? 'on' : ''}" onclick="heTarget('hid')">📎 추가 자료${ITF.hfmt || ITF.hidden ? ' ✓' : ''}</button>` : ''}</div>
+    <label class="muted" style="display:inline-flex;gap:5px;align-items:center;font-size:.85rem;cursor:pointer"><input type="checkbox" style="width:auto" ${heXOn() ? 'checked' : ''} onchange="heXToggle(this)"> 추가 자료 넣기</label></div>
    <label class="f" style="margin-top:2px">${HE_T === 'hid' ? '추가 자료 (살펴보기에 성공하면 본문 아래에 새 종이로 추가돼요) <span class="muted" style="font-weight:400">· 종이 · 줄간격 · CSS를 설명과 따로 정해요 · 본문 일부만 흐리려면 설명에서 🌫 가림</span>' : '설명 (PL에게 보여요) <span class="muted" style="font-weight:400">· 글자를 골라 서식을 바꿔요</span>'}</label>
    <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:4px">
     <select style="width:auto;flex:0 0 auto" onchange="heFont(this.value);this.value=''"><option value="">글꼴</option>${Object.entries(FONTS).map(([k, F]) => `<option value="${k}">${F.n}</option>`).join('')}</select>
