@@ -1995,14 +1995,14 @@ const agTod=(d,s)=>d===1?'밤':(['오전','오후','밤'][s-1]||'');
 const agRuleTxt=r=>`${r.p}${r.d?' · Day '+(r.d-1):''}${r.t?' · '+r.t:''}${r.ho?' · '+r.ho+'만':''}`;
 const agQ=()=>(P&&P.agq)||[];
 const agSchInfo=()=>{try{return schedWin&&schedWin.__schInfo?schedWin.__schInfo():null;}catch(e){return null;}};
-function agEditHtml(){const R=ITF.auto=ITF.auto||[],si=agSchInfo()||{places:[],days:6},PL=[...new Set([...si.places,...R.map(r=>r.p).filter(Boolean)])];
+function agEditHtml(){const R=ITF.auto=ITF.auto||[],si0=agSchInfo(),si=si0||{places:[],days:6},PL=[...new Set([...si.places,...R.map(r=>r.p).filter(Boolean)])];
   const dOpt=v=>`<option value="0">아무 날</option>${Array.from({length:Math.max(si.days,v||0)},(_,i)=>`<option value="${i+1}" ${v===i+1?'selected':''}>Day ${i}</option>`).join('')}`;
   const tOpt=(r)=>['','오전','오후','밤'].filter(t=>!(r.d===1&&t&&t!=='밤')).map(t=>`<option value="${t}" ${r.t===t?'selected':''}>${t||'아무 때'}</option>`).join('');
   const hOpt=v=>`<option value="">누구든</option>${['HO1','HO2','HO3','HO4','HO5','HO6','HO7'].map(h=>`<option ${v===h?'selected':''}>${h}</option>`).join('')}`;
   return `<div class="agEd"><div class="row" style="justify-content:space-between;gap:6px"><b style="font-size:.9rem">🗓 스케줄러 자동 지급</b><button class="sm" onclick="ITF.auto.push({p:'',d:0,t:'',ho:''});render()">＋ 조건</button></div>
    <div class="muted" style="font-size:.8rem;margin:2px 0 6px">진행 칸을 넘길 때 조건에 맞는 칸이면 「지급 대기」에 올라가요. 조건 중 하나만 맞아도 돼요. 같은 사람에겐 한 번만 줘요.</div>
    ${R.map((r,i)=>`<div class="row agRow"><select onchange="ITF.auto[${i}].p=this.value"><option value="">장소 고르기</option>${PL.map(p=>`<option ${r.p===p?'selected':''}>${esc(p)}</option>`).join('')}</select><select onchange="ITF.auto[${i}].d=+this.value;if(ITF.auto[${i}].d===1&&ITF.auto[${i}].t&&ITF.auto[${i}].t!=='밤')ITF.auto[${i}].t='';render()">${dOpt(r.d)}</select><select onchange="ITF.auto[${i}].t=this.value">${tOpt(r)}</select><select onchange="ITF.auto[${i}].ho=this.value">${hOpt(r.ho)}</select><button class="sm danger" onclick="ITF.auto.splice(${i},1);render()">✕</button></div>`).join('')||'<div class="muted" style="font-size:.85rem">조건 없음 (직접 지급만)</div>'}
-   ${si.places.length?'':'<div class="muted" style="font-size:.8rem;color:var(--wine2)">스케줄러를 아직 못 불러왔어요. 장소 목록이 비어 있으면 잠시 뒤 다시 열어 주세요.</div>'}</div>`;}
+   ${si.places.length?'':`<div class="muted" style="font-size:.8rem;color:var(--wine2)">${si0?'스케줄러에 장소가 아직 없어요. 맵/장소 탭에서 먼저 만들어 주세요.':'스케줄러를 아직 못 불러왔어요. 잠시 뒤 다시 열어 주세요.'}</div>`}</div>`;}
 function agCheck(cur){
   if(!cur||!cur.d)return;const q=agQ().slice(),has=(def,uid)=>ITEMS.some(i=>i.defId===def&&i.owner===uid)||q.some(x=>x.def===def&&x.uid===uid);let n=0;
   const tod=agTod(cur.d,cur.s);
