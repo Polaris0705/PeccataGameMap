@@ -166,7 +166,26 @@ function heXToggle(cb) {
   else HE_T = 'hid';
   render();
 }
-function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; HF().fmt = ed.innerHTML; HF().desc = hoText(ed.innerHTML); }
+function heSync() { if (typeof HE_MODE !== 'undefined' && HE_MODE === 'html') return; const ed = document.getElementById('hoEd'); if (!ed) return; HF().fmt = ed.innerHTML; HF().desc = hoText(ed.innerHTML); heUndoMark(ed); }
+/* 되돌리기 (Ctrl+Z / Ctrl+Y · Ctrl+Shift+Z): 형광펜 · 가림 · 바꾸기 같은 도구까지 모두 되돌려요 */
+let HE_U = [], HE_R = [], HE_U_ED = null, HE_U_T = 0, HE_U_SKIP = false;
+function heUndoInit(ed) { if (HE_U_ED !== ed) { HE_U_ED = ed; HE_U = [ed.innerHTML]; HE_R = []; clearTimeout(HE_U_T); } }
+function heUndoPush(ed) { const h = ed.innerHTML; if (HE_U[HE_U.length - 1] !== h) { HE_U.push(h); if (HE_U.length > 150) HE_U.shift(); HE_R = []; } }
+function heUndoMark(ed) { if (HE_U_SKIP) return; heUndoInit(ed); clearTimeout(HE_U_T); HE_U_T = setTimeout(() => heUndoPush(ed), 350); }
+function heUndoGo(redo) {
+  const ed = document.getElementById('hoEd'); if (!ed) return; heUndoInit(ed); clearTimeout(HE_U_T); heUndoPush(ed);
+  if (redo) { if (!HE_R.length) return; HE_U.push(HE_R.pop()); } else { if (HE_U.length < 2) return; HE_R.push(HE_U.pop()); }
+  HE_U_SKIP = true; ed.innerHTML = HE_U[HE_U.length - 1];
+  try { const r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); const sl = document.getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) {}
+  heSync(); HE_U_SKIP = false; if (typeof hoLive === 'function') hoLive();
+}
+document.addEventListener('focusin', e => { if (e.target && e.target.id === 'hoEd') heUndoInit(e.target); });
+document.addEventListener('keydown', e => {
+  const ed = document.getElementById('hoEd'); if (!ed || !(e.ctrlKey || e.metaKey) || e.altKey) return;
+  const a = document.activeElement; if (a !== ed && !(a && ed.contains(a))) return;
+  const k = (e.key || '').toLowerCase();
+  if (k === 'z' || k === 'y') { e.preventDefault(); heUndoGo(k === 'y' || (k === 'z' && e.shiftKey)); }
+}, true);
 function heBreak(k) { const ed = heRestore(true); if (!ed) return; document.execCommand('insertHTML', false, `<span class="hbk-${k}" contenteditable="false">↵${k === 'm' ? '폰' : 'PC'}</span>\u200b`); heKeep(); heSync(); hoLive(); }
 /* 편집기에도 아이템 CSS 꾸밈을 그대로 (스크롤 · 높이는 편집기 것 유지) */
 function heEdCss() { const c = HF().css; if (!c) return ''; try { if (HF().fmt) hoFontLoad(HF().fmt); return hoScopeCss(c, '#hoEd') + '#hoEd{overflow:auto!important;max-height:60vh!important;min-height:120px!important;outline:none!important;white-space:normal!important}'; } catch (e) { return ''; } }
