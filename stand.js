@@ -24,6 +24,7 @@ function standOnAuth(sub) {
 
 /* ---------- 그림 · 얼굴 ---------- */
 const stHas = code => !!(code && STAND[code] && (STAND[code].exprs || []).length);
+window.stHas = stHas;   // 스케줄러(iframe)에서도 씀
 function stExpr(code, id) { const s = STAND[code]; if (!s) return null; const l = s.exprs || []; return l.find(x => x.id === id) || l.find(x => x.id === s.def) || l[0] || null; }
 function stImg(code, id) {
   const e = stExpr(code, id); if (!e) return '';

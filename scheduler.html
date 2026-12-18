@@ -508,6 +508,7 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
           </div>
           <div class="frow">
             <label>탈락 그림 (없으면 원래 그림을 흑백으로)</label>
+            <div id="depStandNote" style="font-size:11px;color:var(--text2);margin-bottom:4px;"></div>
             <div id="depImgRow" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;"></div>
           </div>
           <div class="frow" id="depRevealRow"></div>
@@ -790,7 +791,7 @@ function confirmName(){
 /* ═══════════════ DEPARTURE ═══════════════ */
 let _depChar='';
 let _depMode='slot'; // 'slot' | 'day'
-function openDepartureEdit(c){
+function openDepartureEdit(c){_depImgOpen=false;
   _depChar=c;_depMode='slot';
   document.getElementById('depTitle').textContent=`이탈 설정 — ${S.names[c]}`;
   // Day 옵션
@@ -815,6 +816,7 @@ function openDepartureEdit(c){
   document.getElementById('departureModal').classList.add('open');
 }
 /* 탈락 그림 (초상화 · 토큰) 올리기 · 지우기 · 이탈 공개 */
+let _depImgOpen=false;
 function depImgUI(){
   const c=_depChar,box=(k,lab,r)=>{const v=(k==='p'?S.portraits:S.tokens)[c+'~dep'];
     return`<div style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10px;color:var(--text2);">${lab}
@@ -822,7 +824,16 @@ function depImgUI(){
         ${v?`<img src="${v}" style="width:100%;height:100%;object-fit:cover;">`:'<span style="font-size:18px;color:var(--text3)">＋</span>'}
         <input type="file" accept="image/*" style="display:none" onchange="depImgLoad(event,'${k}')"></label>
       ${v?`<button class="btn sm" style="font-size:9px;padding:1px 5px" onclick="depImgDel('${k}')">지우기</button>`:''}</div>`;};
-  document.getElementById('depImgRow').innerHTML=box('p','초상화','4px')+box('t','토큰','50%');
+  // 스탠딩을 쓰는 캐릭터면 올리기 칸은 숨겨 둠 (「사망」 표정을 씀) · 버튼으로 펼치기
+  let hasSt=false,dead='';try{hasSt=!!(parent.stHas&&parent.stHas(c));dead=parent.standDeadFace?parent.standDeadFace(c):'';}catch(e){}
+  const hasOwn=!!(S.portraits[c+'~dep']||S.tokens[c+'~dep']),note=document.getElementById('depStandNote'),row=document.getElementById('depImgRow');
+  if(hasSt&&!hasOwn&&!_depImgOpen){
+    note.innerHTML=(dead?`<span style="display:inline-flex;align-items:center;gap:6px;"><img src="${dead}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;"> 스탠딩의 「사망」 표정을 탈락 그림으로 써요.</span>`:'스탠딩을 쓰는 캐릭터예요. 스탠딩에 이름이 「사망」인 표정을 올리면 그걸 탈락 그림으로 써요.')+` <button class="btn sm" style="font-size:10px" onclick="_depImgOpen=true;depImgUI()">직접 올리기</button>`;
+    row.innerHTML='';row.style.display='none';
+  }else{
+    note.innerHTML=hasSt?`<span style="color:var(--text3)">${dead?'스탠딩에 「사망」 표정이 있으면 그게 먼저 쓰여요.':'스탠딩에 「사망」 표정이 없으면 여기 올린 그림을 써요.'}</span>${!hasOwn?` <button class="btn sm" style="font-size:10px" onclick="_depImgOpen=false;depImgUI()">숨기기</button>`:''}`:'';
+    row.style.display='flex';row.innerHTML=box('p','초상화','4px')+box('t','토큰','50%');
+  }
   const dep=S.departures[c],rv=document.getElementById('depRevealRow');
   if(!dep){rv.innerHTML='<div style="font-size:11px;color:var(--text3)">이탈을 적용하면, 진행이 그 칸에 왔을 때 자동으로 취소선 · 탈락 그림으로 바뀌어요.</div>';return;}
   rv.innerHTML=depPassed(c)?'<div style="font-size:11px;color:var(--text2)">✓ 이탈 칸에 왔어요 · KP · PL 화면에서 취소선 · 탈락 그림으로 보여요.</div>'
