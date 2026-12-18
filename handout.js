@@ -81,7 +81,7 @@ function hoCatBadge(it) { const c = it && it.cat; return c && c !== 'gen' && HO_
    · 편집기의 「↵폰」 · 「↵PC」 표시(span.hbk-m / hbk-p): 그 환경에서만 줄을 바꿈
    · 그냥 줄바꿈: 문장 끝(. ! ? 등)이 아닌 곳이면 넓은 화면(PC)에서는 풀고 한 칸 띄움. 문장 끝 · 빈 줄은 그대로 */
 const HO_END = /[.!?。…~”"」』)\]:;♡♥★☆>]$/, HO_LIST = /^\s*([-•·*※▶▷◆◇○●■□]|\d+[.)])/;
-(function () { const st = document.createElement('style'); st.textContent = '.veil.vm{filter:blur(4px);user-select:none;-webkit-user-select:none;pointer-events:none}#hoEd .veil,#hoLive .veil{background:repeating-linear-gradient(135deg,rgba(150,140,230,.22) 0 6px,rgba(150,140,230,.08) 6px 12px);border-radius:3px}.veil:not(.vm){animation:veilIn 1.2s ease}@keyframes veilIn{from{filter:blur(4px)}to{filter:none}}@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}.hoFM .hbS>br,.hoFM .hbM>br,.hoFP .hbP>br{display:inline!important}.hoFM .hbS::after,.hoFM .hbM::after,.hoFP .hbP::after{content:none!important}.hoFM .hbP>br,.hoFP .hbS>br,.hoFP .hbM>br{display:none!important}.hoFM .hbP::after,.hoFP .hbS::after,.hoFP .hbM::after{content:" "!important}#hoEd[data-ph]:empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
+(function () { const st = document.createElement('style'); st.textContent = '.veil.vm{filter:blur(4px);user-select:none;-webkit-user-select:none;pointer-events:none}#hoEd .veil{background:repeating-linear-gradient(135deg,rgba(150,140,230,.22) 0 6px,rgba(150,140,230,.08) 6px 12px);border-radius:3px}.veil:not(.vm){animation:veilIn 1.2s ease}@keyframes veilIn{from{filter:blur(4px)}to{filter:none}}@media (min-width:561px){.hbS>br,.hbM>br{display:none}.hbS::after,.hbM::after{content:" "}}@media (max-width:560px){.hbP>br{display:none}.hbP::after{content:" "}}.hoFM .hbS>br,.hoFM .hbM>br,.hoFP .hbP>br{display:inline!important}.hoFM .hbS::after,.hoFM .hbM::after,.hoFP .hbP::after{content:none!important}.hoFM .hbP>br,.hoFP .hbS>br,.hoFP .hbM>br{display:none!important}.hoFM .hbP::after,.hoFP .hbS::after,.hoFP .hbM::after{content:" "!important}#hoEd[data-ph]:empty::before{content:attr(data-ph);color:var(--muted);pointer-events:none}#hoEd .hbk-m,#hoEd .hbk-p{display:inline-block;font-size:.68rem;line-height:1.3;color:#fff;background:#8a5a20;border-radius:3px;padding:0 4px;margin:0 2px;vertical-align:middle;user-select:all;font-family:sans-serif}'; document.head.appendChild(st); })();
 function hoBreaks(html) {
   if (!html || !/<(br|div|span class="hbk)/i.test(html)) return html;
   const box = document.createElement('div'); box.innerHTML = html;
@@ -143,6 +143,7 @@ let NOTEF = { fmt: '', desc: '' };   // 공용 메모 쓰는 칸
 const HF = () => HE_T === 'note' ? NOTEF : HE_T === 'hid' ? HE_PX : ITF;
 function heTarget(t) { heSync(); if (HE_MODE === 'html') { const x = document.getElementById('hoHtml'); if (x) { HF().fmt = hoSan(x.value); HF().desc = hoText(HF().fmt); } } HE_T = t; HE_RANGE = null; HE_PICK = null; render(); }
 /* 찾기 · 바꾸기: 글자만 바꾸고 서식(굵게 · 색 · class)은 그대로 */
+let HO_PVREV = false;   // 미리보기: 공개 후로 보기
 let HE_FR = false, HE_FIND = '', HE_REPL = '';
 function heFmtNow() { return HF().fmt ? hoSan(HF().fmt) : esc(HF().desc || '').replace(/\n/g, '<br>'); }
 function heFindN() { if (!HE_FIND) return ''; const t = hoText(heFmtNow()); return (t.split(HE_FIND).length - 1) + '곳'; }
@@ -219,7 +220,7 @@ function hoEditorHtml() {
     <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:4px"><select id="hoTpl" style="width:auto;flex:1 1 140px"><option value="">템플릿 고르기</option>${(HOSTY || []).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
      <button type="button" class="sm" onclick="hoTplLoad()">불러오기</button><button type="button" class="sm" onclick="hoTplSave()">템플릿으로 저장</button><button type="button" class="sm danger" onclick="hoTplDel()">삭제</button><button type="button" class="sm" onclick="hoCssSample()">예시 넣기</button></div>
     <textarea id="hoCss" spellcheck="false" placeholder="& { border: 3px double #6b4426; }\n.title { font-size: 1.4em; text-align: center; }" style="min-height:140px;font-family:monospace;font-size:.82rem" oninput="HF().css=this.value;hoLive()">${esc(HF().css || '')}</textarea>
-    <div class="muted" style="font-size:.82rem;margin-top:6px">실시간 미리보기</div><div id="hoLive" style="background:#2a2228;padding:10px;border-radius:4px">${hoBody(hoCur())}</div></details>`;
+    <div class="muted" style="font-size:.82rem;margin-top:6px">실시간 미리보기</div><div id="hoLive" style="background:#2a2228;padding:10px;border-radius:4px">${hoBody(hoLiveCur())}</div></details>`;
 }
 let HO_PV = '';   // 미리보기 환경: '' 지금 화면 · 'm' 폰 · 'p' PC
 function hoPreview(pv) {
@@ -227,10 +228,15 @@ function hoPreview(pv) {
   if (HE_MODE === 'html') { const t = document.getElementById('hoHtml'); if (t) { HF().fmt = t.value; HF().desc = hoText(t.value); } }
   const it = Object.assign(hoCur(), { name: ITF.name || '이름 없음', img: ITF.img }), W = HO_PV === 'm' ? 360 : HO_PV === 'p' ? 640 : 0;
   const tg = [['', '지금 화면'], ['m', '📱 폰'], ['p', '🖥 PC']].map(([k, n]) => `<button class="${HO_PV === k ? 'on' : ''}" onclick="hoPreview('${k}')">${n}</button>`).join('');
-  modal(`<div class="toggles" style="justify-content:center;margin-bottom:8px">${tg}</div>
+  // 가림 글 · 숨은 글이 있으면: PL이 살펴보기 전 / 공개 후 를 골라 보기
+  const vm = hoVeilMask(it.fmt), hasHid = !!String(ITF.hidden || ITF.hfmt || '').replace(/<[^>]*>/g, '').trim();
+  if (vm && !HO_PVREV) { it.fmt = vm; it.desc = hoText(vm); }
+  const rv = vm || hasHid ? `<div class="toggles" style="justify-content:center;margin-bottom:8px"><button class="${!HO_PVREV ? 'on' : ''}" onclick="HO_PVREV=false;hoPreview()">🔒 살펴보기 전</button><button class="${HO_PVREV ? 'on' : ''}" onclick="HO_PVREV=true;hoPreview()">🔓 공개 후</button></div>` : '';
+  const hid = HO_PVREV && hasHid ? hoBody({ cat: ITF.cat, fmt: ITF.hfmt, desc: ITF.hidden, paper: ITF.hpaper || (ITF.cat === 'handout' ? '' : 'none'), lh: ITF.hlh, css: ITF.hcss }) : '';
+  modal(`<div class="toggles" style="justify-content:center;margin-bottom:8px">${tg}</div>${rv}
    <div style="overflow-x:auto"><div class="${HO_PV === 'm' ? 'hoFM' : HO_PV === 'p' ? 'hoFP' : ''}" style="${W ? `width:${W}px;max-width:none;margin:0 auto;zoom:${Math.min(1, (Math.min(innerWidth - 32, 540) - 38) / W).toFixed(3)};` : ''}">
    <div style="text-align:center">${it.img ? itemPic(Object.assign({}, it, itemPicFields(ITF)), { w: 300, h: 260 }, 'max-width:100%;max-height:260px;border-radius:8px') : ''}</div>
-   <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>${hoBody(it)}</div></div>
+   <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>${hoBody(it)}${hid}</div></div>
    ${W ? `<p class="muted" style="font-size:.78rem;text-align:center;margin:6px 0 0">${HO_PV === 'm' ? '폰 폭(360px)' : 'PC 폭(640px)'} 기준 모습이에요${W > Math.min(innerWidth - 32, 540) - 38 ? ' · 화면에 맞게 줄여서 보여 줘요' : ''}</p>` : ''}
    <button style="margin-top:12px;width:100%" onclick="closeModal()">닫기</button>`);
 }
@@ -238,7 +244,8 @@ function hoPreview(pv) {
 /* ---------- HTML 보기 · 이미지 · CSS 템플릿 · 실시간 미리보기 ---------- */
 let HE_MODE = 'rich', HE_CSS_OPEN = false, HOSTY = null, HE_LIVE_T = 0;
 function hoCur() { return { name: HF().name, desc: HF().desc, fmt: HF().fmt, cat: HF().cat, paper: HF().paper, lh: HF().lh, css: HF().css }; }
-function hoLive() { clearTimeout(HE_LIVE_T); HE_LIVE_T = setTimeout(() => { const el = document.getElementById('hoLive'); if (el) el.innerHTML = hoBody(hoCur()); }, 250); }
+function hoLiveCur() { const c = hoCur(), m = hoVeilMask(c.fmt); if (m) { c.fmt = m; c.desc = hoText(m); } return c; }   // 실시간 미리보기는 PL이 살펴보기 전에 보는 모습
+function hoLive() { clearTimeout(HE_LIVE_T); HE_LIVE_T = setTimeout(() => { const el = document.getElementById('hoLive'); if (el) el.innerHTML = hoBody(hoLiveCur()); }, 250); }
 function heMode() { if (HE_MODE === 'rich') heSync(); else { const t = document.getElementById('hoHtml'); if (t) { HF().fmt = hoSan(t.value); HF().desc = hoText(HF().fmt); } } HE_MODE = HE_MODE === 'rich' ? 'html' : 'rich'; render(); }
 async function heImg(inp) {
   const f = inp.files[0]; inp.value = ''; if (!f) return;
