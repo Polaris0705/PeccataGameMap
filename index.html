@@ -1980,12 +1980,16 @@ VIEWS.kitems=()=>{
    ${ITEMS.map(i=>`<tr><td>${esc(i.name)}${i.via?' <span class="muted">(조합)</span>':''}</td><td>${esc(i.ownerName||(userOf(i.owner)?uname(userOf(i.owner)):''))}</td><td>${i.revealed?'✦ 공개됨':i.inspectReq?'🔍 요청':''}</td><td style="white-space:nowrap">${!i.revealed?`<button class="sm" onclick="revealItem('${i.id}')">살펴보기 공개</button>`:''}<button class="sm danger" onclick="if(confirm('회수할까요?'))B.del('items/${i.id}')">회수</button></td></tr>`).join('')}</table></div>`;
 };
 async function itemImg(inp){const f=inp.files[0];if(!f)return;itemPicClear(ITF);ITF.img=(typeof gifMaybe==='function'&&await gifMaybe(f,360,300000))||await compressImage(await readFile(f),480,.8);render();}
-async function saveDef(){
+async function saveDef(){try{return await saveDef0();}catch(e){console.error('saveDef',e);toast('저장하지 못했어요: '+(e.code||'')+' '+(e.message||e));}}
+async function saveDef0(){
   if(!ITF.name.trim())return toast('이름을 입력해 주세요');
   if(typeof heSync==='function')heSync();if(typeof HE_MODE!=='undefined'&&HE_MODE==='html'){const t=document.getElementById('hoHtml');if(t)HF().fmt=t.value;}const fm=ITF.fmt?hoSan(ITF.fmt):'',hfm=ITF.hfmt?hoSan(ITF.hfmt):'';const d=clean({name:ITF.name.trim(),desc:(fm?hoText(fm):ITF.desc).trim(),hidden:(hfm?hoText(hfm):(ITF.hidden||'')).trim(),hfmt:hfm,hpaper:ITF.hpaper||'',hlh:ITF.hlh||'',hcss:(ITF.hcss||'').slice(0,20000),img:ITF.img||'',fmt:fm,cat:ITF.cat||'gen',paper:ITF.paper||'',lh:ITF.lh||'',css:(ITF.css||'').slice(0,20000),imgPx:ITF.imgPx||0,imgW:ITF.imgW||0,imgH:ITF.imgH||0,imgN:ITF.imgN||0,imgMs:ITF.imgMs||0,auto:(ITF.auto||[]).filter(r=>r&&r.p).slice(0,12).map(r=>({p:r.p,d:+r.d||0,t:r.t||'',ho:r.ho||''})),when:(ITF.when||'').trim().slice(0,80),folder:(ITF.folder||'').trim().slice(0,30)});if(fm.length>60000||hfm.length>60000)return toast('설명글이 너무 길어요');
+  const sz=new Blob([JSON.stringify(d)]).size;if(sz>1000000)return toast(`너무 커서 저장할 수 없어요 (${Math.round(sz/1024)}KB · 최대 약 1000KB). 그림을 줄이거나 빼 주세요`);
+  try{
   if(ITF.id){await B.update('itemDefs/'+ITF.id,d);
-    const rs=RECIPES.filter(r=>r.result===ITF.id);for(const r of rs)await B.update('recipes/'+r.id,{name:d.name,desc:d.desc,img:d.img,fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',imgPx:d.imgPx||0,imgW:d.imgW||0,imgH:d.imgH||0,imgN:d.imgN||0,imgMs:d.imgMs||0});}
+    const rs=RECIPES.filter(r=>r.result===ITF.id);for(const r of rs)await B.update('recipes/'+r.id,{name:d.name,desc:d.desc,img:d.img,fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',imgPx:d.imgPx||0,imgW:d.imgW||0,imgH:d.imgH||0,imgN:d.imgN||0,imgMs:d.imgMs||0}).catch(e=>console.warn('조합법 갱신 실패',e));}
   else await B.add('itemDefs',{...d,at:Date.now()});
+  }catch(e){console.error('saveDef',e);return toast('저장하지 못했어요: '+(e.code||'')+' '+(e.message||e));}
   ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:'',hfmt:'',hpaper:'',hlh:'',hcss:''};render();toast('저장했어요');
 }
 function dupDef(id){const d=defOf(id);if(!d)return;ITF={id:null,name:(d.name||'')+' (사본)',desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',when:d.when||'',folder:d.folder||'',auto:JSON.parse(JSON.stringify(d.auto||[])),...itemPicFields(d)};HE_T='main';render();window.scrollTo(0,0);toast('양식에 복사했어요. 내용을 고친 뒤 만들기를 눌러 주세요');}
