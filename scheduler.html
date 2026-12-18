@@ -503,6 +503,10 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
             <select id="depSlot"></select>
           </div>
           <div class="frow">
+            <label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" id="depRetOn" style="width:auto" onchange="depRetUI()"> 잠깐 이탈 — 돌아오는 칸 정하기</label>
+            <div id="depRetRow" style="display:none;gap:6px;align-items:center;flex-wrap:wrap;"><select id="depRDay" style="width:auto" onchange="depRetSlots()"></select><select id="depRSlot" style="width:auto"></select><span style="font-size:11px;color:var(--text3)">부터 다시 참여</span></div>
+          </div>
+          <div class="frow">
             <label>이탈 사유</label>
             <input type="text" id="depReason" placeholder="예: 사망, 납치, 귀가...">
           </div>
@@ -673,19 +677,20 @@ function schRange(){if(SCH_ALL)return[1,S.days];let d=SCH_DAY||(S.now&&S.now.d)|
 function schGo(k){SCH_ALL=false;SCH_DAY=Math.min(Math.max(1,(SCH_DAY||1)+k),S.days);renderSchedule();}
 function isFixed(c,d,s){return false;}  // (4) NPC 이벤트 탭 제거 → 고정 없음
 // 이탈: dep.day/dep.slot 기준 그 시점 포함 이후 슬롯 모두 잠김
+/* 이탈: (day,slot)부터 · 돌아오는 칸(rday,rslot)이 있으면 그 칸부터 다시 참여 (잠깐 이탈) */
+const _ge=(d,s,D,Sl)=>d>D||(d===D&&s>=Sl);
+function depReturned(dep,d,s){return !!(dep&&dep.rday&&_ge(d,s,dep.rday,dep.rslot||1));}
 function isDeparted(c,d,s){
   const dep=S.departures[c];
   if(!dep)return false;
-  if(d>dep.day)return true;
-  if(d===dep.day&&s>=dep.slot)return true;
-  return false;
+  return _ge(d,s,dep.day,dep.slot)&&!depReturned(dep,d,s);
 }
 function departureReason(c){return(S.departures[c]||{}).reason||'이탈';}
 function departureLabel(c){
   const dep=S.departures[c];if(!dep)return '';
   const dayName=S.dayNames[dep.day-1]||('Day '+(dep.day-1));
   const SYMS=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
-  return`${dayName} ${SYMS[dep.slot-1]||dep.slot}부터`;
+  return`${dayName} ${SYMS[dep.slot-1]||dep.slot}부터${dep.rday?` · ${S.dayNames[dep.rday-1]||('Day '+(dep.rday-1))} ${SYMS[(dep.rslot||1)-1]}에 복귀`:''}`;
 }
 function filled(c){let n=0;for(let d=1;d<=S.days;d++)for(let s=1;s<=slotsOf(d);s++)if(getA(c,d,s))n++;return n;}
 function totalSlots(){let t=0;for(let d=1;d<=S.days;d++)t+=slotsOf(d);return t;}
@@ -694,8 +699,8 @@ function charBg(c){return isHO(c)?'var(--accent3)':'#eef2fb';}
 function charFg(c){return isHO(c)?'var(--accent)':'#2a5a9b';}
 function charSc(c){return c.replace('NPC','N').replace('HO','');}
 /* 이탈 공개된 캐릭터: 탈락용 그림(c~dep)이 있으면 그것, 없으면 원래 그림을 흑백으로 */
-function depShown(c){const d=S.departures[c];return !!(d&&(d.shown||depPassed(c)));}   // 그 칸에 오면 자동으로 이탈 표시
-function depPassed(c){const d=S.departures[c];if(!d||!S.now)return false;return S.now.d>d.day||(S.now.d===d.day&&S.now.s>=d.slot);}
+function depShown(c){const d=S.departures[c];if(!d)return false;if(S.now&&depReturned(d,S.now.d,S.now.s))return false;return !!(d.shown||depPassed(c));}   // 돌아온 뒤엔 다시 보통으로   // 그 칸에 오면 자동으로 이탈 표시
+function depPassed(c){const d=S.departures[c];if(!d||!S.now)return false;return _ge(S.now.d,S.now.s,d.day,d.slot)&&!depReturned(d,S.now.d,S.now.s);}
 function effImg(c,kind){const g=depShown(c);let dead='',sf='';
   if(g){try{dead=parent.standDeadFace?parent.standDeadFace(c):'';}catch(e){}}   // 이탈: 스탠딩에 「사망」 표정이 있으면 그 얼굴
   const dp=g?(dead||(kind==='tok'?(S.tokens[c+'~dep']||S.portraits[c+'~dep']):(S.portraits[c+'~dep']||S.tokens[c+'~dep']))):'';
@@ -812,6 +817,9 @@ function openDepartureEdit(c){_depImgOpen=false;
     rebuildDepSlots(1);
   }
   ds.onchange=()=>rebuildDepSlots(+ds.value);
+  // 돌아오는 칸
+  const rd=document.getElementById('depRDay');rd.innerHTML=Array.from({length:S.days},(_,i)=>`<option value="${i+1}">${S.dayNames[i]||'Day '+i}</option>`).join('');
+  document.getElementById('depRetOn').checked=!!(dep&&dep.rday);rd.value=(dep&&dep.rday)||Math.min(S.days,((dep&&dep.day)||1)+1);depRetSlots();if(dep&&dep.rslot)document.getElementById('depRSlot').value=dep.rslot;depRetUI();
   depImgUI();
   document.getElementById('departureModal').classList.add('open');
 }
@@ -843,6 +851,8 @@ function depImgUI(){
 function depImgLoad(ev,k){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=e=>{(k==='p'?S.portraits:S.tokens)[_depChar+'~dep']=e.target.result;depImgUI();renderSidebar();renderSchedule();};r.readAsDataURL(f);}
 function depImgDel(k){delete (k==='p'?S.portraits:S.tokens)[_depChar+'~dep'];depImgUI();renderSidebar();renderSchedule();}
 function depReveal(c,on){const d=S.departures[c];if(!d)return;if(on)d.shown=true;else delete d.shown;if(document.getElementById('departureModal').classList.contains('open'))depImgUI();renderSidebar();renderSchedule();}
+function depRetUI(){document.getElementById('depRetRow').style.display=document.getElementById('depRetOn').checked?'flex':'none';}
+function depRetSlots(){const d=+document.getElementById('depRDay').value,SY='①②③④⑤⑥⑦⑧⑨⑩',T={morning:'오전',day:'오후',evening:'저녁',night:'밤'};document.getElementById('depRSlot').innerHTML=Array.from({length:slotsOf(d)},(_,i)=>`<option value="${i+1}">${SY[i]} ${T[TOD_AUTO(d,i+1)]||''}</option>`).join('');}
 function setDepMode(mode){
   _depMode=mode;
   document.getElementById('depModeSlot').className='tog'+(mode==='slot'?' sel':'');
@@ -860,6 +870,9 @@ function confirmDeparture(){
   const slot=_depMode==='day'?1:+document.getElementById('depSlot').value;
   const reason=document.getElementById('depReason').value.trim()||'이탈';
   const old=S.departures[_depChar]||{};S.departures[_depChar]={day,slot,reason,_dayMode:_depMode==='day'};if(old.shown)S.departures[_depChar].shown=true;
+  if(document.getElementById('depRetOn').checked){const rday=+document.getElementById('depRDay').value,rslot=+document.getElementById('depRSlot').value;
+    if(!_ge(rday,rslot,day,slot)||(rday===day&&rslot===slot)){alert('돌아오는 칸은 이탈하는 칸보다 뒤여야 해요');delete S.departures[_depChar];if(old.day)S.departures[_depChar]=old;return;}
+    Object.assign(S.departures[_depChar],{rday,rslot});}
   closeOverlay('departureModal');
   renderSchedule();
 }
