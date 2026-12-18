@@ -185,7 +185,7 @@ function hoEditorHtml() {
     <button type="button" class="sm" onclick="heSync();hoPreview()">👁 PL 화면 미리보기</button></div>
    <details id="hoCssBox" ${HF().css || HE_CSS_OPEN ? 'open' : ''} ontoggle="HE_CSS_OPEN=this.open;if(this.open)hoStylesLoad()" style="margin-top:8px"><summary style="cursor:pointer;color:var(--gold2)">🎨 CSS 꾸미기${HF().css ? ' (사용 중)' : ''}</summary>
     <p class="muted" style="font-size:.82rem;margin:4px 0">이 아이템의 종이 안에만 적용돼요. <code>&amp;</code>는 종이 자체, 다른 선택자는 종이 안쪽을 가리켜요. HTML 보기에서 <code>class</code>를 붙이면 세밀하게 꾸밀 수 있어요.</p>
-    <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:4px"><select id="hoTpl" style="width:auto;flex:1 1 140px"><option value="">템플릿 고르기</option>${(HOSTY || []).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
+    <div class="row" style="gap:4px;flex-wrap:wrap;margin-bottom:4px"><select id="hoTpl" style="width:auto;flex:1 1 140px"><option value="">템플릿 고르기</option>${Object.entries(HO_BUILTIN).map(([k, t]) => `<option value="b:${k}">${t.name}</option>`).join('')}${(HOSTY || []).map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select>
      <button type="button" class="sm" onclick="hoTplLoad()">불러오기</button><button type="button" class="sm" onclick="hoTplSave()">템플릿으로 저장</button><button type="button" class="sm danger" onclick="hoTplDel()">삭제</button><button type="button" class="sm" onclick="hoCssSample()">예시 넣기</button></div>
     <textarea id="hoCss" spellcheck="false" placeholder="& { border: 3px double #6b4426; }\n.title { font-size: 1.4em; text-align: center; }" style="min-height:140px;font-family:monospace;font-size:.82rem" oninput="HF().css=this.value;hoLive()">${esc(HF().css || '')}</textarea>
     <div class="muted" style="font-size:.82rem;margin-top:6px">실시간 미리보기</div><div id="hoLive" style="background:#2a2228;padding:10px;border-radius:4px">${hoBody(hoCur())}</div></details>`;
@@ -216,7 +216,7 @@ async function heImg(inp) {
   const ed = heRestore(true); if (!ed) return; document.execCommand('insertHTML', false, tag); HE_PICK = null; heSync(); hoLive();
 }
 async function hoStylesLoad(force) { if (HOSTY && !force) return; try { const d = await B.get('settings/hostyles'); HOSTY = (d && d.list) || []; } catch (e) { HOSTY = HOSTY || []; } const sel = document.getElementById('hoTpl'); if (sel) sel.innerHTML = '<option value="">템플릿 고르기</option>' + HOSTY.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join(''); }
-function hoTplLoad() { const id = ($('#hoTpl') || {}).value, t = (HOSTY || []).find(x => x.id === id); if (!t) return toast('템플릿을 골라 주세요'); if (HF().css && !confirm('지금 CSS를 템플릿으로 바꿀까요?')) return; HF().css = t.css; const ta = $('#hoCss'); if (ta) ta.value = t.css; hoLive(); toast(`「${t.name}」 불러왔어요`); }
+function hoTplLoad() { const id = ($('#hoTpl') || {}).value; if (id && id.startsWith('b:')) return hoBuiltinLoad(id.slice(2)); const t = (HOSTY || []).find(x => x.id === id); if (!t) return toast('템플릿을 골라 주세요'); if (HF().css && !confirm('지금 CSS를 템플릿으로 바꿀까요?')) return; HF().css = t.css; const ta = $('#hoCss'); if (ta) ta.value = t.css; hoLive(); toast(`「${t.name}」 불러왔어요`); }
 async function hoTplSave() {
   const css = ($('#hoCss') || {}).value || ''; if (!css.trim()) return toast('저장할 CSS가 없어요'); const name = (prompt('템플릿 이름', '') || '').trim().slice(0, 30); if (!name) return;
   await hoStylesLoad(); const list = (HOSTY || []).slice(), old = list.find(x => x.name === name);
@@ -246,4 +246,58 @@ p:first-of-type::first-letter {
   font-weight: bold;
 }`;
   const ta = $('#hoCss'); if (HF().css && !confirm('지금 CSS를 예시로 바꿀까요?')) return; HF().css = ex; if (ta) ta.value = ex; hoLive();
+}
+
+/* ---------- 기본 제공 템플릿 (CSS + 본문 틀) ---------- */
+const HO_BUILTIN = {
+  news: { name: '📰 인터넷 기사', css: `& {
+  background: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid #dcdfe4;
+  padding: 0 !important;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  line-height: 1.75;
+  text-align: left;
+}
+.site { display: flex; align-items: center; justify-content: space-between; background: #0b3a75; color: #fff; padding: 8px 14px; font-weight: 800; letter-spacing: -.02em; }
+.site small { font-weight: 400; opacity: .8; font-size: .72em; }
+.nav { display: flex; gap: 14px; padding: 6px 14px; border-bottom: 1px solid #e5e7eb; font-size: .78em; color: #4b5563; background: #f8fafc; }
+.nav b { color: #0b3a75; border-bottom: 2px solid #0b3a75; padding-bottom: 3px; }
+.body { padding: 14px 16px 18px; }
+.cat { display: inline-block; font-size: .72em; font-weight: 700; color: #c8102e; margin-bottom: 4px; }
+h1 { font-size: 1.45em; line-height: 1.35; margin: 0 0 8px; font-weight: 800; letter-spacing: -.03em; color: #111; }
+.sub { font-size: .95em; color: #374151; border-left: 3px solid #0b3a75; padding-left: 9px; margin: 0 0 10px; }
+.meta { font-size: .74em; color: #6b7280; display: flex; flex-wrap: wrap; gap: 4px 12px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #e5e7eb; }
+figure { margin: 0 0 12px; }
+figure img { width: 100%; display: block; border-radius: 2px; }
+figcaption { font-size: .74em; color: #6b7280; margin-top: 4px; }
+p { margin: 0 0 .9em; font-size: .95em; }
+blockquote { margin: 0 0 1em; padding: 8px 12px; background: #f3f6fa; border-left: 4px solid #9db4d6; color: #334155; font-size: .92em; }
+.reporter { font-size: .8em; color: #374151; margin-top: 14px; padding-top: 8px; border-top: 1px dashed #d1d5db; }
+.related { margin-top: 12px; font-size: .8em; }
+.related b { display: block; margin-bottom: 4px; color: #111; }
+.related li { color: #1d4ed8; margin: 2px 0; }
+.foot { background: #f3f4f6; color: #9ca3af; font-size: .68em; padding: 8px 14px; border-top: 1px solid #e5e7eb; }`,
+    html: `<div class="site">숲속일보 <small>FOREST DAILY</small></div>
+<div class="nav"><span>정치</span><span>경제</span><b>사회</b><span>지역</span><span>문화</span></div>
+<div class="body">
+<span class="cat">사회 · 사건사고</span>
+<h1>숲속의 저택서 일곱 명의 손님 실종… 경찰 "단서 찾는 중"</h1>
+<div class="sub">초대장을 받고 저택에 모인 손님들의 행방이 사흘째 묘연해</div>
+<div class="meta"><span>입력 2026.12.18 09:41</span><span>수정 2026.12.18 10:05</span><span>김숲 기자</span></div>
+<p>지난 15일 숲속의 저택에 초대된 손님 일곱 명이 연락이 끊긴 것으로 확인됐다. 저택 관리인은 "모두 저녁 식사 자리까지는 함께 있었다"고 말했다.</p>
+<blockquote>"그날 밤, 저택 쪽에서 종소리가 일곱 번 울렸어요." — 인근 주민 A씨</blockquote>
+<p>경찰은 저택 내부를 조사하고 있으며, 현재까지 외부 침입 흔적은 발견되지 않았다고 밝혔다.</p>
+<div class="reporter">김숲 기자 forest@daily.example</div>
+<div class="related"><b>관련 기사</b><ul><li>숲속의 저택 주인, 그는 누구인가</li><li>"초대장은 붉은 봉랍으로 봉해져 있었다"</li></ul></div>
+</div>
+<div class="foot">ⓒ 숲속일보 · 무단 전재 및 재배포 금지</div>` }
+};
+function hoBuiltinLoad(k) {
+  const t = HO_BUILTIN[k]; if (!t) return;
+  if (HF().css && HF().css !== t.css && !confirm('지금 CSS를 이 템플릿으로 바꿀까요?')) return;
+  HF().css = t.css; HF().paper = 'none';
+  const hasBody = String(HF().desc || '').trim();
+  if (!hasBody || confirm('본문도 기사 틀(예시 글)로 채울까요?\n(제목 · 부제 · 날짜 · 기자 · 본문을 고쳐 쓰면 돼요)')) { HF().fmt = hoSan(t.html); HF().desc = hoText(HF().fmt); }
+  render(); toast(`「${t.name}」 템플릿을 불러왔어요`);
 }
