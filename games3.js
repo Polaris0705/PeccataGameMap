@@ -34,9 +34,10 @@ function reward(id, coins, score) {
 
 /* ---------- 손맛: 흔들림 · 진동 · 꽃가루 ---------- */
 const JUICE = { party: false };
-function buzz(ms) { try { navigator.vibrate && navigator.vibrate(ms || 12); } catch (e) {} }
-function shakeEl(el, s) { if (!el || !el.animate) return; const k = s || 5; el.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${k}px,${-k / 2}px)` }, { transform: `translate(${-k}px,${k / 2}px)` }, { transform: `translate(${k / 2}px,${k}px)` }, { transform: 'translate(0,0)' }], { duration: 260 }); }
+function buzz(ms) { if (typeof VIB_ON !== 'undefined' && !VIB_ON) return; try { navigator.vibrate && navigator.vibrate(ms || 12); } catch (e) {} }
+function shakeEl(el, s) { if (!el || !el.animate || (typeof isCalm === 'function' && isCalm())) return; const k = s || 5; el.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${k}px,${-k / 2}px)` }, { transform: `translate(${-k}px,${k / 2}px)` }, { transform: `translate(${k / 2}px,${k}px)` }, { transform: 'translate(0,0)' }], { duration: 260 }); }
 function confetti() {
+  if (typeof isCalm === 'function' && isCalm()) return;
   const box = $('#mbox'); if (!box) return; box.style.position = 'relative'; box.style.overflow = 'hidden';
   const cols = ['#e0b050', '#ffe08a', '#e88aa0', '#8ad0b0', '#a0b8f0', '#fff'];
   for (let i = 0; i < 36; i++) { const s = document.createElement('span'); const x = Math.random() * 100, d = 900 + Math.random() * 900, sz = 4 + Math.random() * 5;

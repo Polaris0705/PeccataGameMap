@@ -433,6 +433,25 @@ body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transfo
 .foldHead{cursor:pointer;user-select:none}.foldHead h2,h2.foldHead{display:flex;align-items:center}h2.foldHead::after,.foldHead h2::after{content:'▾';margin-left:auto;padding-left:8px;font-size:.8em;opacity:.6;transition:transform .15s}.folded h2.foldHead::after,.folded .foldHead h2::after{transform:rotate(-90deg)}.panel.folded>*:not(.foldHead){display:none!important}.panel.folded h2{margin-bottom:0}
 .foldHead h2{flex:1}
 @media(max-width:560px){nav{gap:4px}nav button{flex-direction:row;gap:3px;padding:4px 2px!important;min-height:30px}nav button .ni{font-size:.9rem}nav button .nl{font-size:.72rem}nav.sub{margin-bottom:10px}}   /* 폰: 아이콘 · 글자 한 줄로 낮게 (v263) */
+/* ===== 움직임 손맛 (easings.net 곡선) ===== */
+:root{--ease-back:cubic-bezier(.34,1.56,.64,1);--ease-out:cubic-bezier(.22,1,.36,1)}
+#modal{animation:mfade .18s ease-out}
+#modal .box{animation:mpop .32s var(--ease-back)}
+@keyframes mfade{from{opacity:0}to{opacity:1}}
+@keyframes mpop{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+#toast{transform:translateX(-50%) translateY(14px) scale(.96);transition:opacity .25s ease-out,transform .38s var(--ease-back)}
+#toast.show{transform:translateX(-50%) translateY(0) scale(1)}
+html:not(.px) button:active:not(:disabled){transform:scale(.96);transition:transform .06s}
+.toggles .chip{transition:transform .2s var(--ease-back),background .15s}
+.toggles .chip:active{transform:scale(.93)}
+.coinfly{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:45;pointer-events:none;font-weight:700;color:var(--gold2);text-shadow:0 1px 0 rgba(0,0,0,.55),0 0 8px rgba(0,0,0,.25);animation:cfly 1.25s var(--ease-out) forwards;white-space:nowrap}
+@keyframes cfly{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}18%{opacity:1;transform:translate(-50%,0) scale(1.12)}32%{transform:translate(-50%,-2px) scale(1)}100%{opacity:0;transform:translate(-50%,-30px) scale(1)}}
+.puff{position:fixed;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(190,175,150,.85);pointer-events:none;z-index:45;animation:puff .55s var(--ease-out) forwards}
+html.px .puff{border-radius:0}
+@keyframes puff{from{opacity:.9;transform:translate(0,0) scale(1)}to{opacity:0;transform:translate(var(--dx),var(--dy)) scale(.3)}}
+.att-chip{animation:mpop .35s var(--ease-back) backwards}
+/* 움직임 줄이기 */
+html.calm *,html.calm *::before,html.calm *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 </style>
 </head>
 <body>
@@ -901,7 +920,7 @@ function pickHo(c){B.update('users/'+ME.uid,{ho:c});}
 /* ================= 호출 (PL) ================= */
 let lastCallAt=0,audioCtx=null;
 document.addEventListener('click',()=>{try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}},{capture:true});
-function beep(){try{if(!audioCtx)return;const t=audioCtx.currentTime;[660,880,990].forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.0001,t+i*.22);g.gain.exponentialRampToValueAtTime(.25,t+i*.22+.03);g.gain.exponentialRampToValueAtTime(.0001,t+i*.22+.2);o.connect(g).connect(audioCtx.destination);o.start(t+i*.22);o.stop(t+i*.22+.22);});}catch(e){}}
+function beep(){if(!audioCtx)return;sfxPlay('bell',true);}   // 호출은 효과음을 꺼도 울려요 (하인 호출종)
 let titleTimer=null;
 function onCall(d){
   CALL=d;const bar=$('#callBar');
@@ -967,6 +986,15 @@ async function disablePush(){
 }
 async function testPush(){if(!SWREG)return;SWREG.showNotification(CONFIG.title||'햄카타',{body:'알림이 이렇게 보여요',icon:'icon-192.png',tag:'test'});}
 function doInstall(){if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.finally(()=>{INSTALL_EVT=null;render();});}}
+function feelPanel(){
+  const re=()=>"modalOpen()?openAppModal():render()";
+  const mo=[['auto','기기 설정 따르기'],['full','움직임 켜기'],['calm','움직임 줄이기']];
+  return `<h4 style="margin:12px 0 4px">소리 · 움직임</h4>
+   <div class="row" style="align-items:center;gap:8px"><span>효과음 크기</span><input type="range" min="0" max="100" step="5" value="${Math.round(SFX_VOL*100)}" style="flex:1;min-width:120px;accent-color:var(--wine)" ${SFX_ON?'':'disabled'} oninput="setSfxVol(+this.value)" onchange="sfx('coin')" aria-label="효과음 크기"><b id="sfxVolV" style="min-width:3em;text-align:right">${Math.round(SFX_VOL*100)}%</b></div>
+   <div class="toggles" style="margin-top:6px">${mo.map(([k,n])=>`<span class="chip ${MOTION===k?'on':''}" onclick="setMotion('${k}');${re()}">${n}</span>`).join('')}</div>
+   <p class="muted" style="margin:4px 0 0;font-size:.82rem">움직임 줄이기를 켜면 창이 튀어나오는 효과, 화면 흔들림, 반짝임, 색종이가 꺼져요.${MOTION==='auto'?` 지금은 ${isCalm()?'줄인 상태예요':'켜진 상태예요'}.`:''}</p>
+   ${'vibrate' in navigator?`<div style="margin-top:6px"><button class="sm" onclick="toggleVib();${re()}">${VIB_ON?'📳 진동 끄기':'📳 진동 켜기'}</button> <span class="muted" style="font-size:.82rem">게임 속 짧은 진동이에요. 호출 진동은 그대로 울려요.</span></div>`:''}`;
+}
 function appPanel(){
   let inst='';
   if(STANDALONE())inst='<p class="muted">✓ 앱으로 실행 중.</p>';
@@ -977,7 +1005,7 @@ function appPanel(){
   if(!CONFIG.vapidPublicKey)push='<p class="muted">푸시 알림은 아직 설정 전.</p>';
   else if(PUSH_ON)push=`<p class="muted">✓ 푸시 알림을 받는 중이에요. 화면이 꺼져도 ${IS_ADMIN?'새 예약·살펴보기 요청이':'호출·예약 결과·새 물건이'} 옴.</p><div class="row"><button class="sm" onclick="testPush()">알림 미리보기</button><button class="sm danger" onclick="disablePush()">이 기기 알림 끄기</button></div>`;
   else push=`<button onclick="enablePush()">🔔 푸시 알림 켜기</button>`;
-  return `<div class="panel"><h2>📱 앱 · 알림</h2>${inst}<div style="margin-top:8px">${push}</div><div style="margin-top:8px"><button onclick="toggleSfx();modalOpen()?openAppModal():render()">${SFX_ON?'🔇 효과음 끄기':'🔊 효과음 켜기'}</button></div></div>`;
+  return `<div class="panel"><h2>📱 앱 · 알림</h2>${inst}<div style="margin-top:8px">${push}</div><div style="margin-top:8px"><button onclick="toggleSfx();modalOpen()?openAppModal():render()">${SFX_ON?'🔇 효과음 끄기':'🔊 효과음 켜기'}</button></div>${feelPanel()}</div>`;
 }
 
 /* ================= 프로필 ================= */
@@ -1137,17 +1165,62 @@ async function saveGameSettings(){const e=window._eg;e.perDay=Math.max(1,Math.mi
   try{await B.set('settings/game',{egg:clean(e),links,botNames},true);}catch(x){return toast('저장 실패: '+(x.code||x.message));}closeModal();toast('저장했어요');}
 
 /* ================= 효과음 ================= */
+/* 저택 분위기 소리: 은종 · 은화 · 오르골 · 나무 소리를 브라우저에서 바로 만들어요 (소리 파일 없음) */
 let SFX_ON=(()=>{try{return localStorage.getItem('peccata_sfx')!=='0';}catch(e){return true;}})();
-const SFX={coin:[[988,.07],[1319,.15]],ok:[[523,.08],[659,.08],[784,.16]],bad:[[220,.16],[175,.24]],tap:[[700,.04]],spark:[[1568,.05],[2093,.05],[2637,.12]],pop:[[880,.05],[1175,.05]],win:[[523,.09],[659,.09],[784,.09],[1047,.25]]};
-function sfx(k){
-  if(!SFX_ON)return;const N=SFX[k];if(!N)return;
-  try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();
-    const t=audioCtx.currentTime;let o=0;
-    N.forEach(([f,d])=>{const os=audioCtx.createOscillator(),g=audioCtx.createGain();os.type=k==='bad'?'sawtooth':'triangle';os.frequency.value=f;
-      g.gain.setValueAtTime(.0001,t+o);g.gain.exponentialRampToValueAtTime(k==='bad'?.08:.16,t+o+.01);g.gain.exponentialRampToValueAtTime(.0001,t+o+d);
-      os.connect(g).connect(audioCtx.destination);os.start(t+o);os.stop(t+o+d+.03);o+=d*.8;});}catch(e){}
-}
-function toggleSfx(){SFX_ON=!SFX_ON;try{localStorage.setItem('peccata_sfx',SFX_ON?'1':'0');}catch(e){}toast(SFX_ON?'🔊 효과음을 켬':'🔇 효과음을 끔');if(SFX_ON)sfx('ok');}
+let SFX_VOL=(()=>{try{const v=parseFloat(localStorage.getItem('peccata_sfxvol'));return isNaN(v)?.8:Math.max(0,Math.min(1,v));}catch(e){return .8;}})();
+const AU={out:null,rev:null,noise:null};
+function auCtx(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();return audioCtx;}
+function auOut(){const c=auCtx();if(AU.out&&AU.out.context===c)return AU.out;
+  const out=c.createGain(),dry=c.createGain(),wet=c.createGain(),rev=c.createConvolver(),len=Math.floor(c.sampleRate*1.1),ir=c.createBuffer(2,len,c.sampleRate);
+  for(let ch=0;ch<2;ch++){const d=ir.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2);}   // 넓은 방 울림
+  rev.buffer=ir;dry.gain.value=1;wet.gain.value=.22;out.connect(dry).connect(c.destination);out.connect(rev).connect(wet).connect(c.destination);
+  const nb=c.createBuffer(1,c.sampleRate*.5,c.sampleRate),nd=nb.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  AU.noise=nb;AU.out=out;return out;}
+/* 종·은화: 배음이 어긋난 금속 소리 */
+function auBell(t,f,dur,amp,parts){const c=audioCtx,out=AU.out;(parts||[[1,1],[2.01,.5],[2.76,.32],[5.4,.12]]).forEach(([r,a],i)=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f*r;
+  const d=dur/(1+i*.6);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp*a,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.05);});}
+/* 오르골: 부드러운 사인 + 살짝 맑은 배음 */
+function auBox(t,f,dur,amp){auBell(t,f,dur,amp,[[1,1],[3,.18],[4.2,.06]]);}
+/* 나무 · 딸깍: 걸러 낸 잡음 */
+function auNoise(t,dur,amp,type,freq,q){const c=audioCtx,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;fl.type=type;fl.frequency.value=freq;fl.Q.value=q||1;
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dur);s.connect(fl).connect(g).connect(AU.out);s.start(t);s.stop(t+dur+.02);}
+function auThud(t,f,dur,amp){const c=audioCtx,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(f*1.6,t);o.frequency.exponentialRampToValueAtTime(f,t+.05);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(amp,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g).connect(AU.out);o.start(t);o.stop(t+dur+.02);}
+const SFX={
+  coin:t=>{auBell(t,2093,.35,.16,[[1,1],[2.42,.45],[3.9,.2]]);auBell(t+.075,2637,.5,.14,[[1,1],[2.42,.45],[3.9,.2]]);},              // 은화 두 닢
+  ok:t=>{[1047,1319,1568].forEach((f,i)=>auBox(t+i*.085,f,.55,.16));},                                                                  // 오르골 세 음
+  bad:t=>{auNoise(t,.09,.22,'lowpass',500,.7);auThud(t,110,.22,.22);auBox(t+.06,392,.35,.07);auBox(t+.16,330,.45,.07);},             // 둔탁한 나무 + 낮은 두 음
+  tap:t=>{auNoise(t,.035,.55,'bandpass',2200,1.6);auBell(t,1760,.08,.025);},                                                                                    // 가벼운 딸깍
+  spark:t=>{[2349,2794,3136,3729].forEach((f,i)=>auBell(t+i*.05,f,.45,.07));},                                                         // 반짝이는 종소리
+  pop:t=>{auBell(t,1568,.6,.12);auBell(t+.14,1319,.8,.11);},                                                                             // 딩동
+  win:t=>{[1047,1319,1568,2093].forEach((f,i)=>auBox(t+i*.1,f,.7,.15));auBell(t+.42,1047,1.4,.08);auBell(t+.42,1568,1.4,.06);},       // 오르골 + 은종 화음
+  tick:t=>{auNoise(t,.018,.16,'highpass',3200,1);},                                                                                    // 시계 초침
+  tick2:t=>{auNoise(t,.03,.5,'bandpass',2600,1.8);auBell(t+.01,3136,.3,.07);},                                                        // 딸깍 + 맑은 울림
+  place:t=>{auNoise(t,.08,.2,'lowpass',420,.8);auThud(t,150,.14,.2);},                                                                  // 가구 내려놓기
+  bell:t=>{for(let i=0;i<3;i++){auBell(t+i*.32,1760,1.1,.24);auBell(t+i*.32+.16,1568,1.1,.2);}}                                        // 하인 호출종
+};
+function sfxPlay(k,force){const fn=SFX[k];if(!fn)return;if(!force&&(!SFX_ON||SFX_VOL<=0))return;
+  try{const out=auOut();out.gain.value=force?Math.max(.6,SFX_VOL):SFX_VOL;fn(audioCtx.currentTime+.01);}catch(e){}}
+function sfx(k){sfxPlay(k);}
+function setSfxVol(v){SFX_VOL=Math.max(0,Math.min(1,v/100));try{localStorage.setItem('peccata_sfxvol',String(SFX_VOL));}catch(e){}const l=$('#sfxVolV');if(l)l.textContent=Math.round(SFX_VOL*100)+'%';}
+function toggleSfx(){SFX_ON=!SFX_ON;try{localStorage.setItem('peccata_sfx',SFX_ON?'1':'0');}catch(e){}toast(SFX_ON?'🔊 효과음을 켰어요':'🔇 효과음을 껐어요');if(SFX_ON)sfx('ok');}
+
+/* ================= 움직임 · 진동 (접근성) ================= */
+/* 움직임: auto = 기기 설정(동작 줄이기)을 따름 · full = 항상 움직임 · calm = 움직임 줄이기 */
+let MOTION=(()=>{try{return localStorage.getItem('peccata_motion')||'auto';}catch(e){return 'auto';}})();
+let VIB_ON=(()=>{try{return localStorage.getItem('peccata_vib')!=='0';}catch(e){return true;}})();
+const RM_MQ=window.matchMedia?matchMedia('(prefers-reduced-motion: reduce)'):null;
+function isCalm(){return MOTION==='calm'||(MOTION==='auto'&&!!(RM_MQ&&RM_MQ.matches));}
+function applyMotion(){document.documentElement.classList.toggle('calm',isCalm());}
+function setMotion(m){MOTION=m;try{localStorage.setItem('peccata_motion',m);}catch(e){}applyMotion();}
+function toggleVib(){VIB_ON=!VIB_ON;try{localStorage.setItem('peccata_vib',VIB_ON?'1':'0');}catch(e){}toast(VIB_ON?'📳 진동을 켰어요':'진동을 껐어요');if(VIB_ON&&typeof buzz==='function')buzz(30);}
+try{RM_MQ&&RM_MQ.addEventListener('change',applyMotion);}catch(e){}
+applyMotion();
+/* 은화가 들어오면 화면 위쪽에 +N이 떠올라요 */
+function coinFly(n){if(!n||n<=0||isCalm())return;const e=document.createElement('div');e.className='coinfly';e.textContent='+'+n+' 은화';document.body.appendChild(e);setTimeout(()=>e.remove(),1300);}
+/* 가구를 내려놓은 자리에 먼지가 퐁 */
+function puffAt(x,y){if(isCalm()||x==null)return;for(let i=0;i<6;i++){const e=document.createElement('span'),a=Math.PI*(.15+.7*i/5),r=14+Math.random()*10;e.className='puff';e.style.left=x+'px';e.style.top=y+'px';
+  e.style.setProperty('--dx',(Math.cos(a)*r*(i%2?1:-1)).toFixed(1)+'px');e.style.setProperty('--dy',(-Math.sin(a)*r*.5).toFixed(1)+'px');document.body.appendChild(e);setTimeout(()=>e.remove(),600);}}
 
 addEventListener('scroll',()=>{document.body.classList.add('fab-scroll');clearTimeout(window._fabT);window._fabT=setTimeout(()=>document.body.classList.remove('fab-scroll'),450);},{passive:true});
 /* ================= 출석 보상 ================= */
@@ -1159,7 +1232,7 @@ function checkAtt(){
   P.att={last:t,streak};const lw=typeof LOG_W!=='undefined'?LOG_W:null;try{LOG_W='att';earn(c);}finally{LOG_W=lw;}
   window.ATT_DONE=true;if(modalOpen())return toast(`📅 출석 ${streak}일째 +${c} 은화`);
   modal(`<div style="text-align:center"><div style="font-size:2.6rem">📅</div><h2 style="color:var(--gold2);margin:4px 0">출석 ${streak}일째</h2><p>오늘의 출석 보상 <b>+${c} 은화</b></p>
-   <div class="toggles" style="justify-content:center">${ATT.map((v,i)=>`<span class="chip ${i<streak?'on':''}">${i+1}일 · ${v}</span>`).join('')}</div>
+   <div class="toggles" style="justify-content:center">${ATT.map((v,i)=>`<span class="chip att-chip ${i<streak?'on':''}" style="animation-delay:${.12+i*.06}s">${i+1}일 · ${v}</span>`).join('')}</div>
    <p class="muted">7일 연속이면 30 은화! 하루라도 빠지면 1일째부터 다시 시작.</p><button class="primary" onclick="closeModal()">받기</button></div>`);
 }
 
@@ -1175,7 +1248,7 @@ function rulesBar(on){let el=document.getElementById('rulesBar');if(!on){if(el)e
   el.innerHTML='<b>⚠ Firestore 규칙을 다시 게시해 주세요</b><br>앱은 새 버전인데 규칙이 예전 그대로라 일부 기능이 막힐 수 있어요. <b>① 규칙 복사</b> → <b>② 콘솔 열기</b> → 규칙 칸을 전부 지우고 붙여 넣은 뒤 <b>게시</b>를 누르면 돼요. <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button class="sm" onclick="rulesCopy()">① 규칙 복사</button><button class="sm" onclick="rulesConsole()">② 콘솔 열기</button><button class="sm" onclick="rulesCheck()">다시 확인</button><button class="sm" onclick="this.closest(\'#rulesBar\').remove()">닫기</button></div>';
   document.body.appendChild(el);}
 function saveP(){if(typeof RAS!=='undefined'&&RAS){if(P&&P.room)B.update('progress/'+RAS,{room:clean(P.room)}).catch(e=>toast('저장하지 못했어요: '+(e.code||e.message)));return;}if(ME&&P){if(P_OWN!==ME.uid){console.warn('saveP: 다른 사람 진행이라 저장 안 함',P_OWN);return;}B.set('progress/'+ME.uid,clean(P));}}
-function earn(n){P.coins+=n;P.earned+=n;if(typeof logAct==='function')logAct(n);if(n>0&&typeof noteTry==='function')noteTry();saveP();if(n>0)sfx('coin');}
+function earn(n){P.coins+=n;P.earned+=n;if(typeof logAct==='function')logAct(n);if(n>0&&typeof noteTry==='function')noteTry();saveP();if(n>0){sfx('coin');coinFly(n);}}
 function spend(n){if(P.coins<n){toast('은화가 부족');return false;}P.coins-=n;if(typeof logAct==='function')logAct(-n);saveP();return true;}
 const RC=k=>typeof roomCnt==='function'?roomCnt(k):0;
 const growMul=()=>(mySin()==='sloth'?0.75:1)*(1-0.05*Math.min(3,RC('plant')))*(typeof fortGrow==='function'?fortGrow():1);

@@ -2295,7 +2295,7 @@ function bindRoomCv(cv) {
   };
   cv.onpointerleave = () => { if (RM.edit && !(RM.drag && RM.drag.id) && RM.hover) { RM.hover = null; paintRoom(cv, myRoom(), { edit: true }); } };
   cv.onpointerup = ev => {
-    if (!RM.edit) return; const p = cvPos(cv, ev), room = myRoom(), d = RM.drag; RM.drag = null; window.GAME_LOCK = false;
+    if (!RM.edit) return; RM.pt = { x: ev.clientX, y: ev.clientY, t: Date.now() }; const p = cvPos(cv, ev), room = myRoom(), d = RM.drag; RM.drag = null; window.GAME_LOCK = false;
     if (d && d.id && d.moved) { const it = room.items.find(i => i.id === d.id); const s = spotAt(it.k, p.x, p.y, it.dir, room, it.id); RM.hover = null; RM.sel = 'id:' + it.id; moveItem(it, s); return; }
     const inv = selInvOf(room); if (inv) { placeInv(inv, spotAt(inv.k, p.x, p.y, inv.dir, room)); return; }
     const hit = itemAt(room, p.x, p.y);
@@ -2308,12 +2308,13 @@ function bindRoomCv(cv) {
 function moveItem(it, s) { const room = myRoom(); if (!fits(room, it.k, s.c, s.r, it.id, it.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); render(); return; } const tops = SURF[it.k] != null ? room.items.filter(t => surfOf(t, room) === it) : [], dc = s.c - it.c, dr = s.r - it.r;
   it.c = s.c; it.r = s.r; if (s.wy != null) it.wy = s.wy; else delete it.wy;
   tops.forEach(t => { const nc = t.c + dc, nr = t.r + dr; if (!room.items.some(o => o !== t && !tops.includes(o) && o.r >= 0 && Math.abs(o.c - nc) < 1 && Math.abs(o.r - nr) < 1 && isTopper(o.k))) { t.c = nc; t.r = nr; } });   // 위에 올린 소품도 같이 옮김
-  sfx('tap'); saveP(); render(); }
+  sfx('place'); saveP(); render(); rmPuff(); }
+function rmPuff() { const q = RM.pt; RM.pt = null; if (q && Date.now() - q.t < 500 && typeof puffAt === 'function') puffAt(q.x, q.y); }   // 내려놓은 자리에 먼지 효과
 function placeInv(x, s) {
   const room = myRoom(), f = FURN[x.k]; if (!s) return;
   if (!fits(room, x.k, s.c, s.r, null, x.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); return; }
   room.invc = room.invc.filter(y => y !== x); const it = { id: rmId(), k: x.k, c: s.c, r: s.r }; if (s.wy != null) it.wy = s.wy; if (x.col) it.col = x.col; if (x.rc) it.rc = x.rc; if (x.dir) it.dir = x.dir; if (x.img) it.img = x.img; if (x.imgMs) it.imgMs = x.imgMs; room.items.push(it);
-  const next = room.invc.find(y => y.k === x.k); RM.sel = next ? 'inv:' + next.id : null; RM.hover = null; sfx('pop'); saveP(); render();
+  const next = room.invc.find(y => y.k === x.k); RM.sel = next ? 'inv:' + next.id : null; RM.hover = null; sfx('place'); saveP(); render(); rmPuff();
   if (f.eff && f.max && roomCnt(x.k) > f.max) toast(`효과는 ${f.max}개까지만 적용됐어요`);
 }
 function roomStore() {
