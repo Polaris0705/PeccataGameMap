@@ -26,7 +26,8 @@ const tourFrame = () => { const f = document.querySelector('#schedWrap iframe');
 function tourFind(st) {   // sel: 문자열 또는 배열 (앞에서부터 보이는 것) · fr: 스케줄러 iframe 안 · union: 찾은 것 모두 감싸기
   if (!st.sel) return null; const f = st.fr ? tourFrame() : null; const doc = st.fr ? (f && f.contentDocument) : document; if (!doc) return null;
   const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-  const els = []; for (const q of [].concat(st.sel)) { const e = doc.querySelector(q); if (e && vis(e)) { els.push(e); if (!st.union) break; } }
+  const navAlt = q => /^nav\b/.test(q) ? [q.replace(/^nav\b/, '#botbar'), q.replace(/^nav\b/, '#sidenav .snav'), q, ...(q === 'nav' ? [] : ['#botbar button:last-child'])] : [q];   // 아래 탭(폰) · 옆 메뉴(PC)에서도 찾기 (layout.js)
+  const els = []; for (const q of [].concat(st.sel).flatMap(navAlt)) { const e = doc.querySelector(q); if (e && vis(e)) { els.push(e); if (!st.union) break; } }
   return els.length ? { els, f } : null;
 }
 function tourRect(st) {
