@@ -642,12 +642,76 @@ const AV_OV_GROUPS = () => [['몸', [['body', '기본 몸 · 얼굴형'], ['pose
 let AVOV_OPEN = '';
 function avOvSection() {
   return `<div class="panel"><h2>🎨 기본 그림 고치기</h2><p class="muted" style="margin:0 0 6px;font-size:.82rem">기본 그림 수정 · 전체 토큰 적용 · 원래 색 부분은 색 바꾸기 유지</p>
-    ${AV_OV_GROUPS().map(([gn, list, gsl]) => `<details ${AVOV_OPEN === gn ? 'open' : ''} ontoggle="if(this.open)AVOV_OPEN='${gn}'"><summary><b>${gn}</b></summary>
+    ${AV_OV_GROUPS().map(([gn, list, gsl], gi) => `<details ${AVOV_OPEN === gn ? 'open' : ''} ontoggle="if(this.open)AVOV_OPEN='${gn}'"><summary><b>${gn}</b></summary>
       ${list.map(([k, n]) => `<div class="item" style="margin:3px 0"><div style="display:flex;align-items:center;gap:8px"><canvas class="avovp" data-k="${k}" width="${AVW}" height="${AVH}" style="width:32px;image-rendering:pixelated;background:#2a2420"></canvas><span>${esc(n)}</span></div>
         <div class="row" style="flex:0 0 auto;gap:4px">${gsl ? `<button class="sm" onclick="avItemInfo('${gsl}','${k.split(':')[1]}')">🏷</button>` : ''}<button class="sm" onclick="avOvEdit('${k}')">✏ 고치기</button>${AVOV[k] ? `<button class="sm" onclick="avOvExport(['${k}'])">📤</button>` : ''}</div></div>`).join('')}
-      ${gsl ? `<div class="row" style="margin:4px 0 8px"><button class="sm" onclick="avItemInfo('${gsl}','')">＋ 새 ${esc(AV_SLOTS.find(x => x[0] === gsl)[1])} 추가</button></div>` : ''}</details>`).join('')}
+      <div class="row" style="margin:4px 0 8px;gap:4px;flex-wrap:wrap">${gsl ? `<button class="sm" onclick="avItemInfo('${gsl}','')">＋ 새 ${esc(AV_SLOTS.find(x => x[0] === gsl)[1])} 추가</button>` : ''}<button class="sm" onclick="avSheetMenu(${gi})">📄 시트로 한꺼번에 그리기</button></div></details>`).join('')}
     ${Object.keys(AVOV).length ? `<div class="row" style="margin-top:6px"><button class="sm" onclick="avOvExport(Object.keys(AVOV))">📤 고친 그림 전체 내보내기</button></div>` : ''}</div>`;
 }
+/* ---------- 시트로 한꺼번에 그리기: 무리(머리 · 상의 …)의 템들을 한 장에 앞 · 옆 · 뒤로 늘어놓은 그림 → 다른 그림 앱에서 그리고 → 다시 가져오기 ----------
+   칸 배치는 내보내기와 같음 (왼쪽 이름표 · 위 머리글 · 칸 사이 틈). 칸 안의 흐린 몸(불투명도 18%)은 가져올 때 빠짐. k = 크기 배율 (1 = 원래, ¼ = 설계 칸 64×72) */
+const AVSH = { LW: 90 * AVU, G: 4 * AVU, TOP: 14 * AVU };
+async function avSheetCanvas(gi, k) {
+  const [gn, list] = AV_OV_GROUPS()[gi], keys = list.map(x => x[0]), { LW, G, TOP } = AVSH;
+  await avLoadUrls(Object.values(AVOV).flatMap(v => Object.values(v.pics || {})));
+  const c = document.createElement('canvas'); c.width = LW + (AVW + G) * 3; c.height = TOP + keys.length * (AVH + G); const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  const bodies = [await avBodyData(0), await avBodyData(1), await avBodyData(2)].map(d => { const t = document.createElement('canvas'); t.width = AVW; t.height = AVH; t.getContext('2d').putImageData(new ImageData(d, AVW, AVH), 0, 0); return t; });
+  for (let r = 0; r < keys.length; r++) { const key = keys[r], ov = AVOV[key] || {}, y = TOP + r * (AVH + G);
+    for (let v = 0; v < 3; v++) { const x = LW + v * (AVW + G);
+      if (key !== 'body') { g.globalAlpha = .18; g.drawImage(bodies[v], x, y); g.globalAlpha = 1; }
+      const src = ov.pics && ov.pics[v], d = src ? await avImgData(src, (ov.n || {})[v]) : await avImgData(avLayerPng(key, v, true)), t = document.createElement('canvas'); t.width = AVW; t.height = AVH; t.getContext('2d').putImageData(new ImageData(d, AVW, AVH), 0, 0); g.drawImage(t, x, y); } }
+  if (k === 1) return { c, keys, gn };
+  const o = document.createElement('canvas'); o.width = Math.round(c.width * k); o.height = Math.round(c.height * k); const og = o.getContext('2d'); og.imageSmoothingEnabled = false; og.drawImage(c, 0, 0, o.width, o.height); return { c: o, keys, gn };
+}
+function avSheetMenu(gi) { const [gn, list] = AV_OV_GROUPS()[gi];
+  modal(`<h2 style="color:var(--gold2);margin-top:0">📄 ${esc(gn)} · 시트로 그리기</h2>
+    <p class="muted" style="font-size:.85rem;margin:0 0 8px">${list.length}개 템을 한 장에 앞 · 옆 · 뒤로 늘어놓은 그림을 받아서, 쓰는 그림 앱(아이패드 · PC)에서 한꺼번에 그리고 다시 가져와요. 옆에 나란히 있어서 앞 · 옆 · 뒤 높이를 맞추기 쉬워요.</p>
+    <ol class="muted" style="font-size:.82rem;margin:0 0 8px;padding-left:18px"><li>시트를 받아요. 칸 안의 흐린 몸은 위치 맞춤용이라 가져올 때 빠져요.</li><li>그림 앱에서 <b>크기를 바꾸지 말고</b> 칸 안에 그려요. 배경은 투명하게 두세요.</li><li>PNG로 저장해서 「가져오기」로 올려요. 바뀐 칸만 골라서 넣어요.</li></ol>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button onclick="avSheetDl(${gi},1)">📄 시트 받기 (원래 크기)</button><button onclick="avSheetDl(${gi},.25)">📄 작게 받기 (설계 칸 · ¼)</button></div>
+    <p class="muted" style="font-size:.78rem;margin:4px 0 10px">작게 받으면 칸이 64×72라 굵은 도트로 빨리 그릴 수 있어요. 가져오면 4배로 키워서 넣어요.</p>
+    <div class="row" style="gap:6px"><button onclick="closeModal()">닫기</button><button class="primary" onclick="avSheetPick(${gi})">📥 가져오기</button></div>`); }
+async function avSheetDl(gi, k) { toast('시트 만드는 중'); const { c, keys, gn } = await avSheetCanvas(gi, k), { LW, G, TOP } = AVSH, g = c.getContext('2d'), names = AV_OV_GROUPS()[gi][1];
+  g.fillStyle = '#7a6a74'; g.font = `${Math.max(10, Math.round(9 * AVU * k))}px sans-serif`; g.textBaseline = 'top';
+  ['앞', '옆', '뒤 (오른쪽은 옆 반전)'].forEach((t, v) => g.fillText(t, (LW + v * (AVW + G) + 2) * k, 2 * k));
+  keys.forEach((key, r) => { const y = (TOP + r * (AVH + G)) * k; g.fillText(names[r][1], 2 * k, y + 2 * k, (LW - 6) * k); g.fillText(key, 2 * k, y + 14 * AVU * k, (LW - 6) * k); });
+  g.strokeStyle = 'rgba(122,106,116,.6)'; g.lineWidth = 1; keys.forEach((_, r) => [0, 1, 2].forEach(v => g.strokeRect((LW + v * (AVW + G)) * k - 1.5, (TOP + r * (AVH + G)) * k - 1.5, AVW * k + 3, AVH * k + 3)));   // 칸 테두리는 틈에만
+  const name = `token_sheet_${gn.split(' ')[0]}${k < 1 ? '_small' : ''}.png`; c.toBlob(b => avDlBlob(b, name), 'image/png'); }
+async function avDlBlob(blob, name) { const f = new File([blob], name, { type: 'image/png' });
+  try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: name }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('받았어요'); }
+function avSheetPick(gi) { const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/png,image/*';
+  inp.onchange = () => { const f = inp.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { const im = new Image(); im.onload = () => avSheetRead(gi, im); im.onerror = () => toast('그림을 못 읽었어요'); im.src = rd.result; }; rd.readAsDataURL(f); }; inp.click(); }
+let AVSHIN = null;
+async function avSheetRead(gi, im) {
+  const { LW, G, TOP } = AVSH, Wn = LW + (AVW + G) * 3, k = im.width / Wn, kq = Math.round(k * 4) / 4;
+  if (!kq || Math.abs(k - kq) > .01) return toast('시트 크기가 달라요 · 받은 시트의 크기를 바꾸지 말고 그려 주세요');
+  toast('시트 읽는 중'); const tp = await avSheetCanvas(gi, kq), keys = tp.keys, rowsN = Math.min(keys.length, Math.floor((im.height / kq - TOP + G) / (AVH + G)));
+  const fc = document.createElement('canvas'); fc.width = tp.c.width; fc.height = tp.c.height; const fg = fc.getContext('2d'); fg.imageSmoothingEnabled = false; fg.drawImage(im, 0, 0);
+  const F = fg.getImageData(0, 0, fc.width, fc.height).data, T = tp.c.getContext('2d').getImageData(0, 0, fc.width, fc.height).data, out = [];
+  for (let r = 0; r < rowsN; r++) { const row = { key: keys[r], name: AV_OV_GROUPS()[gi][1][r][1], v: {} };
+    for (let v = 0; v < 3; v++) { const x0 = Math.round((LW + v * (AVW + G)) * kq), y0 = Math.round((TOP + r * (AVH + G)) * kq), w = Math.round(AVW * kq), h = Math.round(AVH * kq);
+      const cell = new ImageData(w, h), q = cell.data; let diff = 0, any = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = ((y0 + y) * fc.width + x0 + x) * 4, t = (y * w + x) * 4, on = F[s + 3] > 100, ton = T[s + 3] > 100;
+        if (on) { q[t] = F[s]; q[t + 1] = F[s + 1]; q[t + 2] = F[s + 2]; q[t + 3] = 255; any++; }
+        if (on !== ton || (on && (Math.abs(F[s] - T[s]) + Math.abs(F[s + 1] - T[s + 1]) + Math.abs(F[s + 2] - T[s + 2]) > 12))) diff++; }
+      if (!diff) continue;   // 그대로인 칸은 건너뜀
+      const sc = document.createElement('canvas'); sc.width = w; sc.height = h; sc.getContext('2d').putImageData(cell, 0, 0);
+      const full = document.createElement('canvas'); full.width = AVW; full.height = AVH; const gg = full.getContext('2d'); gg.imageSmoothingEnabled = false; gg.drawImage(sc, 0, 0, AVW, AVH);
+      row.v[v] = { url: full.toDataURL('image/png'), empty: !any }; }
+    if (Object.keys(row.v).length) out.push(row); }
+  if (!out.length) return toast('바뀐 칸이 없어요');
+  AVSHIN = { gi, rows: out };
+  modal(`<h2 style="color:var(--gold2);margin-top:0">📥 가져올 그림</h2><p class="muted" style="font-size:.82rem;margin:0 0 6px">바뀐 칸만 골랐어요. 빈 칸으로 지운 방향은 「안 그림」이 돼요.</p>
+    ${out.map((row, i) => `<label class="item" style="margin:4px 0;align-items:center"><div style="display:flex;align-items:center;gap:8px"><input type="checkbox" class="avshc" data-i="${i}" checked><b style="min-width:5em">${esc(row.name)}</b>
+      ${[0, 1, 2].map(v => row.v[v] ? (row.v[v].empty ? '<span class="badge">안 그림</span>' : `<img src="${row.v[v].url}" style="height:54px;image-rendering:pixelated;background:#2a2420;outline:2px solid var(--gold2)">`) : `<span class="muted" style="font-size:.75rem;width:48px;text-align:center">그대로</span>`).join('')}</div></label>`).join('')}
+    <div class="row" style="margin-top:10px"><button onclick="closeModal()">취소</button><button class="primary" onclick="avSheetApply()">가져오기</button></div>`);
+}
+async function avSheetApply() { if (!AVSHIN) return; const pick = [...document.querySelectorAll('.avshc')].filter(c => c.checked).map(c => AVSHIN.rows[+c.dataset.i]); if (!pick.length) return toast('고른 템이 없어요');
+  try { for (const row of pick) { const o = AVOV[row.key] || {}, pics = Object.assign({}, o.pics || {}), n = Object.assign({}, o.n || {}), ms = Object.assign({}, o.ms || {}), fms = Object.assign({}, o.fms || {});
+      Object.entries(row.v).forEach(([v, c]) => { if (c.empty) { pics[v] = avBlankPng(); } else pics[v] = c.url; n[v] = 1; ms[v] = 220; delete fms[v]; });
+      await B.set('avOv/' + avOvId(row.key), { key: row.key, pics, n, ms, fms, at: Date.now() }); }
+    AVSHIN = null; closeModal(); toast(`${pick.length}개 템을 넣었어요 · 모든 토큰에 적용돼요`); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
+const avBlankPng = () => { const c = document.createElement('canvas'); c.width = AVW; c.height = AVH; return c.toDataURL('image/png'); };   // 빈 그림 = 그 방향은 안 그림
 /* 내보내기: 층별 앞·옆·뒤 원본(48×68) + 맨 아래 줄에 지금 토큰 전체 모습. 왼쪽에 이름표 */
 async function avOvExport(keys) {
   toast('그림 준비 중');
@@ -691,7 +755,7 @@ function avOvEdit(key) {
   modal(`<h2 style="color:var(--gold2);margin-top:0">🎨 ${esc(nm)} 고치기</h2><p class="muted" style="font-size:.82rem;margin:0 0 6px">오른쪽 = 옆모습 반전</p>
     ${[[0, '앞모습'], [1, '옆모습 (왼쪽 보기)'], [2, '뒷모습']].map(([d, n]) => `<div class="item" style="margin:4px 0"><div style="display:flex;align-items:center;gap:8px"><img src="${AVOD.pics[d] || avLayerPng(key, d === 1 ? 1 : d)}" style="height:60px;image-rendering:pixelated;background:#2a2420"><div><b>${n}</b> ${(AVOD.n[d] || 1) > 1 ? `<span class="badge">🎞 ${AVOD.n[d]}장</span> ` : ''}</div></div>
       <div class="row" style="flex:0 0 auto;gap:4px"><button class="sm primary" onclick="avOvDraw('${key}',${d})">🎨 그리기</button></div></div>`).join('')}
-    <div class="row" style="margin-top:10px"><button onclick="AVOD=null;closeModal()">취소</button><button onclick="avPresetPick('${key}')">📂 프리셋</button><button class="primary" onclick="avOvSave('${key}')">저장</button></div>`);
+    <div class="row" style="margin-top:10px"><button onclick="AVOD=null;closeModal()">취소</button><button onclick="avPresetPick('${key}')">📂 프리셋</button>${key !== 'body' ? `<button onclick="avDraftFill('${key}')">📐 앞모습으로 옆 · 뒤 초안</button>` : ''}<button class="primary" onclick="avOvSave('${key}')">저장</button></div>`);
 }
 /* 밑그림: 고친 그림(저장 전 포함)을 다 불러온 뒤 그림. skip = 지금 그리는 층은 빼기 */
 const avClr = () => Object.keys(AVC).forEach(k => delete AVC[k]);
@@ -708,13 +772,43 @@ async function avRefUrl(cfg, d, o) {
   AV_SKIP = null; avClr(); return c.toDataURL();
 }
 function avSetRef(url, a) { const im = new Image(), o = DE && DE.o; im.onload = () => { if (DE && DE.o === o) { DE.base = { img: im, a, on: true, name: '토큰' }; deUI(); deDraw(); } }; im.src = url; }   // 기본 몸 밑그림은 따로 (올린 밑그림과 같이 보임)
+/* ---------- 토큰 도우미: 앞모습 → 옆 · 뒤 초안, 높이 맞춤선 ---------- */
+async function avImgData(url, n) {   // 그림(여러 장면이면 첫 장면) → AVW×AVH 픽셀
+  const c = document.createElement('canvas'); c.width = AVW; c.height = AVH; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+  if (url && url.getContext) g.drawImage(url, 0, 0); else if (url) { const full = await avToFull(url, n || 1); await avLoadUrls([full]); const im = cfImg(full); if (im) g.drawImage(im, 0, 0, AVW, AVH, 0, 0, AVW, AVH); }
+  return g.getImageData(0, 0, AVW, AVH).data;
+}
+async function avFrontData(key) { const pend = AVOD && AVOD.key === key ? AVOD : null, o = pend || AVOV[key] || {}, src = o.pics && o.pics[0]; return src ? avImgData(src, (o.n || {})[0]) : avImgData(avLayerPng(key, 0, true)); }
+async function avBodyData(v) { const b = AVOV.body && AVOV.body.pics && AVOV.body.pics[v]; return b ? avImgData(b, (AVOV.body.n || {})[v]) : avImgData(avLayerPng('body', v, true)); }
+function avRows(px) {   // 줄마다 그림이 있는 가로 범위 [왼, 오른] (없으면 null)
+  const R = []; for (let y = 0; y < AVH; y++) { let l = -1, r = -1; for (let x = 0; x < AVW; x++) if (px[(y * AVW + x) * 4 + 3] > 100) { if (l < 0) l = x; r = x; } R.push(l < 0 ? null : [l, r]); }
+  for (let y = 0; y < AVH; y++) if (!R[y]) { let a = y, b = y; while (a >= 0 && !R[a]) a--; while (b < AVH && !R[b]) b++; R[y] = (a >= 0 ? R[a] : null) || (b < AVH ? R[b] : null) || [0, AVW - 1]; }   // 몸이 없는 줄은 가까운 줄로
+  const S = R.map((_, y) => { let l = 1e9, r = -1e9; for (let k = -6 * AVU; k <= 6 * AVU; k++) { const q = R[Math.max(0, Math.min(AVH - 1, y + k))]; l = Math.min(l, q[0]); r = Math.max(r, q[1]); } return [l, r]; });   // 위아래로 넓게 봐서 목처럼 잘록한 곳에 끌려가지 않게
+  return S;
+}
+async function avDraftView(key, d) {   // 앞모습 층을 옆(1) · 뒤(2) 몸 폭에 맞춰 줄마다 늘이고 줄임
+  const F = await avFrontData(key); let any = false; for (let i = 3; i < F.length; i += 4) if (F[i] > 100) { any = true; break; } if (!any) return null;
+  const b0 = avRows(await avBodyData(0)), bd = avRows(await avBodyData(d)), c = document.createElement('canvas'); c.width = AVW; c.height = AVH; const g = c.getContext('2d'), out = g.createImageData(AVW, AVH), o = out.data;
+  for (let y = 0; y < AVH; y++) { let [l0, r0] = b0[y]; const [l1, r1] = bd[y], w0 = Math.max(1, r0 - l0), w1 = Math.max(1, r1 - l1);
+    for (let x = 0; x < AVW; x++) { let sx = l0 + (x - l1) * w0 / w1; if (d === 2) sx = l0 + r0 - sx;   // 뒤: 좌우를 뒤집어서
+      sx = Math.round(sx); if (sx < 0 || sx >= AVW) continue; const s = (y * AVW + sx) * 4, t = (y * AVW + x) * 4; if (F[s + 3] <= 100) continue; o[t] = F[s]; o[t + 1] = F[s + 1]; o[t + 2] = F[s + 2]; o[t + 3] = 255; } }
+  g.putImageData(out, 0, 0); return c.toDataURL('image/png');
+}
+async function avHLines(key) { const F = await avFrontData(key); let t = -1, b = -1; for (let y = 0; y < AVH; y++) for (let x = 0; x < AVW; x++) if (F[(y * AVW + x) * 4 + 3] > 100) { if (t < 0) t = y; b = y; break; }
+  return t < 0 ? [] : [[t, '앞모습 위끝'], [b + 1, '앞모습 아래끝']]; }
+async function avDraftFill(key) {   // 고치기 창: 옆 · 뒤를 앞모습 초안으로 한 번에 채우기
+  const has = [1, 2].filter(d => AVOD.pics[d]); if (has.length && !confirm('이미 그린 옆 · 뒷모습이 있어요. 초안으로 덮어쓸까요?')) return;
+  toast('초안 만드는 중'); let n = 0; for (const d of [1, 2]) { const u = await avDraftView(key, d); if (u) { AVOD.pics[d] = u; AVOD.n[d] = 1; delete AVOD.fms[d]; n++; } }
+  if (!n) return toast('앞모습 그림이 없어요'); avOvEdit(key); toast('옆 · 뒤 초안을 채웠어요 · 🎨 그리기로 다듬고 저장하세요');
+}
 async function avOvDraw(key, d) {
   toast('밑그림 준비 중');
   const orig = avLayerPng(key, d), cfg = avOvCfg(key), rc = avMyRefCfg(key);   // 밑그림·앞모습은 지금 내 토큰에 이 템을 입힌 모습
   const base = await avRefUrl(rc, d, { key, pend: AVOD.pics, skip: key });
   const guide = d ? await avRefUrl(rc, 0, { key, pend: AVOD.pics }) : null;
   const src0 = AVOD.pics[d] ? await avToFull(AVOD.pics[d], AVOD.n[d] || 1) : orig;
-  dotEdit({ W: AVW, H: AVH, src: src0, orig, key: 'avov_' + key + '_' + d, title: key + ' · ' + ['앞', '옆', '뒤'][d], guide, guideName: '앞모습', allowEmpty: key !== 'body', layerSrc: AV_LSRC(), presets: { list: avPresetList(key), get: pk => pk === 'o|' + key ? Promise.resolve({ url: orig, n: 1 }) : avPresetPic(pk, key, d) },
+  const hlines = d ? await avHLines(key) : null;
+  dotEdit({ W: AVW, H: AVH, src: src0, orig, key: 'avov_' + key + '_' + d, title: key + ' · ' + ['앞', '옆', '뒤'][d], guide, guideName: '앞모습', token: { hlines, draft: d ? () => avDraftView(key, d) : null, viewName: ['앞모습', '옆모습', '뒷모습'][d] }, allowEmpty: key !== 'body', layerSrc: AV_LSRC(), presets: { list: avPresetList(key), get: pk => pk === 'o|' + key ? Promise.resolve({ url: orig, n: 1 }) : avPresetPic(pk, key, d) },
     cols: (() => { const b = avLayerCol(key, cfg)[0]; if (!b || key === 'body') return null; const r = ramp(b); return { name: '색 바꾸기 색', cols: [r.L, r.l, r.t, r.f, r.d, r.o] }; })(),   // 다 지우고 저장하면 그 층을 안 그림 (원래대로는 ↺)
     n: AVOD.pics[d] ? AVOD.n[d] || 1 : 1, ms: AVOD.ms[d], fms: AVOD.fms[d],
     onSave: (url, m) => { if (url) { AVOD.pics[d] = url; AVOD.n[d] = m.n; AVOD.ms[d] = m.ms; if (m.fms) AVOD.fms[d] = m.fms; else delete AVOD.fms[d]; } else { delete AVOD.pics[d]; delete AVOD.n[d]; delete AVOD.ms[d]; delete AVOD.fms[d]; } avOvEdit(key); }, onCancel: () => avOvEdit(key) });

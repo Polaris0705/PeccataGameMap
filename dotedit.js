@@ -281,7 +281,7 @@ function deSheetBody() {
   const close = `<button onclick="deSheet('')">닫기</button>`;
   if (k === 'act') { sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🔧 동작</b>${close}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
-      <button onclick="deSheet('bg')">🖼 배경</button><button onclick="deSheet('room')">🏠 방에서 보기</button><button onclick="deSheet('fx')">✨ 외곽선 · 그림자 · 명암</button>
+      <button onclick="deSheet('bg')">🖼 배경</button><button onclick="deSheet('room')">🏠 방에서 보기</button><button onclick="deSheet('fx')">✨ 외곽선 · 그림자 · 명암</button>${DE.o.token ? `<button class="primary" onclick="deSheet('tok')">🎎 토큰 도우미</button>` : ''}
       <button onclick="deSheet('bgx')">🪄 배경 지우기</button><button onclick="deSheet('');deRefPick()">📷 밑그림 올리기</button><button onclick="deSheet('imp')">🪑 가구 불러오기</button>
       <button onclick="deSheet('');deFlipAll()">⇋ 전체 뒤집기</button><button onclick="deSheet('');deClearAll()">🗑 이 레이어 지우기</button><button onclick="deSheet('');deFit()">⤢ 화면 맞춤</button>
     </div>`; return; }
@@ -321,6 +321,16 @@ function deSheetBody() {
         <button class="sm" onclick="event.stopPropagation();dePalAdd(${i})">＋ 주색</button><button class="sm danger" onclick="event.stopPropagation();dePalDel(${i})">🗑</button></div>`).join('')}
       <div class="row" style="gap:4px;margin-top:6px"><button class="primary" onclick="dePalNew()">＋ 지금 그림 색으로 새 팔레트</button>${close}</div>`;
   }
+  if (k === 'tok') { const T = DE.o.token || {}, u = DE.tokU || 4, dir = DE.tokDir || 'tl', hl = T.hlines && T.hlines.length;
+    sh.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>🎎 토큰 도우미</b>${close}</div>
+    <p class="muted" style="margin:6px 0 2px;font-size:.82rem"><b>✨ 자동 명암</b> — 한 가지 색으로 모양만 칠해 두고 누르면, 그 색의 밝은 · 어두운 단계로 빛 받는 쪽과 그늘을 넣어요. 외곽선은 토큰에서 자동으로 둘러져요.${DE.sel ? ' <b>선택 영역 안만</b>.' : ''}</p>
+    <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center"><span class="muted">빛</span>${[['tl', '↖ 왼쪽 위'], ['t', '↑ 위'], ['tr', '↗ 오른쪽 위']].map(([k2, n]) => `<button class="sm ${dir === k2 ? 'on' : ''}" onclick="DE.tokDir='${k2}';deSheet('tok')">${n}</button>`).join('')}</div>
+    <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;margin-top:4px"><span class="muted">굵기</span>${[[4, '굵게 (설계 1칸)'], [2, '중간'], [1, '가늘게 (1도트)']].map(([v, n]) => `<button class="sm ${u === v ? 'on' : ''}" onclick="DE.tokU=${v};deSheet('tok')">${n}</button>`).join('')}</div>
+    <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center;margin-top:6px"><button class="primary" onclick="deAutoShade()">✨ 명암 넣기</button><button onclick="deAutoShade(true)">✨ 그늘만</button>${deN() > 1 ? `<label class="muted"><input type="checkbox" ${DE.scopeF ? 'checked' : ''} onchange="DE.scopeF=this.checked">모든 장면</label>` : ''}</div>
+    ${T.draft ? `<p class="muted" style="margin:12px 0 2px;font-size:.82rem"><b>📐 앞모습으로 초안</b> — 이 층의 앞모습을 ${T.viewName || '이 방향'} 몸 크기에 맞춰 늘이고 줄여서 <b>새 레이어</b>로 깔아 줘요. 위에 덧그리거나 고친 뒤 합치면 돼요.</p>
+    <div class="row" style="gap:4px"><button onclick="deTokDraft()">📐 초안 레이어 만들기</button></div>` : ''}
+    ${hl ? `<p class="muted" style="margin:12px 0 2px;font-size:.82rem"><b>📏 높이 맞춤선</b> — 앞모습에서 이 층이 시작하고 끝나는 높이를 하늘색 점선으로 보여 줘요.</p>
+    <div class="row" style="gap:4px"><button class="sm ${DE.tokHl !== false ? 'on' : ''}" onclick="DE.tokHl=DE.tokHl===false;deSheet('tok');deDraw()">${DE.tokHl !== false ? '맞춤선 켜짐' : '맞춤선 꺼짐'}</button></div>` : ''}`; return; }
   if (k === 'fx') sh.innerHTML = `<b>✨ 외곽선 · 그림자</b>
     <p class="muted" style="margin:6px 0 2px;font-size:.82rem"><b>외곽선</b> — 지금 레이어 그림 바깥에 주색으로 1도트 테두리를 둘러요.</p>
     <div class="row" style="gap:4px;flex-wrap:wrap;align-items:center"><button onclick="deOutline(false)">✒ 바깥 테두리</button><button onclick="deOutline(true)">✒ 대각선까지</button>${deN() > 1 ? `<label class="muted"><input type="checkbox" ${DE.scopeF ? 'checked' : ''} onchange="DE.scopeF=this.checked">모든 장면</label>` : ''}</div>
@@ -397,6 +407,8 @@ function deDraw() {
   if (['pen', 'erase', 'dith'].includes(DE.tool) && DE.hov && (DE.size || 1) > 1 && !DE.drag) { const sz = DE.size, o = Math.floor((sz - 1) / 2); g.strokeStyle = '#fff8'; g.lineWidth = 1; if (sz >= 4) { g.beginPath(); g.arc(ox + (DE.hov.x - o + sz / 2) * z, oy + (DE.hov.y - o + sz / 2) * z, sz / 2 * z, 0, Math.PI * 2); g.stroke(); } else g.strokeRect(ox + (DE.hov.x - o) * z + .5, oy + (DE.hov.y - o) * z + .5, sz * z - 1, sz * z - 1); }
   if (DE.tool === 'liq' && (DE.hov || (DE.drag && DE.drag.liq))) { const R = (DE.liqR || 6) * z, cx = DE.drag && DE.drag.liq ? DE.drag.lx : DE.hov.x + .5, cy = DE.drag && DE.drag.liq ? DE.drag.ly : DE.hov.y + .5;
     [[ox + cx * z, oy + cy * z]].concat(DE.mirror ? [[ox + (W - cx) * z, oy + cy * z]] : []).forEach(([X, Y]) => { g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2; g.beginPath(); g.arc(X, Y, R, 0, Math.PI * 2); g.stroke(); g.strokeStyle = '#fff'; g.lineWidth = 1; g.stroke(); }); }
+  if (DE.o.token && DE.o.token.hlines && DE.tokHl !== false) { g.save(); g.setLineDash([6, 4]); g.font = '11px sans-serif'; g.textBaseline = 'bottom';
+    DE.o.token.hlines.forEach(([y, nm]) => { const Y = oy + y * z + .5; g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 3; g.beginPath(); g.moveTo(ox - 8, Y); g.lineTo(ox + W * z + 8, Y); g.stroke(); g.strokeStyle = '#7fd8ff'; g.lineWidth = 1; g.stroke(); if (nm) { g.fillStyle = '#7fd8ff'; g.fillText(nm, ox + 3, Y - 2); } }); g.restore(); }   // 토큰: 앞모습 높이 맞춤선
   g.strokeStyle = '#8a7050'; g.strokeRect(ox - .5, oy - .5, W * z + 1, H * z + 1);
   const inf = $('#deInfo'); if (inf) inf.textContent = (DE.hov ? `${DE.hov.x},${DE.hov.y} · ` : '') + `${Math.round(z * 100) / 100}배` + (deN() > 1 ? ` · 장면 ${(DE.play ? DE.showFi : DE.fi) + 1}/${deN()}` : '') + (DE.layers.length > 1 ? ` · ${deL().name}` : '');
 }
@@ -539,6 +551,21 @@ function deSwap(x, y) {
   tg.forEach(({ li, fi }) => { const a = DE.layers[li].frames[fi]; for (let i = 0; i < a.length; i += 4) if (a[i + 3] && a[i] === from[0] && a[i + 1] === from[1] && a[i + 2] === from[2]) { if (to) { a[i] = to[0]; a[i + 1] = to[1]; a[i + 2] = to[2]; } else a[i] = a[i + 1] = a[i + 2] = a[i + 3] = 0; n++; } });
   deDraw(); deCols(); toast(n ? (to ? `${n}도트를 바꿨어요` : `${n}도트를 지웠어요`) : '바꿀 도트가 없어요');
 }
+/* 토큰 자동 명암: 칠한 색마다 room.js ramp()의 단계로 빛 쪽은 밝게(l), 반대쪽 가장자리는 어둡게(d · f) — u = 띠 굵기 */
+function deAutoShadePx(px, u, dir, onlyShade, sm) {
+  const { W, H } = DE, src = px.slice(), op = (x, y) => x >= 0 && y >= 0 && x < W && y < H && src[(y * W + x) * 4 + 3] > 100;
+  const L = dir === 't' ? [[0, -1]] : dir === 'tr' ? [[0, -1], [1, 0]] : [[0, -1], [-1, 0]], S = L.map(([a, b]) => [-a, -b]); let n = 0;
+  const rp = typeof ramp === 'function' ? ramp : h => ({ l: h, d: h, f: h });
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x, k = i * 4; if (src[k + 3] <= 100 || (sm && !sm[i])) continue;
+    const R = rp(deToHex(src[k], src[k + 1], src[k + 2]));
+    const dark1 = S.some(([a, b]) => !op(x + a * u, y + b * u)), dark2 = !dark1 && S.some(([a, b]) => !op(x + a * u * 2, y + b * u * 2)), lit = !dark1 && !dark2 && L.some(([a, b]) => !op(x + a * u, y + b * u));
+    const c = dark1 ? R.d : dark2 ? R.f : lit && !onlyShade ? R.l : null; if (!c) continue; const v = deHex(c); px[k] = v[0]; px[k + 1] = v[1]; px[k + 2] = v[2]; n++; }
+  return n;
+}
+function deAutoShade(onlyShade) { const tg = deTargets(false, DE.scopeF); if (!tg.length) return toast('🔒 잠긴 레이어'); dePush(tg); const sm = deSelM(); let n = 0;
+  tg.forEach(({ li, fi }) => { n += deAutoShadePx(DE.layers[li].frames[fi], DE.tokU || 4, DE.tokDir || 'tl', onlyShade, sm); }); deSync(); deDraw(); deCols(); toast(n ? '명암을 넣었어요 · 마음에 안 들면 ↶' : '칠한 그림이 없어요'); }
+async function deTokDraft() { const T = DE.o.token; if (!T || !T.draft) return; if (DE.layers.length >= DE_MAXL) return toast(`레이어는 ${DE_MAXL}장까지`);
+  toast('초안 만드는 중'); try { const url = await T.draft(); if (!url) return toast('앞모습 그림이 없어요'); deSheet(''); await deLayerFromUrl(url, 1, '📐 앞모습 초안'); } catch (e) { toast('실패: ' + e.message); } }
 function deOutline(diag) {
   if (!deEditable()) return; const tg = deTargets(false, DE.scopeF), c = deHex(DE.col), { W, H } = DE; dePush(tg);
   const nb = diag ? [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]] : [[1, 0], [-1, 0], [0, 1], [0, -1]];
