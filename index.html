@@ -109,7 +109,7 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{border-bottom:1
 @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(230,207,154,0)}50%{box-shadow:0 0 22px rgba(230,207,154,.7)}}
 #callBar{animation:pulse 1.4s infinite}
 #callBar.pre{animation:none;background:linear-gradient(90deg,#3a3020,#4a3a20)}#callBar button{padding:6px 10px}
-#schedWrap{display:none;padding:0 14px 20px}
+#schedWrap{display:none;max-width:1400px;margin:0 auto;box-sizing:border-box;padding:0 calc(14px + env(safe-area-inset-right)) 20px calc(14px + env(safe-area-inset-left))}   /* 위 칸(.wrap)과 너비 맞춤 */
 #schedWrap iframe{width:100%;height:calc(100vh - 170px);min-height:560px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .story{white-space:pre-line}
 .auth{max-width:420px;margin:max(30px,10vh) auto 30px}
@@ -176,7 +176,7 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{border-bottom:1
 .dice.fail .dres{color:var(--muted)}
 .dice.fumble{border-color:var(--wine2)}.dice.fumble .dres{background:var(--wine);color:#fff}
 
-@media(max-width:760px){#schedWrap{padding:0 4px 10px}#schedWrap iframe{height:86vh;min-height:0;border-radius:6px}.schedinfo{font-size:.78rem}}
+@media(max-width:760px){#schedWrap{padding-bottom:10px}#schedWrap iframe{height:86vh;min-height:0;border-radius:6px}.schedinfo{font-size:.78rem}}
 /* 채팅 도킹 */
 #chatDock{position:fixed;z-index:22;display:none;flex-direction:column;background:var(--panel);border-left:1px solid var(--line)}
 body.chat-on.dock-desk #chatDock{top:0;right:0;bottom:0;width:370px}
