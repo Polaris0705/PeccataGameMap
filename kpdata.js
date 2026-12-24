@@ -77,7 +77,7 @@ VIEWS.kdata = () => {
   <div class="panel"><h2>📈 사용량 · 기록</h2><p class="muted">오늘 번 은화 합계 <b>${today.reduce((s, x) => s + x.n, 0)}</b> · 오늘 가장 많이 번 사람 ${(() => { const b = today.slice().sort((a, b) => b.n - a.n)[0]; return b && b.n ? `<b>${esc(uname(b.u))}</b> (+${b.n})` : '-'; })()}</p>
    ${recent.length ? `<div style="max-height:260px;overflow:auto"><table>${recent.map(l => `<tr><td class="muted" style="font-size:.8rem">${fmtT(l.t)}</td><td>${esc(uname(l.u))}</td><td>${esc(LOG_NAME(l.w))}</td><td style="color:${l.n > 0 ? 'var(--gold2)' : '#e88'}">${l.n > 0 ? '+' : ''}${l.n}</td></tr>`).join('')}</table></div>` : '<p class="muted">아직 기록이 없어요. (이번 업데이트부터 쌓여요)</p>'}</div>
 
-  <div class="panel"><h2>💾 백업 · 복원</h2><p class="muted">모든 데이터를 JSON 하나로 받아요. 복원하면 덮어써요.</p>
+  <div class="panel" id="kdBk"><h2>💾 백업 · 복원</h2><p class="muted">모든 데이터를 JSON 하나로 받아요. 복원하면 덮어써요.<br>마지막 백업: <b>${BK_AT ? fmtT(BK_AT) : '아직 없음'}</b></p>
    <label class="row" style="margin:6px 0"><input type="checkbox" id="bkMap" style="width:auto"> 지도 · 스탠딩 그림도 포함 (파일이 커져요)</label>
    <p class="muted" style="font-size:.8rem;margin:0 0 6px">채팅 메시지(모든 채널 · 귓속말)도 백업에 들어가요.</p>
    <div class="row"><button class="primary" onclick="kdBackup()">⬇ 백업 내려받기</button><button onclick="kdRestorePick()">⬆ 백업에서 복원</button></div></div>
@@ -156,14 +156,22 @@ async function kdResetAll() {
   toast(`${ok}명의 진행을 초기화했어요`);
 }
 const BK_COLS = ['users', 'progress', 'items', 'itemDefs', 'recipes', 'bookings', 'queue', 'notes', 'sched', 'public', 'settings', 'channels', 'roomLikes', 'guestbook', 'stand', 'sheet', 'meet', 'msgTrash'];
+/* 대시보드: 마지막 백업이 7일 넘었으면 알림 (「나중에」는 이 기기에서 하루 숨김) */
+function kdBackupHint() {
+  if (!IS_ADMIN || !BK_AT_OK || (BK_AT && Date.now() - BK_AT < 7 * 864e5)) return '';
+  try { if (Date.now() - (+localStorage.getItem('peccata_bkhide') || 0) < 864e5) return ''; } catch (e) {}
+  return `<div class="panel" style="border-color:var(--gold)"><b>💾 ${BK_AT ? `마지막 백업이 ${Math.floor((Date.now() - BK_AT) / 864e5)}일 전이에요` : '아직 백업한 기록이 없어요'}</b><div class="row" style="gap:6px;margin-top:8px"><button class="sm primary" onclick="kdBackup()">⬇ 지금 백업</button><button class="sm" onclick="try{localStorage.setItem('peccata_bkhide',Date.now())}catch(e){};render()">나중에</button></div></div>`;
+}
 async function kdBackup() {
-  const cols = BK_COLS.concat($('#bkMap') && $('#bkMap').checked ? ['maps', 'mapchunks', 'assets', 'standimg'] : []), out = { app: 'peccata', ver: 1, at: Date.now(), cols: {} };
+  const cols = BK_COLS.concat($('#bkMap') && $('#bkMap').checked ? ['maps', 'mapchunks', 'assets', 'standimg'] : []), out = { app: 'peccata', ver: 1, at: Date.now(), cols: {} }, bad = [];
   toast('백업을 모으는 중…');
-  for (const c of cols) { try { out.cols[c] = (await B.getCol(c)).map(d => { const { id, ...rest } = d; return { id, d: rest }; }); } catch (e) { out.cols[c] = []; } }
+  for (const c of cols) { try { out.cols[c] = (await B.getCol(c)).map(d => { const { id, ...rest } = d; return { id, d: rest }; }); } catch (e) { out.cols[c] = []; bad.push(c); } }
   Object.assign(out.cols, await chatDumpCols(await kdAllChans()));   // 채팅 메시지 (채널마다)
   const blob = new Blob([JSON.stringify(out)], { type: 'application/json' }), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `peccata-backup-${kstDate()}.json`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  if (bad.length) return toast(`⚠ 일부를 읽지 못한 백업이에요 (${bad.join(', ')}). 잠시 뒤 다시 받아 주세요`);
   toast(`백업을 내려받았어요 (${Object.values(out.cols).reduce((s, l) => s + l.length, 0)}개)`);
+  BK_AT = Date.now(); try { await B.set('settings/game', { bkAt: BK_AT }, true); } catch (e) {} render();
 }
 function kdRestorePick() {
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';

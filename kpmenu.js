@@ -8,7 +8,7 @@
   const dash = VIEWS.kdash, queue = VIEWS.kqueue;
   if (dash && queue) VIEWS.kdash = () => {
     if (!IS_ADMIN) return dash();
-    return dash().replace(/onclick="go\('kqueue'\)"/g, `onclick="document.getElementById('kqBox')?.scrollIntoView({behavior:'smooth'})"`)
+    return (typeof kdBackupHint === 'function' ? kdBackupHint() : '') + dash().replace(/onclick="go\('kqueue'\)"/g, `onclick="document.getElementById('kqBox')?.scrollIntoView({behavior:'smooth'})"`)
       + `<div id="kqBox" style="margin-top:12px">${queue()}</div>`;
   };
 

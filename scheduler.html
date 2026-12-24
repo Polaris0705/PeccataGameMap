@@ -667,9 +667,9 @@ function key(d,s){return`d${d}s${s}`;}
 function schWith(c,d,s,a){a=a||getA(c,d,s);if(!a)return[];return ALL.filter(p=>{if(p===c||isDeparted(p,d,s))return false;const x=getA(p,d,s);return x&&x.place===a.place;});}
 function getA(c,d,s){return(S.schedule[c]||{})[key(d,s)]||null;}
 function setA(c,d,s,v){if(!S.schedule[c])S.schedule[c]={};v===null?delete S.schedule[c][key(d,s)]:S.schedule[c][key(d,s)]=v;}
-function slotsOf(d){return d===1?1:3;}  // 슬롯 고정: Day 0은 1칸(밤), 그 뒤는 3칸(오전 · 오후 · 밤)
+function slotsOf(d){return d===1?1:3;}  // 슬롯 고정: Day 0은 1칸(밤), 그 뒤는 3칸(아침 · 점심 · 밤)
 const TOD_AUTO=(d,s)=>slotsOf(d)===1?'night':['morning','day','night'][s-1]||'night';
-const TOD_TXT={morning:'오전',day:'오후',evening:'저녁',night:'밤'};
+const TOD_TXT={morning:'아침',day:'점심',evening:'저녁',night:'밤'};
 function fixDays(){S.slotsPerDay=Array.from({length:S.days},(_,i)=>slotsOf(i+1));S.tod={};for(let d=1;d<=S.days;d++)for(let x=1;x<=slotsOf(d);x++)S.tod[d+'_'+x]=TOD_AUTO(d,x);}
 /* 일정표: 기본은 하루씩 보기 (‹ › 로 넘기기) */
 let SCH_ALL=false,SCH_DAY=0;
@@ -852,7 +852,7 @@ function depImgLoad(ev,k){const f=ev.target.files[0];if(!f)return;const r=new Fi
 function depImgDel(k){delete (k==='p'?S.portraits:S.tokens)[_depChar+'~dep'];depImgUI();renderSidebar();renderSchedule();}
 function depReveal(c,on){const d=S.departures[c];if(!d)return;if(on)d.shown=true;else delete d.shown;if(document.getElementById('departureModal').classList.contains('open'))depImgUI();renderSidebar();renderSchedule();}
 function depRetUI(){document.getElementById('depRetRow').style.display=document.getElementById('depRetOn').checked?'flex':'none';}
-function depRetSlots(){const d=+document.getElementById('depRDay').value,SY='①②③④⑤⑥⑦⑧⑨⑩',T={morning:'오전',day:'오후',evening:'저녁',night:'밤'};document.getElementById('depRSlot').innerHTML=Array.from({length:slotsOf(d)},(_,i)=>`<option value="${i+1}">${SY[i]} ${T[TOD_AUTO(d,i+1)]||''}</option>`).join('');}
+function depRetSlots(){const d=+document.getElementById('depRDay').value,SY='①②③④⑤⑥⑦⑧⑨⑩',T={morning:'아침',day:'점심',evening:'저녁',night:'밤'};document.getElementById('depRSlot').innerHTML=Array.from({length:slotsOf(d)},(_,i)=>`<option value="${i+1}">${SY[i]} ${T[TOD_AUTO(d,i+1)]||''}</option>`).join('');}
 function setDepMode(mode){
   _depMode=mode;
   document.getElementById('depModeSlot').className='tog'+(mode==='slot'?' sel':'');
@@ -924,7 +924,8 @@ function openMapNameEdit(idx){
 /* ═══════════════ 시간대 · 지금 진행 중 ═══════════════ */
 const TOD_ORDER=['morning','day','evening','night'],TOD_IC={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};   // 전체 보기에선 칸이 좁아서 이모지로
 function cycleTod(d,s){S.tod=S.tod||{};const k=d+'_'+s,i=TOD_ORDER.indexOf(S.tod[k]);if(i===TOD_ORDER.length-1)delete S.tod[k];else S.tod[k]=TOD_ORDER[i+1];renderSchedule();}
-function setNowSlot(d,s){S.now=(S.now&&S.now.d===d&&S.now.s===s)?null:{d,s};renderSchedule();renderSidebar();if(S.now)notifyNow();}
+function slotDone(o){if(!o)return;try{const kb=parent.KPBridge;if(kb&&kb.slotDone)kb.slotDone(slotInfo(o.d,o.s));}catch(e){}}   // 끝난 칸 → 지급 대기
+function setNowSlot(d,s){const o=S.now;if(o&&(d>o.d||(d===o.d&&s>o.s)))slotDone(o);S.now=(S.now&&S.now.d===d&&S.now.s===s)?null:{d,s};renderSchedule();renderSidebar();if(S.now)notifyNow();}
 /* '지금 진행 중' 칸이 바뀌면 앱에 알려서 그 칸 참가자 호출 + 다음 칸 참가자 예고 */
 const SYM10=['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'];
 function slotInfo(d,s){const ps=[];ALL.forEach(c=>{const a=getA(c,d,s);if(a&&!isDeparted(c,d,s))ps.push({c,place:a.place||'',ev:a.stype==='event'});});
@@ -939,6 +940,7 @@ function prevNow(){
   S.now={d,s};SCH_DAY=d;renderSchedule();renderSidebar();
 }
 function nextNow(){
+  slotDone(S.now);
   if(!S.now)S.now={d:1,s:1};
   else{const nx=nextOf(S.now.d,S.now.s);
     if(!nx){if(!confirm('마지막 칸. 새 Day를 추가하고 넘어갈까요?'))return;addDay();S.now={d:S.days,s:1};}
@@ -1750,6 +1752,7 @@ function confirmPlaceEdit(){
       });
     });
     delete S.customColors[p.name];
+    try{parent.KPBridge&&parent.KPBridge.placeRenamed&&parent.KPBridge.placeRenamed(p.name,newName);}catch(e){}
     p.name=newName;
   }
   if(S._editColor)S.placeColor=S._editColor;   // 공통 색

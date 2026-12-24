@@ -761,7 +761,7 @@ async function onAuth(u){
   sub(B.onDoc('settings/texts',d=>{if(typeof txSetRules==='function')txSetRules((d&&d.rules)||[]);}));
   sub(B.onDoc('settings/theme',d=>{THEME_GLOBAL=d;if(!TF)applyTheme();}));
   sub(B.onDoc('settings/rooms',d=>{ROOMS=Object.assign({rooms:{},gather:null},d||{});softRender();}));
-  sub(B.onDoc('settings/game',d=>{if(typeof ROOM_EXT_PL!=='undefined')ROOM_EXT_PL=!(d&&d.roomExt&&d.roomExt.pl===false);EGG=Object.assign({on:true,mode:'personal',perDay:3,coins:3,salt:''},(d&&d.egg)||{});if(typeof NOTECFG!=='undefined')NOTECFG=Object.assign({on:true,pct:10,perDay:3,hold:3},(d&&d.notes)||{});if(typeof SONGS!=='undefined')SONGS=(d&&d.songs)||[];SLINKS=((d&&d.links)||[]).filter(l=>l&&l.url);if(typeof BOT_NAMES_KP!=='undefined')BOT_NAMES_KP=(d&&d.botNames)||[];softRender();}));
+  sub(B.onDoc('settings/game',d=>{if(typeof ROOM_EXT_PL!=='undefined')ROOM_EXT_PL=!(d&&d.roomExt&&d.roomExt.pl===false);EGG=Object.assign({on:true,mode:'personal',perDay:3,coins:3,salt:''},(d&&d.egg)||{});if(typeof NOTECFG!=='undefined')NOTECFG=Object.assign({on:true,pct:10,perDay:3,hold:3},(d&&d.notes)||{});if(typeof SONGS!=='undefined')SONGS=(d&&d.songs)||[];BK_AT=(d&&d.bkAt)||0;BK_AT_OK=true;SLINKS=((d&&d.links)||[]).filter(l=>l&&l.url);if(typeof BOT_NAMES_KP!=='undefined')BOT_NAMES_KP=(d&&d.botNames)||[];softRender();}));
   sub(B.onCol('users',l=>{USERS_RAW=l;testFilter();setTimeout(()=>{try{tkRefresh()}catch(e){}},60);if(tab==='map')setTimeout(drawPlMap,40);if(typeof chatOnUsers==='function')chatOnUsers();softRender();}));
   sub(B.onCol('bookings',l=>{const prev=BK_PREV;BK_PREV={};l.forEach(b=>BK_PREV[b.id]=b);if(prev)bookingNotify(prev,l);BOOKINGS=l.sort((a,b)=>(b.at||0)-(a.at||0));if(IS_ADMIN){pushPending();refreshBookList();}softRender();}));
   sub(B.onCol('items',l=>{ITEMS=l.sort((a,b)=>(a.at||0)-(b.at||0));softRender();if(MODAL_ITEM)refreshItemModal();}));
@@ -1115,7 +1115,7 @@ async function saveThemeGlobal(){const t=themeOf(TF);try{await B.set('settings/t
 /* ================= KP: 저택 설정 ================= */
 let EGG={on:true,mode:'personal',perDay:3,coins:3,salt:''};
 /* 🔗 호출 링크 (세션룸·음악 등, KP가 저택 설정에 등록 · 호출할 때 골라 붙임) */
-let SLINKS=[];
+let SLINKS=[],BK_AT=0,BK_AT_OK=false;
 const slUrl=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
 /* 호출에 붙은 링크 (없으면 빈 목록) */
 const callLinks=()=>((CALL&&CALL.links)||[]).filter(l=>l&&l.url);
@@ -1307,7 +1307,7 @@ function lobbyFold(){const box=document.getElementById('lobbyFold');if(!box)retu
     head.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;const o=pn.classList.toggle('folded');const s2=foldGet();s2[k]=!o;try{localStorage.setItem('peccata_fold',JSON.stringify(s2));}catch(e){}});});}
 
 /* ---- 진행 시간대 ---- */
-const TOD_NAME={morning:'오전',day:'오후',evening:'저녁',night:'밤'},TOD_EMO={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
+const TOD_NAME={morning:'아침',day:'점심',evening:'저녁',night:'밤'},TOD_EMO={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
 const TOD_IC={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
 const curTod=()=>(PUB&&PUB.clock&&PUB.clock.tod)||'';
 function clockBadge(){const c=PUB&&PUB.clock;if(!c)return '';const SY='①②③④⑤⑥⑦⑧⑨⑩';
@@ -1678,7 +1678,7 @@ VIEWS.book=()=>{helpAuto('book');
 };
 /* KP가 스케줄러에 정한 내 일정 (같이 가는 사람 포함) */
 function mySchHtml(){
-  const m=(PUB&&PUB.sch&&PUB.sch[myHo()])||{},SY='①②③④⑤⑥⑦⑧⑨⑩',TT={morning:'오전',day:'오후',evening:'저녁',night:'밤'};
+  const m=(PUB&&PUB.sch&&PUB.sch[myHo()])||{},SY='①②③④⑤⑥⑦⑧⑨⑩',TT={morning:'아침',day:'점심',evening:'저녁',night:'밤'};
   const rows=Object.entries(m).map(([k,v])=>{const x=k.match(/^d(\d+)s(\d+)$/);return x?{d:+x[1],s:+x[2],...v}:null;}).filter(Boolean).sort((a,b)=>a.d-b.d||a.s-b.s);
   if(!rows.length)return '';
   const now=PUB.clock,past=r=>now&&(r.d<now.day||(r.d===now.day&&r.s<now.slot));
@@ -1688,6 +1688,7 @@ function togBK(k,v){BK[k]=BK[k].includes(v)?BK[k].filter(x=>x!==v):[...BK[k],v];
 async function submitBooking(){
   if(!BK.place)return toast('장소를 골라 주세요');
   if(!BK.slots.length)return toast('슬롯을 골라 주세요');
+  if((BK.parts||[]).filter(c=>c!==myHo()).length<1&&!confirm('조사는 NPC를 포함해 두 명 이상이 함께 가는 게 원칙이에요.\n그래도 혼자 신청할까요?'))return;
   if(BK.edit){const id=BK.edit,o=BOOKINGS.find(b=>b.id===id);if(!o||o.status!=='pending'){BK.edit=null;render();return toast('이미 처리된 예약이라 고칠 수 없어요');}
     try{await B.update('bookings/'+id,clean({day:BK.day,slots:BK.slots.slice().sort(),place:BK.place,parts:BK.parts,note:BK.note.trim(),editedAt:Date.now()}));}catch(e){return toast('수정 실패: '+(e.code||e.message));}
     BK={day:BK.day,slots:[],place:BK.place,parts:[myHo()],note:'',edit:null};toast('예약을 수정했어요');return render();}
@@ -1847,8 +1848,15 @@ let schedWin=null;
 const CLIENT_ID=rid();
 window.KPBridge={
   clientId:CLIENT_ID,
+  slotDone(done){try{agCheck(done);}catch(e){console.warn(e);}},   // 조사 칸이 끝남 → 자동 지급 대기
+  /* 장소 이름이 바뀜 → 자동 지급 조건 · 대기 중 예약도 새 이름으로 */
+  async placeRenamed(a,b){if(!a||!b||a===b)return;const fix=l=>(l||[]).map(r=>r.p===a?{...r,p:b}:r),ops=[];
+    DEFS.forEach(d=>{if((d.auto||[]).some(r=>r.p===a))ops.push({op:'update',path:'itemDefs/'+d.id,data:{auto:fix(d.auto)}});});const n=ops.length;
+    BOOKINGS.forEach(k=>{if(k.place===a&&k.status==='pending')ops.push({op:'update',path:'bookings/'+k.id,data:{place:b}});});
+    if((ITF.auto||[]).some(r=>r.p===a)){const c=!itfDirty();ITF.auto=fix(ITF.auto);if(c)itfMark();}
+    if(!ops.length)return;try{for(let i=0;i<ops.length;i+=400)await B.batch(ops.slice(i,i+400));toast(`장소 이름에 맞춰 ${[n?`자동 지급 조건 ${n}개`:'',ops.length-n?`예약 ${ops.length-n}개`:''].filter(Boolean).join(' · ')}도 바꿨어요`);}
+    catch(e){toast('자동 지급 조건의 장소 이름을 못 바꿨어요. 조건을 다시 골라 주세요: '+(e.code||e.message));}},
   nowChanged(cur,nx){
-    try{agCheck(cur);}catch(e){console.warn(e);}
     try{if(localStorage.getItem('peccata_autocall')==='0')return;}catch(e){}
     const by=PROF&&PROF.name||'KP',t=Date.now(),done=new Set(),jobs=[],TI=TOD_IC[cur.tod]||'',links=slSel();
     cur.ps.forEach(p=>usersWithHo(p.c).forEach(u=>{if(done.has(u.id))return;done.add(u.id);jobs.push(B.set('calls/'+u.id,{msg:`차례! ${cur.day} ${cur.sym}${TI} · ${p.place}`,at:t,by,ack:false,pre:false,links}));}));
@@ -1946,7 +1954,7 @@ const PAGE_TOURS={
   {sel:'[data-tour="bk-send"]',t:'예약 신청',d:'누르면 신청돼요.<br>KP가 확인하기 전까지는 점선으로 보여요.'},
   {sel:'[data-tour="bk-mine"]',t:'내 조사 일정',d:'확인된 일정이 여기 모여요.<br>✏ 고치기와 취소도 여기서 해요.'}],
  sched:[
-  {fr:1,sel:'.sch-nowbar button.pri',t:'▶ 다음 칸으로',d:'진행을 다음 칸으로 넘겨요.<br>이탈 공개와 📦 지급 대기도 함께 처리돼요.'},
+  {fr:1,sel:'.sch-nowbar button.pri',t:'▶ 다음 칸으로',d:'진행을 다음 칸으로 넘겨요.<br>끝난 칸의 📦 지급 대기와 이탈 공개도 함께 처리돼요.'},
   {fr:1,sel:'.sch-nowbar button[onclick="prevNow()"]',t:'◀ 이전 칸',d:'잘못 넘겼을 때 한 칸 되돌려요.<br>PL에게 알림은 가지 않아요.<br>(진행이 시작되면 보여요)'},
   {fr:1,sel:'.sch-nowbar label',t:'🔔 자동 호출',d:'켜 두면 칸을 넘길 때<br>그 칸 사람들을 자동으로 불러요.'},
   {fr:1,sel:'.sch-daynav',t:'‹ Day › · 전체 보기',d:'날을 넘기거나<br>모든 날을 한눈에 봐요.'},
@@ -2093,11 +2101,11 @@ async function addQueue(){if(!QADD.label.trim()||!QADD.codes.length)return toast
 /* ================= KP: 아이템 ================= */
 let ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:'',hfmt:'',hpaper:'',hlh:'',hcss:''},RCF={a:'',b:'',r:'',consume:true};
 const defOf=id=>DEFS.find(d=>d.id===id);
-VIEWS.kitems=()=>{
+VIEWS.kitems=()=>{itfDraftInit();
   const ps=players().filter(u=>u.ho);
   const req=ITEMS.filter(i=>i.inspectReq);
   const opt=sel=>DEFS.map(d=>`<option value="${d.id}" ${d.id===sel?'selected':''}>${esc(d.name)}</option>`).join('');
-  return `${agPanelHtml()}${req.length?`<div class="panel" style="border-color:var(--gold)"><h2>🔍 살펴보기 요청 (${req.length})</h2>${req.map(i=>`<div class="card"><div class="h"><div><b>${esc(i.name)}</b> <span class="muted">· ${esc(i.ownerName||'')}</span></div><div class="row" style="flex:0 0 auto"><button class="sm primary" onclick="revealItem('${i.id}')">살펴보기 공개</button><button class="sm" onclick="B.update('items/${i.id}',{inspectReq:false})">실패 처리</button></div></div>${defOf(i.defId)&&defOf(i.defId).hidden?`<div class="muted">추가 자료: ${esc(defOf(i.defId).hidden)}</div>`:'<div class="muted">가림 글 · 추가 자료가 없는 아이템</div>'}</div>`).join('')}</div>`:''}
+  return `${agPanelHtml()}${itfDraftHtml()}${req.length?`<div class="panel" style="border-color:var(--gold)"><h2>🔍 살펴보기 요청 (${req.length})</h2>${req.map(i=>`<div class="card"><div class="h"><div><b>${esc(i.name)}</b> <span class="muted">· ${esc(i.ownerName||'')}</span></div><div class="row" style="flex:0 0 auto"><button class="sm primary" onclick="revealItem('${i.id}')">살펴보기 공개</button><button class="sm" onclick="B.update('items/${i.id}',{inspectReq:false})">실패 처리</button></div></div>${defOf(i.defId)&&defOf(i.defId).hidden?`<div class="muted">추가 자료: ${esc(defOf(i.defId).hidden)}</div>`:'<div class="muted">가림 글 · 추가 자료가 없는 아이템</div>'}</div>`).join('')}</div>`:''}
   <div class="panel"><h2>${ITF.id?'아이템 수정':'아이템 만들기'}</h2>
    <div class="row" style="align-items:flex-start"><div style="flex:0 0 90px;text-align:center">${ITF.img?itemPic(ITF,76,'border-radius:6px;background:var(--inbg)'):'<div class="noimg">📦</div>'}<label class="sm" style="display:block;margin-top:4px;cursor:pointer;color:var(--gold2);font-size:.8rem">이미지<input type="file" accept="image/*" style="display:none" onchange="itemImg(this)"></label><a href="javascript:void 0" class="sm" style="display:block;margin-top:2px;color:var(--gold2);font-size:.8rem" onclick="itfDot()">🎨 도트</a></div>
    <div style="flex:1;min-width:200px"><label class="f">이름</label><input value="${esc(ITF.name)}" oninput="ITF.name=this.value">
@@ -2106,7 +2114,7 @@ VIEWS.kitems=()=>{
    ${agEditHtml()}
    ${hoEditorHtml()}
 </div></div>
-   <div class="row" style="margin-top:8px"><button class="primary" onclick="saveDef()">${ITF.id?'수정 저장':'만들기'}</button>${ITF.id?'<button onclick="ITF={id:null,name:\'\',desc:\'\',hidden:\'\',img:\'\',fmt:\'\',cat:\'gen\',paper:\'\',lh:\'\',css:\'\'};HE_T=\'main\';render()">새로 만들기로</button>':''}</div></div>
+   <div class="row" style="margin-top:8px"><button class="primary" onclick="saveDef()">${ITF.id?'수정 저장':'만들기'}</button>${ITF.id?'<button onclick="itfNew()">새로 만들기로</button>':''}</div></div>
   <div class="panel"><h2>아이템 목록 (${DEFS.length})</h2>
    ${kiGroups().map(([f,L])=>`<div class="kifold"><div class="kifh" onclick="KI_SHUT[${JSON.stringify(f).replace(/"/g,'&quot;')}]=!KI_SHUT[${JSON.stringify(f).replace(/"/g,'&quot;')}];render()"><b>${KI_SHUT[f]?'▸':'▾'} 📁 ${esc(f||'폴더 없음')}</b> <span class="muted">${L.length}</span>${f?`<span class="row" style="margin-left:auto;gap:4px;flex-wrap:nowrap" onclick="event.stopPropagation()"><button class="sm" onclick="kiFolderRename(${JSON.stringify(f).replace(/"/g,'&quot;')})">이름</button><button class="sm danger" title="폴더만 없애요 (아이템은 「폴더 없음」으로)" onclick="kiFolderDel(${JSON.stringify(f).replace(/"/g,'&quot;')})">✕</button></span>`:''}</div>${KI_SHUT[f]?'':L.map((d,i)=>`<div class="card"><div class="h"><div class="row" style="flex-wrap:nowrap"><span class="kiord"><button class="sm" ${i?'':'disabled'} onclick="kiMove('${d.id}',-1)">▲</button><button class="sm" ${i<L.length-1?'':'disabled'} onclick="kiMove('${d.id}',1)">▼</button></span>${d.img?itemPic(d,44,'border-radius:6px;background:var(--inbg);flex:0 0 auto'):''}<div><b>${esc(d.name)}</b>${hoCatBadge(d)}<div class="${d.when?'':'muted'}" style="font-size:.85rem;${d.when?'color:var(--gold2)':''}">${d.when?'⏱ '+esc(d.when):'지급 타이밍 미정'}${(d.auto||[]).length?` <span style="color:var(--green2)">· 🗓 자동 ${(d.auto||[]).map(agRuleTxt).map(esc).join(' / ')}</span>`:''}${d.hidden||d.hfmt?' <span class="muted">· 추가 자료 있음</span>':''}</div></div></div>
      <div class="row" style="flex:1 1 auto;flex-wrap:wrap;gap:6px;max-width:100%;justify-content:flex-end"><select id="give_${d.id}" style="flex:0 1 220px;width:auto;max-width:100%;min-width:0">${ps.map(u=>`<option value="${u.id}">${esc(cname(u.ho))} · ${esc(uname(u))}</option>`).join('')}</select><span class="row" style="flex:0 0 auto;flex-wrap:nowrap;gap:6px"><button class="sm primary" onclick="giveDef('${d.id}')" ${ps.length?'':'disabled'}>지급</button><button class="sm" onclick="editDef('${d.id}')">수정</button><button class="sm" onclick="dupDef('${d.id}')">복제</button><button class="sm" title="폴더 옮기기" onclick="kiToFolder('${d.id}')">📁</button><button class="sm danger" onclick="delDef('${d.id}')">삭제</button></span></div></div></div>`).join('')}</div>`).join('')||'<p class="muted">아직 만든 아이템이 없어요.</p>'}</div>
@@ -2121,35 +2129,61 @@ async function itemImg(inp){const f=inp.files[0];if(!f)return;itemPicClear(ITF);
 async function saveDef(){try{return await saveDef0();}catch(e){console.error('saveDef',e);toast('저장하지 못했어요: '+(e.code||'')+' '+(e.message||e));}}
 async function saveDef0(){
   if(!ITF.name.trim())return toast('이름을 입력해 주세요');
-  if(typeof heSync==='function')heSync();if(typeof HE_MODE!=='undefined'&&HE_MODE==='html'){const t=document.getElementById('hoHtml');if(t)HF().fmt=t.value;}const fm=ITF.fmt?hoSan(ITF.fmt):'',hfm=ITF.hfmt?hoSan(ITF.hfmt):'';const d=clean({name:ITF.name.trim(),desc:(fm?hoText(fm):ITF.desc).trim(),hidden:(hfm?hoText(hfm):(ITF.hidden||'')).trim(),hfmt:hfm,hpaper:ITF.hpaper||'',hlh:ITF.hlh||'',hcss:(ITF.hcss||'').slice(0,20000),img:ITF.img||'',fmt:fm,cat:ITF.cat||'gen',paper:ITF.paper||'',lh:ITF.lh||'',css:(ITF.css||'').slice(0,20000),imgPx:ITF.imgPx||0,imgW:ITF.imgW||0,imgH:ITF.imgH||0,imgN:ITF.imgN||0,imgMs:ITF.imgMs||0,auto:(ITF.auto||[]).filter(r=>r&&r.p).slice(0,12).map(r=>({p:r.p,d:+r.d||0,t:r.t||'',ho:r.ho||''})),when:(ITF.when||'').trim().slice(0,80),folder:(ITF.folder||'').trim().slice(0,30)});if(fm.length>60000||hfm.length>60000)return toast('설명글이 너무 길어요');
+  if(typeof heSync==='function')heSync();if(typeof HE_MODE!=='undefined'&&HE_MODE==='html'){const t=document.getElementById('hoHtml');if(t)HF().fmt=t.value;}const fm=ITF.fmt?hoSan(ITF.fmt):'',hfm=ITF.hfmt?hoSan(ITF.hfmt):'';const d=clean({name:ITF.name.trim(),desc:(fm?hoText(fm):ITF.desc).trim(),hidden:(hfm?hoText(hfm):(ITF.hidden||'')).trim(),hfmt:hfm,hpaper:ITF.hpaper||'',hlh:ITF.hlh||'',hcss:(ITF.hcss||'').slice(0,20000),img:ITF.img||'',fmt:fm,cat:ITF.cat||'gen',paper:ITF.paper||'',lh:ITF.lh||'',css:(ITF.css||'').slice(0,20000),imgPx:ITF.imgPx||0,imgW:ITF.imgW||0,imgH:ITF.imgH||0,imgN:ITF.imgN||0,imgMs:ITF.imgMs||0,auto:(ITF.auto||[]).filter(r=>r&&r.p).slice(0,12).map(r=>({p:r.p,d:+r.d||0,t:agT(r.t),ho:r.ho||''})),when:(ITF.when||'').trim().slice(0,80),folder:(ITF.folder||'').trim().slice(0,30)});if(fm.length>60000||hfm.length>60000)return toast('설명글이 너무 길어요');
   const sz=new Blob([JSON.stringify(d)]).size;if(sz>1000000)return toast(`너무 커서 저장할 수 없어요 (${Math.round(sz/1024)}KB · 최대 약 1000KB). 그림을 줄이거나 빼 주세요`);
   try{
   if(ITF.id){await B.update('itemDefs/'+ITF.id,d);
     const rs=RECIPES.filter(r=>r.result===ITF.id);for(const r of rs)await B.update('recipes/'+r.id,{name:d.name,desc:d.desc,img:d.img,fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',imgPx:d.imgPx||0,imgW:d.imgW||0,imgH:d.imgH||0,imgN:d.imgN||0,imgMs:d.imgMs||0}).catch(e=>console.warn('조합법 갱신 실패',e));}
   else await B.add('itemDefs',{...d,at:Date.now()});
   }catch(e){console.error('saveDef',e);return toast('저장하지 못했어요: '+(e.code||'')+' '+(e.message||e));}
-  ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:'',hfmt:'',hpaper:'',hlh:'',hcss:''};render();toast('저장했어요');
+  ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:'',hfmt:'',hpaper:'',hlh:'',hcss:''};itfMark();itfDraftDel();render();toast('저장했어요');
 }
-function dupDef(id){const d=defOf(id);if(!d)return;ITF={id:null,name:(d.name||'')+' (사본)',desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',when:d.when||'',folder:d.folder||'',auto:JSON.parse(JSON.stringify(d.auto||[])),...itemPicFields(d)};HE_T='main';render();window.scrollTo(0,0);toast('양식에 복사했어요. 내용을 고친 뒤 만들기를 눌러 주세요');}
-function editDef(id){const d=defOf(id);ITF={id,name:d.name,desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',when:d.when||'',folder:d.folder||'',auto:JSON.parse(JSON.stringify(d.auto||[])),...itemPicFields(d)};HE_T='main';render();window.scrollTo(0,0);}
-/* 스케줄러 조사 → 자동 지급 (KP 확인 후). 조건 r={p:장소, d:Day(내부 1=Day 0, 0=아무 날), t:오전/오후/밤(''=아무 때), ho:''|HO1..} */
-const agTod=(d,s)=>d===1?'밤':(['오전','오후','밤'][s-1]||'');
-const agRuleTxt=r=>`${r.p}${r.d?' · Day '+(r.d-1):''}${r.t?' · '+r.t:''}${r.ho?' · '+r.ho+'만':''}`;
+function dupDef(id){const d=defOf(id);if(!d||!itfLeave())return;ITF={id:null,name:(d.name||'')+' (사본)',desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',when:d.when||'',folder:d.folder||'',auto:JSON.parse(JSON.stringify(d.auto||[])),...itemPicFields(d)};itfMark();HE_T='main';render();window.scrollTo(0,0);toast('양식에 복사했어요. 내용을 고친 뒤 만들기를 눌러 주세요');}
+function editDef(id){const d=defOf(id);if(!d||!itfLeave())return;ITF={id,name:d.name,desc:d.desc||'',hidden:d.hidden||'',img:d.img||'',fmt:d.fmt||'',cat:d.cat||'gen',paper:d.paper||'',lh:d.lh||'',css:d.css||'',hfmt:d.hfmt||'',hpaper:d.hpaper||'',hlh:d.hlh||'',hcss:d.hcss||'',when:d.when||'',folder:d.folder||'',auto:JSON.parse(JSON.stringify(d.auto||[])),...itemPicFields(d)};itfMark();HE_T='main';render();window.scrollTo(0,0);}
+/* 아이템 양식 임시 저장 (이 기기에만): 새로 고침 · 창 닫힘에도 쓰던 글이 남아요 */
+let ITF_BASE=null,ITF_DR=undefined,ITF_LAST='';
+function itfSig(){const o={};Object.keys(ITF).sort().forEach(k=>{const v=ITF[k];if(k==='xo'||k==='id'||!v||(k==='cat'&&v==='gen')||(Array.isArray(v)&&!v.length))return;o[k]=v;});return JSON.stringify(o);}
+function itfMark(){ITF_BASE=itfSig();ITF_LAST='';}
+function itfDirty(){return ITF_BASE!=null&&itfSig()!==ITF_BASE;}
+const itfKey=()=>'peccata_itfdraft_'+(ME&&ME.uid||'');
+function itfDraftDel(){ITF_DR=null;ITF_LAST='';try{localStorage.removeItem(itfKey());}catch(e){}}
+function itfDraftSave(){
+  if(!IS_ADMIN||!ME||ITF_BASE==null)return;const sg=itfSig();
+  if(sg===ITF_BASE){if(ITF_LAST)itfDraftDel();return;}   // 원래대로 되돌렸으면 임시 저장도 지움
+  if(sg===ITF_LAST)return;
+  const put=(f,noImg)=>localStorage.setItem(itfKey(),JSON.stringify({at:Date.now(),f,noImg}));
+  try{put(ITF,false);}catch(e){const f={...ITF};delete f.img;ITEM_PIC_KEYS.forEach(k=>delete f[k]);try{put(f,true);}catch(x){return;}}   // 그림이 커서 안 들어가면 글만
+  ITF_LAST=sg;ITF_DR=null;
+}
+function itfDraftInit(){if(ITF_BASE==null)itfMark();if(ITF_DR===undefined&&ME){ITF_DR=null;try{const d=JSON.parse(localStorage.getItem(itfKey())||'null');if(d&&d.f)ITF_DR=d;}catch(e){}}}
+function itfDraftHtml(){const d=ITF_DR;if(!d||itfDirty())return '';
+  return `<div class="panel" style="border-color:var(--gold)"><b>📝 저장 안 한 아이템이 있어요</b><p class="muted" style="margin:4px 0 8px">「${esc(d.f.name||'이름 없음')}」 · ${ago(d.at)}까지 쓰던 내용이에요.${d.noImg?' (그림은 빼고 글만 남아 있어요)':''}</p><div class="row" style="gap:6px"><button class="sm primary" onclick="itfDraftLoad()">이어서 쓰기</button><button class="sm danger" onclick="if(confirm('쓰던 내용을 버릴까요?')){itfDraftDel();render();}">버리기</button></div></div>`;}
+function itfDraftLoad(){const d=ITF_DR;if(!d)return;const o=d.f.id?defOf(d.f.id):null;if(d.f.id&&!o)toast('원래 아이템이 지워져서 새 아이템으로 불러왔어요');
+  ITF={...d.f,id:o?o.id:null};if(d.noImg&&o){ITF.img=o.img||'';Object.assign(ITF,itemPicFields(o));}
+  ITF_BASE='';ITF_LAST='';ITF_DR=null;HE_T='main';itfDraftSave();render();window.scrollTo(0,0);}
+function itfLeave(){if(!itfDirty()){if(ITF_DR&&!confirm('저장 안 한 다른 아이템이 임시로 남아 있어요.\n그 내용을 버리고 열까요?'))return false;itfDraftDel();return true;}
+  if(!confirm(`「${ITF.name||'이름 없음'}」에 저장 안 한 내용이 있어요.\n버리고 넘어갈까요?`))return false;itfDraftDel();return true;}
+function itfNew(){if(!itfLeave())return;ITF={id:null,name:'',desc:'',hidden:'',img:'',fmt:'',cat:'gen',paper:'',lh:'',css:'',hfmt:'',hpaper:'',hlh:'',hcss:''};itfMark();HE_T='main';render();}
+setInterval(itfDraftSave,2000);addEventListener('pagehide',itfDraftSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)itfDraftSave();});
+/* 스케줄러 조사 → 자동 지급 (KP 확인 후). 조건 r={p:장소, d:Day(내부 1=Day 0, 0=아무 날), t:아침/점심/밤(''=아무 때), ho:''|HO1..} */
+const agTod=(d,s)=>d===1?'밤':(['아침','점심','밤'][s-1]||'');
+const agT=t=>({'오전':'아침','오후':'점심'}[t]||t||'');   // 예전에 저장한 시간 이름도 알아보기
+const agRuleTxt=r=>`${r.p}${r.d?' · Day '+(r.d-1):''}${r.t?' · '+agT(r.t):''}${r.ho?' · '+r.ho+'만':''}`;
 const agQ=()=>(P&&P.agq)||[];
 const agSchInfo=()=>{try{return schedWin&&schedWin.__schInfo?schedWin.__schInfo():null;}catch(e){return null;}};
 function agEditHtml(){const R=ITF.auto=ITF.auto||[],si0=agSchInfo(),si=si0||{places:[],days:6},PL=[...new Set([...si.places,...R.map(r=>r.p).filter(Boolean)])];
   const dOpt=v=>`<option value="0">아무 날</option>${Array.from({length:Math.max(si.days,v||0)},(_,i)=>`<option value="${i+1}" ${v===i+1?'selected':''}>Day ${i}</option>`).join('')}`;
-  const tOpt=(r)=>['','오전','오후','밤'].filter(t=>!(r.d===1&&t&&t!=='밤')).map(t=>`<option value="${t}" ${r.t===t?'selected':''}>${t||'아무 때'}</option>`).join('');
+  const tOpt=(r)=>['','아침','점심','밤'].filter(t=>!(r.d===1&&t&&t!=='밤')).map(t=>`<option value="${t}" ${agT(r.t)===t?'selected':''}>${t||'아무 때'}</option>`).join('');
   const hOpt=v=>`<option value="">누구든</option>${['HO1','HO2','HO3','HO4','HO5','HO6','HO7'].map(h=>`<option ${v===h?'selected':''}>${h}</option>`).join('')}`;
   return `<div class="agEd"><div class="row" style="justify-content:space-between;gap:6px"><b style="font-size:.9rem">🗓 스케줄러 자동 지급</b><button class="sm" onclick="ITF.auto.push({p:'',d:0,t:'',ho:''});render()">＋ 조건</button></div>
-   <div class="muted" style="font-size:.8rem;margin:2px 0 6px">진행 칸을 넘길 때 조건에 맞는 칸이면 「지급 대기」에 올라가요. 조건 중 하나만 맞아도 돼요. 같은 사람에겐 한 번만 줘요.</div>
+   <div class="muted" style="font-size:.8rem;margin:2px 0 6px">조건에 맞는 조사 칸이 <b>끝나고 다음 칸으로 넘어갈 때</b> 「지급 대기」에 올라가요. 조건 중 하나만 맞아도 돼요. 같은 사람에겐 한 번만 줘요.</div>
    ${R.map((r,i)=>`<div class="row agRow"><select onchange="ITF.auto[${i}].p=this.value"><option value="">장소 고르기</option>${PL.map(p=>`<option ${r.p===p?'selected':''}>${esc(p)}</option>`).join('')}</select><select onchange="ITF.auto[${i}].d=+this.value;if(ITF.auto[${i}].d===1&&ITF.auto[${i}].t&&ITF.auto[${i}].t!=='밤')ITF.auto[${i}].t='';render()">${dOpt(r.d)}</select><select onchange="ITF.auto[${i}].t=this.value">${tOpt(r)}</select><select onchange="ITF.auto[${i}].ho=this.value">${hOpt(r.ho)}</select><button class="sm danger" onclick="ITF.auto.splice(${i},1);render()">✕</button></div>`).join('')||'<div class="muted" style="font-size:.85rem">조건 없음 (직접 지급만)</div>'}
    ${si.places.length?'':`<div class="muted" style="font-size:.8rem;color:var(--wine2)">${si0?'스케줄러에 장소가 아직 없어요. 맵/장소 탭에서 먼저 만들어 주세요.':'스케줄러를 아직 못 불러왔어요. 잠시 뒤 다시 열어 주세요.'}</div>`}</div>`;}
 function agCheck(cur){
   if(!cur||!cur.d)return;const q=agQ().slice(),has=(def,uid)=>ITEMS.some(i=>i.defId===def&&i.owner===uid)||q.some(x=>x.def===def&&x.uid===uid);let n=0;
   const tod=agTod(cur.d,cur.s);
   DEFS.forEach(d=>(d.auto||[]).forEach(r=>cur.ps.forEach(p=>{
-    if(!r.p||p.place!==r.p||(r.d&&r.d!==cur.d)||(r.t&&r.t!==tod)||(r.ho&&r.ho!==p.c))return;
+    if(!r.p||p.place!==r.p||(r.d&&r.d!==cur.d)||(r.t&&agT(r.t)!==tod)||(r.ho&&r.ho!==p.c))return;
     usersWithHo(p.c).forEach(u=>{if(has(d.id,u.id))return;q.push({id:rid(),def:d.id,uid:u.id,c:p.c,d:cur.d,s:cur.s,p:p.place,at:Date.now()});n++;});
   })));
   if(!n)return;P.agq=q.slice(-200);saveP();toast(`📦 지급 대기 ${n}개 — 아이템 탭에서 확인해 주세요`);softRender();
