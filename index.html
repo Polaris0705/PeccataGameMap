@@ -1117,7 +1117,9 @@ let SLINKS=[];
 const slUrl=u=>/^https?:\/\//i.test(u)?u:'https://'+u;
 /* 호출에 붙은 링크 (없으면 빈 목록) */
 const callLinks=()=>((CALL&&CALL.links)||[]).filter(l=>l&&l.url);
-function slOpenL(l){if(!l)return;try{window.open(slUrl(l.url),'_blank','noopener');}catch(e){location.href=slUrl(l.url);}}
+/* 링크마다 탭 이름표를 붙여서, 같은 링크는 지난번 연 탭을 다시 써요 (게임 방 · BGM 방이 서로 덮어쓰지 않음) */
+function slTab(u){let h=0;for(const c of String(u))h=(h*31+c.charCodeAt(0))|0;return 'peccata_l'+(h>>>0).toString(36);}
+function slOpenL(l){if(!l)return;const u=slUrl(l.url);try{const w=window.open(u,slTab(l.url));if(!w){location.href=u;return;}try{w.opener=null;}catch(e){}try{w.focus();}catch(e){}}catch(e){location.href=u;}}
 function slOpen(i){slOpenL(callLinks()[i||0]);}
 function slPick(){const L=callLinks();if(L.length===1)return slOpen(0);modal(`<h2 style="color:var(--gold2);margin-top:0">🔗 링크</h2>${L.map((l,i)=>`<button class="${i?'':'primary'}" style="width:100%;margin:4px 0;text-align:left" onclick="closeModal();slOpen(${i})">${esc(l.name||'링크')}<div class="muted" style="font-size:.75rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(l.url)}</div></button>`).join('')}<button style="width:100%;margin-top:6px" onclick="closeModal()">닫기</button>`);}
 /* KP: 호출할 때 붙일 링크 고르기 (지난번 고른 것 기억) */
