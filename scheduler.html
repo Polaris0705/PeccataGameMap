@@ -295,7 +295,12 @@ canvas{display:none;}
 html.follow body{font-family:var(--font)!important;}
 html.follow .sc0,html.follow .sc1,html.follow .sc2,html.follow .sc3,html.follow .sc4,html.follow .sc5,html.follow .sc6,html.follow .sc7{background:var(--bg3)!important;color:var(--text)!important}
 html.follow .slot.fixed-ev{background:var(--red2)}
-html.follow .slot.pend{background:var(--accent3);color:var(--accent)}
+html.follow .btn.pri,html.follow .tab-btn.active,html.follow .map-tab.active,html.follow .sum-stab.active{background:var(--pri);border-color:var(--pri);color:var(--prion);font-weight:700}
+html.follow .btn.pri:hover{background:color-mix(in srgb,var(--pri) 84%,var(--text));color:var(--prion)}
+html.follow .btn.active-state,html.follow .tog.sel{color:var(--text);border-color:var(--pri)}
+html.follow .header h1,html.follow .modal h3{color:var(--accent2)}
+html.follow .slot-hcol.now{background:var(--pri);color:var(--prion);outline-color:var(--pri)}
+html.follow .slot.pend,html.follow .slot.pend .slot-txt{color:var(--text)}html.follow .slot.pend{background:var(--accent3)}
 html.follow .slot.pend:hover{background:var(--bg4)}
 html.px body{-webkit-font-smoothing:none;letter-spacing:.02em}
 html.px *{border-radius:0!important}
@@ -332,7 +337,7 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
     const st=document.getElementById('appThemeVars');
     if(!PD||!followApp()){st.textContent='';document.documentElement.classList.remove('follow','px');return;}
     const cs=getComputedStyle(PD.documentElement),v=n=>cs.getPropertyValue(n).trim();
-    const M={bg:'--bg',bg2:'--panel',bg3:'--panel2',bg4:'--inbg',border:'--line',border2:'--frame',text:'--text',text2:'--text2',text3:'--muted',accent:'--gold',accent2:'--gold2',red:'--wine2'};
+    const M={bg:'--bg',bg2:'--panel',bg3:'--panel2',bg4:'--inbg',border:'--line',border2:'--frame',text:'--text',text2:'--text2',text3:'--muted',accent:'--gold',accent2:'--gold2',red:'--wine2',pri:'--pri',prion:'--prion'};
     let css='html:root,html:root body{';
     Object.entries(M).forEach(([k,p])=>{const x=v(p);if(x)css+=`--${k}:${x}!important;`;});
     css+='--accent3:color-mix(in srgb,var(--accent) 22%,var(--bg2))!important;--red2:color-mix(in srgb,var(--red) 25%,var(--bg2))!important;';
@@ -353,7 +358,7 @@ function cvFont(){try{return getComputedStyle(document.body).fontFamily||'sans-s
     <h1 id="appTitle">Peccata Scheduler</h1>
     <span id="dayLabel" style="font-size:11px;color:var(--text2);font-family:var(--font);"></span>
     <button class="btn sm mob-only" onclick="document.body.classList.toggle('sb-open');if(document.body.classList.contains('sb-open'))try{parent.schTabChanged&&parent.schTabChanged('char')}catch(e){}">☰ 캐릭터</button>
-    <button class="btn sm pri" onclick="selectImageFolder()" title="HO1.png / HO1_mini.png 패턴 자동 인식">🖼 이미지 폴더</button>
+    <button class="btn sm" onclick="selectImageFolder()" title="HO1.png / HO1_mini.png 패턴 자동 인식">🖼 이미지 폴더</button>
     <button class="btn sm" onclick="saveProject()">💾 저장</button>
     <button class="btn sm" onclick="loadProject()">📂 불러오기</button>
     <span id="folderStatus" style="font-size:11px;color:var(--text3);font-family:var(--font);"></span>
@@ -1002,7 +1007,7 @@ function renderSchedule(){
           const border=isEv?col+'60':col+'80';
           const borderStyle=isEv?`2px dashed ${col}80`:`1px solid ${col}80`;
           h+=`<div class="slot filled" style="background:${bg};border:${borderStyle};" onclick="clickSlot('${c}',${d},${s})" title="${isEv?'[이벤트] ':''}${a.place}${a.action?': '+a.action:''}\n참가: ${a.participants.map(p=>S.names[p]).join(', ')}">
-            <div class="slot-in">${badge}<div class="slot-txt" style="color:${col};opacity:${isEv?0.8:1};">${_esc(a.place||'')}</div>${a.action?`<div class="slot-act">${_esc(a.action)}</div>`:''}
+            <div class="slot-in">${badge}<div class="slot-txt" style="color:color-mix(in srgb,${col} 45%,var(--text));opacity:${isEv?0.8:1};">${_esc(a.place||'')}</div>${a.action?`<div class="slot-act">${_esc(a.action)}</div>`:''}
             <div class="slot-pimgs">${pimgs}</div></div></div>`;
         } else if(isDeparted(c,d,s)){
           const reason=departureReason(c);
@@ -1799,7 +1804,7 @@ function renderCharSum(){
       let slots='';
       for(let s=1;s<=slotsOf(d);s++){
         const a=getA(c,d,s);
-        if(a){const col=pCol(a.place);slots+=`<span class="sum-slot" style="background:${col}18;border:1px solid ${col}60;color:${col};">${a.place}${a.action?'·'+a.action:''}</span>`;}
+        if(a){const col=pCol(a.place);slots+=`<span class="sum-slot" style="background:${col}18;border:1px solid ${col}60;color:color-mix(in srgb,${col} 45%,var(--text));">${a.place}${a.action?'·'+a.action:''}</span>`;}
         else{slots+=`<span class="sum-slot" style="background:var(--bg3);color:var(--text3);">—</span>`;}
       }
       h+=`<div class="sum-row">

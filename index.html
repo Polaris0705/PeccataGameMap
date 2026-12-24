@@ -59,7 +59,7 @@ button.sm{padding:4px 9px;font-size:.8rem}
 .badge.live{background:var(--wine);color:#fff;border-color:var(--wine2)}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
 .panel h2{margin:0 0 10px;font-size:1.1rem;color:var(--gold2)}
-.panel h3{margin:14px 0 6px;font-size:.98rem;color:var(--gold)}
+.panel h3{margin:14px 0 6px;font-size:.98rem;color:var(--goldt,var(--gold))}
 .muted{color:var(--muted);font-size:.86rem}
 .grid{display:grid;gap:10px}.g3{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.g2{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 input,textarea,select{font-family:inherit;background:var(--inbg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:8px 10px;font-size:.93rem;width:100%}
@@ -213,7 +213,7 @@ body.chat-on.dock-mob.sheet-open #chatDock{transform:none}
 .bgrid th,.bgrid td{border:none;border-bottom:1px solid var(--line);padding:0;text-align:center}
 .bgrid .bgn{position:sticky;left:0;background:var(--panel);z-index:2;text-align:left;padding:6px 8px;white-space:nowrap;font-weight:400;color:var(--text);max-width:120px;overflow:hidden;text-overflow:ellipsis}
 .bgrid tr.mine .bgn{color:var(--gold2);font-weight:700}
-.bgrid .bgd{color:var(--gold);padding:5px}
+.bgrid .bgd{color:var(--goldt,var(--gold));padding:5px}
 .bgrid .bgs{color:var(--muted);font-weight:400;padding:3px;min-width:46px}
 .bgrid .dstart{border-left:2px solid var(--line)}
 .bc{height:34px;width:58px;min-width:58px;cursor:pointer;color:var(--muted);font-size:.72rem;white-space:nowrap;overflow:hidden;max-width:72px;text-overflow:ellipsis}
@@ -413,6 +413,8 @@ body.chat-on.dock-mob.sheet-open #chatDock{visibility:visible;transition:transfo
 .mvn.r .mvnname{left:auto;right:16px}
 .mysch{margin:4px 0 10px;display:flex;flex-direction:column;gap:3px}.myschr{background:var(--inbg);border:1px solid var(--line);border-radius:6px;padding:5px 9px;font-size:.88rem}.myschr.past{opacity:.5}
 .helpL{margin:0 0 14px;padding-left:1.2em;line-height:1.7}.helpL li{margin-bottom:6px}
+.itfPic{flex:0 0 90px;text-align:center}
+@media(max-width:560px){.itfRow{flex-direction:column;align-items:stretch!important;gap:4px}.itfPic{flex:none;display:flex;align-items:center;gap:14px;text-align:left}.itfPic .noimg{width:60px;height:60px;flex:none}.itfMain{min-width:0!important;width:100%}}
 .agEd{margin-top:8px;padding:8px;border:1px dashed var(--line);border-radius:8px}.agRow{gap:4px;flex-wrap:wrap;margin-bottom:4px}.agRow select{flex:1 1 90px;min-width:0;width:auto}.agRow select:first-child{flex:2 1 130px}
 .kifold{margin-bottom:8px}.kifh{display:flex;gap:6px;align-items:center;padding:6px 4px;cursor:pointer;border-bottom:1px solid var(--line);margin-bottom:6px}.kiord{display:flex;flex-direction:column;gap:2px;flex:0 0 auto}.kiord button{padding:0 6px;font-size:.7rem;line-height:1.4}
 .stpv{position:relative;width:min(320px,100%);aspect-ratio:16/9;margin-top:6px;border-radius:6px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(#3a2a22,#1c140f) center/cover no-repeat}.stpv img{position:absolute;left:8%;bottom:0;max-width:44%;object-fit:contain;object-position:bottom;transition:height .1s}.stpv span{position:absolute;right:6px;top:4px;font-size:.7rem;color:#fff9}.stpvvn{position:absolute;left:2.5%;right:2.5%;bottom:3%;height:24%;background:rgba(15,10,8,.78);border:1px solid rgba(255,230,180,.4);border-radius:5px}
@@ -1042,10 +1044,13 @@ const FONTS={
   gaegu:{n:'개구 (손글씨)',f:"'Gaegu',cursive",g:'Gaegu:wght@400;700',scale:1.1},
   pen:{n:'나눔손글씨 펜',f:"'Nanum Pen Script',cursive",g:'Nanum+Pen+Script',scale:1.28}
 };
-const THEME_DEF={bg:'#ffffff',panel:'#d9dce3',text:'#1c1c1c',accent:'#8b8b93',point:'#910c0d',font:'serif',scale:.9,ui:'classic',frame:'#1c1c1c',tcol:'#780001',tfont:'',tfx:'shadow'};   // 기본: 하얀 저택
+const THEME_DEF={bg:'#f3f1ee',panel:'#ffffff',text:'#1f1a1a',accent:'#8a6a3a',point:'#910c0d',pb:'point',font:'serif',scale:.9,ui:'classic',frame:'#1c1c1c',tcol:'#780001',tfont:'',tfx:'none'};   // 기본: 하얀 저택
 const LOGIN_DEF=Object.assign({},THEME_DEF);   // 처음 여는 기기의 로그인 화면 (테마가 안 닿는 곳은 흰 바탕)
 const PRESETS={
-  white:{name:'하얀 저택 (기본)',bg:'#ffffff',panel:'#d9dce3',text:'#1c1c1c',accent:'#8b8b93',point:'#910c0d',frame:'#1c1c1c',ui:'classic',font:'serif',scale:.9,tcol:'#780001',tfont:'',tfx:'shadow'},
+  white:{name:'하얀 저택 (기본)',bg:'#f3f1ee',panel:'#ffffff',text:'#1f1a1a',accent:'#8a6a3a',point:'#910c0d',pb:'point',font:'serif',scale:.9,ui:'classic',frame:'#1c1c1c',tcol:'#780001',tfont:'',tfx:'none'},
+  candle:{name:'촛불 저택',bg:'#151113',panel:'#221b1d',text:'#efe6dc',accent:'#d3ab6b',point:'#9b1c26',pb:'point',font:'serif',ui:'classic',tcol:'#d9b36c',tfx:'none'},
+  invite:{name:'초대장',bg:'#e8dfcd',panel:'#fbf6ea',text:'#2d2118',accent:'#8f6a35',point:'#7d1420',pb:'point',font:'serif',ui:'classic',tcol:'#7d1420',tfx:'none'},
+  gray:{name:'회색 저택 (예전 기본)',bg:'#ffffff',panel:'#d9dce3',text:'#1c1c1c',accent:'#8b8b93',point:'#910c0d',frame:'#1c1c1c',ui:'classic',font:'serif',scale:.9,tcol:'#780001',tfont:'',tfx:'shadow'},
   whitepx:{name:'하얀 저택 도트',bg:'#ffffff',panel:'#d9dce3',text:'#1c1c1c',accent:'#8b8b93',point:'#910c0d',frame:'#1c1c1c',ui:'px',font:'pixel',scale:1,tcol:'#780001',tfont:'',tfx:'shadow'},
   pxmanor:{name:'갈색 저택 도트',bg:'#13100e',panel:'#1e1916',text:'#e9e1d4',accent:'#c9a96a',point:'#8a2433',frame:'',ui:'px',font:'pixel'},
   rpg:{name:'고전 RPG',bg:'#05061a',panel:'#1a2470',text:'#ffffff',accent:'#ffd84a',point:'#c8303c',frame:'#ffffff',ui:'px',font:'pixel'},
@@ -1061,17 +1066,22 @@ const hx=h=>{h=String(h||'#000').replace('#','');if(h.length===3)h=h.split('').m
 const toHex=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
 const mix=(a,b,t)=>{const A=hx(a),C=hx(b);return toHex(A.map((v,i)=>v+(C[i]-v)*t));};
 const lum=h=>{const [r,g,b]=hx(h).map(v=>v/255);return .2126*r+.7152*g+.0722*b;};
+const lin=h=>{const [r,g,b]=hx(h).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*r+.7152*g+.0722*b;};
+const contrast=(a,b)=>{const x=lin(a),y=lin(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);};
+/* 글자색 c가 바탕 위에서 읽히는 대비(k)가 될 때까지 본문 글자색 쪽으로 조금씩 */
+const readable=(c,bg,to,k)=>{for(let i=0;i<=20;i++){const x=mix(c,to,i/20);if(contrast(x,bg)>=k)return x;}return to;};
 const loadedFonts=new Set(['serif','pixel']);
 const oldTheme=o=>{if(!o||'ui' in o)return o;const r=Object.assign({},o);delete r.font;return r;};
-function effTheme(){const g=Object.assign({},THEME_DEF,oldTheme(THEME_GLOBAL)||{});const m=P&&P.theme;return (m&&m.on)?Object.assign({},g,oldTheme(m)):g;}
+const thIn=o=>o?Object.assign({},oldTheme(o),{pb:o.pb||''}):{};   // pb(버튼을 포인트색으로)는 그 테마에 적힌 것만 — 예전에 저장한 테마의 버튼 색이 안 바뀌게
+function effTheme(){const g=Object.assign({},THEME_DEF,thIn(THEME_GLOBAL));const m=P&&P.theme;return (m&&m.on)?Object.assign({},g,thIn(m)):g;}
 const lastTheme=()=>{try{return JSON.parse(localStorage.getItem('peccata_theme')||'null');}catch(e){return null;}};
 function applyTheme(t){
   const eff=!t;t=t||effTheme();if(eff&&P&&ME)try{localStorage.setItem('peccata_theme',JSON.stringify(t));}catch(e){}const r=document.documentElement.style,dark=lum(t.bg)<.5,set=(k,v)=>r.setProperty('--'+k,v);   // 로그인 화면용으로 기억 (미리보기는 빼고)
   set('bg',t.bg);set('panel',t.panel);set('panel2',mix(t.panel,t.text,.07));set('line',mix(t.panel,t.text,.22));
-  set('text',t.text);set('muted',mix(t.text,t.bg,.38));set('text2',mix(t.text,t.bg,.12));set('paren',mix(t.text,t.bg,.5));
-  set('gold',t.accent);set('gold2',mix(t.accent,dark?'#ffffff':'#000000',.3));set('ontext',lum(t.accent)>.5?'#1a140e':'#ffffff');
+  set('text',t.text);set('muted',readable(mix(t.text,t.bg,.38),mix(t.panel,t.text,.07),t.text,4.6));set('text2',mix(t.text,t.bg,.12));set('paren',mix(t.text,t.bg,.5));
+  set('gold',t.accent);{const p2=mix(t.panel,t.text,.07);set('gold2',readable(mix(t.accent,dark?'#ffffff':'#000000',.3),p2,t.text,6));set('goldt',readable(t.accent,p2,t.text,4.6));}set('ontext',lum(t.accent)>.5?'#1a140e':'#ffffff');
   set('wine',t.point);set('wine2',mix(t.point,dark?'#ffffff':'#000000',.22));
-  { const sat=h=>{const c=[1,3,5].map(i=>parseInt(String(h).substr(i,2),16)/255);return Math.max(...c)-Math.min(...c);}, pri=sat(t.accent)<.12?t.point:t.accent;   // 강조색이 회색이면 주 버튼은 포인트색으로 (회색 버튼은 꺼진 것처럼 보임)
+  { const sat=h=>{const c=[1,3,5].map(i=>parseInt(String(h).substr(i,2),16)/255);return Math.max(...c)-Math.min(...c);}, pri=t.pb==='point'||sat(t.accent)<.12?t.point:t.accent;   // 강조색이 회색이면 주 버튼은 포인트색으로 (회색 버튼은 꺼진 것처럼 보임)
     set('pri',pri);set('pri2',mix(pri,dark?'#ffffff':'#000000',.22));set('prion',lum(pri)>.5?'#1a140e':'#ffffff'); }set('inbg',mix(t.bg,dark?'#000000':'#ffffff',dark?.28:.55));
   const F=FONTS[t.font]||FONTS.serif;
   if(F.g&&!loadedFonts.has(t.font)){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+F.g+'&display=swap';document.head.appendChild(l);loadedFonts.add(t.font);}
@@ -1105,9 +1115,9 @@ function themeModal(){
   applyTheme(TF);
 }
 function themeMine(){if(TF.mode!=='mine'){TF.mode='mine';const b=$('#mbox .toggles');if(b){b.children[0].classList.remove('on');b.children[1].classList.add('on');}}applyTheme(TF);}
-function themeKP(){Object.assign(TF,THEME_DEF,THEME_GLOBAL||{},{mode:'kp'});themeModal();}
-function themePreset(id){const p=PRESETS[id];['bg','panel','text','accent','point'].forEach(k=>TF[k]=p[k]);TF.frame=p.frame||'';['tcol','tfont','tfx','scale'].forEach(k=>{if(p[k]!==undefined)TF[k]=p[k];});if(p.ui)TF.ui=p.ui;if(p.font)TF.font=p.font;TF.mode='mine';themeModal();}
-const themeOf=t=>({bg:t.bg,panel:t.panel,text:t.text,accent:t.accent,point:t.point,font:t.font,scale:+t.scale||1,ui:t.ui==='classic'?'classic':'px',frame:t.frame||'',tcol:t.tcol||'',tfont:t.tfont||'',tfx:t.tfx||''});
+function themeKP(){Object.assign(TF,THEME_DEF,thIn(THEME_GLOBAL),{mode:'kp'});themeModal();}
+function themePreset(id){const p=PRESETS[id];['bg','panel','text','accent','point'].forEach(k=>TF[k]=p[k]);TF.frame=p.frame||'';['tcol','tfont','tfx','pb'].forEach(k=>TF[k]=p[k]||'');if(p.scale)TF.scale=p.scale;if(p.ui)TF.ui=p.ui;if(p.font)TF.font=p.font;TF.mode='mine';themeModal();}
+const themeOf=t=>({bg:t.bg,panel:t.panel,text:t.text,accent:t.accent,point:t.point,font:t.font,scale:+t.scale||1,ui:t.ui==='classic'?'classic':'px',frame:t.frame||'',tcol:t.tcol||'',tfont:t.tfont||'',tfx:t.tfx||'',pb:t.pb||''});
 function saveTheme(){P.theme=TF.mode==='mine'?Object.assign({on:true},themeOf(TF)):{on:false};saveP();TF=null;closeModal();applyTheme();toast('테마를 저장했어요');}
 async function saveThemeGlobal(){const t=themeOf(TF);try{await B.set('settings/theme',t);}catch(e){return toast('저장 실패: '+(e.code||e.message));}
   THEME_GLOBAL=t;P.theme={on:false};saveP();TF=null;closeModal();applyTheme();toast('모두의 기본 테마로 저장했어요');}
@@ -2107,8 +2117,8 @@ VIEWS.kitems=()=>{itfDraftInit();
   const opt=sel=>DEFS.map(d=>`<option value="${d.id}" ${d.id===sel?'selected':''}>${esc(d.name)}</option>`).join('');
   return `${agPanelHtml()}${itfDraftHtml()}${req.length?`<div class="panel" style="border-color:var(--gold)"><h2>🔍 살펴보기 요청 (${req.length})</h2>${req.map(i=>`<div class="card"><div class="h"><div><b>${esc(i.name)}</b> <span class="muted">· ${esc(i.ownerName||'')}</span></div><div class="row" style="flex:0 0 auto"><button class="sm primary" onclick="revealItem('${i.id}')">살펴보기 공개</button><button class="sm" onclick="B.update('items/${i.id}',{inspectReq:false})">실패 처리</button></div></div>${defOf(i.defId)&&defOf(i.defId).hidden?`<div class="muted">추가 자료: ${esc(defOf(i.defId).hidden)}</div>`:'<div class="muted">가림 글 · 추가 자료가 없는 아이템</div>'}</div>`).join('')}</div>`:''}
   <div class="panel"><h2>${ITF.id?'아이템 수정':'아이템 만들기'}</h2>
-   <div class="row" style="align-items:flex-start"><div style="flex:0 0 90px;text-align:center">${ITF.img?itemPic(ITF,76,'border-radius:6px;background:var(--inbg)'):'<div class="noimg">📦</div>'}<label class="sm" style="display:block;margin-top:4px;cursor:pointer;color:var(--gold2);font-size:.8rem">이미지<input type="file" accept="image/*" style="display:none" onchange="itemImg(this)"></label><a href="javascript:void 0" class="sm" style="display:block;margin-top:2px;color:var(--gold2);font-size:.8rem" onclick="itfDot()">🎨 도트</a></div>
-   <div style="flex:1;min-width:200px"><label class="f">이름</label><input value="${esc(ITF.name)}" oninput="ITF.name=this.value">
+   <div class="row itfRow" style="align-items:flex-start"><div class="itfPic">${ITF.img?itemPic(ITF,76,'border-radius:6px;background:var(--inbg)'):'<div class="noimg">📦</div>'}<label class="sm" style="display:block;margin-top:4px;cursor:pointer;color:var(--gold2);font-size:.8rem">이미지<input type="file" accept="image/*" style="display:none" onchange="itemImg(this)"></label><a href="javascript:void 0" class="sm" style="display:block;margin-top:2px;color:var(--gold2);font-size:.8rem" onclick="itfDot()">🎨 도트</a></div>
+   <div class="itfMain" style="flex:1;min-width:200px"><label class="f">이름</label><input value="${esc(ITF.name)}" oninput="ITF.name=this.value">
    <div class="row" style="gap:8px;margin-top:6px;flex-wrap:wrap"><label class="f" style="flex:2 1 200px;margin:0">지급 타이밍 <span class="muted" style="font-weight:400">(KP 메모 · 목록 이름 밑에 보여요)</span><input value="${esc(ITF.when||'')}" placeholder="예: HO1이 창고를 조사한 후" oninput="ITF.when=this.value"></label>
     <label class="f" style="flex:1 1 140px;margin:0">폴더<select onchange="if(this.value==='__new'){const n=(prompt('새 폴더 이름','')||'').trim().slice(0,30);ITF.folder=n;render();}else ITF.folder=this.value">${kiFolderOpts(ITF.folder)}</select></label></div>
    ${agEditHtml()}

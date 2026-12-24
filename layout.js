@@ -36,8 +36,9 @@ body.lay-m #view button.sm{min-height:32px}
 #botbar button.on .bi{filter:none;opacity:1;transform:translateY(-1px)}
 #botbar button.on::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--wine)}
 .lay-bd{position:absolute;top:5px;left:calc(50% + 8px);min-width:8px;height:8px;border-radius:5px;background:var(--wine2)}
-body.lay-m #chatFab{bottom:calc(78px + env(safe-area-inset-bottom))}
-body.lay-m.chat-on.dock-mob:not(.sheet-open) .wrap{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+body.lay-m.chat-on.dock-mob:not(.sheet-open) #chatFab,body.lay-m #chatFab{display:none!important}   /* 폰: 채팅은 아래 탭으로 (내용을 안 가림) */
+body.lay-m.chat-on.dock-mob:not(.sheet-open) .wrap{padding-bottom:16px}
+body.lay-m.sheet-open #botbar{display:none}   /* 채팅을 열면 아래 탭이 입력칸을 가리지 않게 */
 #moresheet{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;animation:mfade .15s}
 #moresheet .sh{width:100%;background:var(--panel);border-radius:16px 16px 0 0;padding:14px 14px calc(88px + env(safe-area-inset-bottom));animation:shup .28s var(--ease-out,ease-out)}
 #moresheet .grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
@@ -120,12 +121,23 @@ html.px #sidenav .sbtn .cnt{border-radius:0}
       bar.style.gridTemplateColumns = '';
       bar.innerHTML = main.map(x => btn(x)).join('') + `<button class="${restOn || MORE ? 'on' : ''}" onclick="layMore(${!MORE})"><span class="bi">${restOn && !MORE ? restOn.ic : '☰'}</span><span>${restOn && !MORE ? restOn.lb : '더보기'}</span>${rest.some(x => x.dot) ? '<span class="lay-bd"></span>' : ''}</button>`;
     }
+    if (document.body.classList.contains('chat-on') && typeof openDock === 'function') {   // 맨 끝에 채팅
+      bar.insertAdjacentHTML('beforeend', '<button id="botchat" onclick="layMore(false);openDock()"><span class="bi">💬</span><span>채팅</span></button>');
+      bar.style.gridTemplateColumns = `repeat(${bar.children.length},1fr)`; chatDot();
+    }
     let sh = document.getElementById('moresheet'); if (sh) sh.remove();
     if (MORE && rest.length) {
       sh = document.createElement('div'); sh.id = 'moresheet'; sh.onclick = e => { if (e.target === sh) layMore(false); };
       sh.innerHTML = `<div class="sh"><div class="grab"></div><div class="g">${rest.map(x => btn(x, true)).join('')}</div></div>`; document.body.appendChild(sh);
     }
   }
+
+  function chatDot() {   // 안 읽은 채팅 표시를 아래 탭에도
+    const b = document.getElementById('botchat'), f = document.getElementById('chatFab'); if (!b) return;
+    const on = !!(f && f.querySelector('.dot')), d = b.querySelector('.lay-bd'); if (on && !d) b.insertAdjacentHTML('beforeend', '<span class="lay-bd"></span>'); else if (!on && d) d.remove();
+  }
+  let chatOn = null;
+  setInterval(() => { const c = document.body.classList.contains('chat-on'); if (c !== chatOn) { chatOn = c; try { layout(); } catch (e) {} } else chatDot(); }, 700);
 
   function desktop(items) {
     document.body.classList.add('lay-d');
