@@ -1962,7 +1962,7 @@ const PAGE_TOURS={
 function schTourKey(){const f=tourFrame();try{const d=f&&f.contentDocument;if(!d)return 'sched';const a=d.querySelector('.panel.active');const id=a?a.id.replace('panel-',''):'schedule';
   if(id==='schedule'&&d.body.classList.contains('sb-open'))return 'schChar';return {map:'schMap',summary:'schSum',events:'schEv',settings:'schSet'}[id]||'sched';}catch(e){return 'sched';}}
 function schTabChanged(t){const k=t==='char'?'schChar':{map:'schMap',summary:'schSum',events:'schEv',settings:'schSet'}[t];if(k)helpAuto(k);}
-const helpBtn=k=>`<button class="sm" title="버튼마다 짚어 주는 안내" style="padding:0 7px;font-size:.85rem;vertical-align:middle" onclick="event.stopPropagation();if(!pageTour('${k}'==='sched'?schTourKey():'${k}'))toast('${k==='book'?'KP가 조사 일정을 열면 안내를 볼 수 있어요':'스케줄러를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요'}')">❔</button>`;
+const helpBtn=k=>`<button class="sm" title="버튼마다 짚어 주는 안내" style="padding:2px 9px;font-size:.85rem;vertical-align:middle;flex:0 0 auto;white-space:nowrap" onclick="event.stopPropagation();if(!pageTour('${k}'==='sched'?schTourKey():'${k}'))toast('${k==='book'?'KP가 조사 일정을 열면 안내를 볼 수 있어요':'스케줄러를 불러오는 중이에요. 잠시 뒤 다시 눌러 주세요'}')">❔ 도움말</button>`;
 let HELP_T={};
 function helpReady(k){if(k.startsWith('sch')&&k!=='sched')return !!PAGE_TOURS[k].some(st=>tourFind(st));if(k==='book')return !!document.querySelector('[data-tour="bk-grid"]');const f=tourFrame();try{return !!(f&&f.contentDocument&&f.contentDocument.querySelector('.sch-nowbar'));}catch(e){return false;}}
 function helpAuto(k,n=0){try{const key='peccata_help_'+k+'_'+(ME&&ME.uid||'');if(localStorage.getItem(key)||HELP_T[k])return;

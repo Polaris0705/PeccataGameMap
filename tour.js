@@ -25,7 +25,8 @@ const tourList = () => TOUR_CUR || (typeof IS_ADMIN !== 'undefined' && IS_ADMIN 
 const tourFrame = () => { const f = document.querySelector('#schedWrap iframe'); try { return f && f.contentDocument ? f : null; } catch (e) { return null; } };
 function tourFind(st) {   // sel: 문자열 또는 배열 (앞에서부터 보이는 것) · fr: 스케줄러 iframe 안 · union: 찾은 것 모두 감싸기
   if (!st.sel) return null; const f = st.fr ? tourFrame() : null; const doc = st.fr ? (f && f.contentDocument) : document; if (!doc) return null;
-  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  const W = (doc.defaultView && doc.defaultView.innerWidth) || innerWidth;
+  const vis = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0 && r.right > 2 && r.left < W - 2; };   // 화면 밖으로 밀려난 것(닫힌 사이드바 등)은 안 보이는 걸로
   const navAlt = q => /^nav\b/.test(q) ? [q.replace(/^nav\b/, '#botbar'), q.replace(/^nav\b/, '#sidenav .snav'), q, ...(q === 'nav' ? [] : ['#botbar button:last-child'])] : [q];   // 아래 탭(폰) · 옆 메뉴(PC)에서도 찾기 (layout.js)
   const els = []; for (const q of [].concat(st.sel).flatMap(navAlt)) { const e = doc.querySelector(q); if (e && vis(e)) { els.push(e); if (!st.union) break; } }
   return els.length ? { els, f } : null;
@@ -41,7 +42,8 @@ function tourRect(st) {
 function pageTour(k) {
   const L = (typeof PAGE_TOURS !== 'undefined' && PAGE_TOURS[k]) || null; if (!L || TI >= 0) return false;
   if (!L.some(st => !st.opt && tourFind(st))) return false;   // 짚을 버튼이 하나도 안 보이면 (예: 일정이 아직 안 열림)
-  TOUR_CUR = L.filter(st => (!st.opt || tourFind(st)) && !(st.unless && tourFind({ fr: st.fr, sel: st.unless })));   // unless: 그게 보이면 이 장은 건너뜀 TOUR_KEY = k; tourStart(); return true;
+  TOUR_CUR = L.filter(st => (!st.opt || tourFind(st)) && !(st.unless && tourFind({ fr: st.fr, sel: st.unless })));   // unless: 그게 보이면 이 장은 건너뜀
+  TOUR_KEY = k; tourStart(); return true;
 }
 let TI = -1;
 function tourStart() { if (TI >= 0) return; try { closeModal(); } catch (e) {} if (typeof MENU !== 'undefined') MENU = false; if (!TOUR_CUR) window.scrollTo(0, 0); TI = 0; setTimeout(tourDraw, 50); }
