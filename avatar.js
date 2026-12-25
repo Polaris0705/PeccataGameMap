@@ -427,30 +427,30 @@ function avSitLegs(g, vw, skin, arms) {
   if (vw === 1) {
     let hem = 59; while (hem < 64 && at(27, hem + 1)) hem++; const skirt = hem > 59;
     g.clearRect(0, 58 * U, 29 * U, AVH); g.clearRect(35 * U, 58 * U, AVW, AVH);
-    for (let x = 22; x < 35; x++) { const c = at(skirt && x > 22 ? 33 : 30, skirt ? 60 : x > 27 ? 60 : x > 24 ? 61 : 62) || at(30, 60); C(x, x < 23 ? 59 : 58, 1, x > 33 ? 3 : x < 23 ? 3 : 4, c); }   // 허벅지
-    if (skirt) C(23, 58, 9, 1, at(30, 60)); tint(22, 61, 13, 1, DK); tint(23, 58, 5, 1, LT);
-    const n = skirt ? Math.max(2, hem - 59) : 0; for (let i = 0; i < n; i++) C(21, 60 + i, 5, 1, at(33, 60)); if (n) C(21, 60 + n, 5, 1, at(30, hem));
-    for (let y = skirt ? 61 + n : 62; y < 67; y++) cp(29, Math.min(63, Math.max(62, hem + 1)), 3, 22, y); for (let i = 0; i < 3; i++) cp(28, 63 + i, 4, 21, 67 + i);
-    tint(20, skirt ? 61 + n : 62, 7, 1, DK);
-    if (arms) { const c = at(31, 56); C(27, 57, 4, 1, c); C(28, 56, 2, 1, c); C(25, 57, 2, 1, sk.t); C(30, 58, 3, 1, at(30, 60)); }
+    for (let x = 25; x < 35; x++) { const c = at(skirt && x > 25 ? 33 : 30, skirt ? 60 : x > 29 ? 60 : x > 27 ? 61 : 62) || at(30, 60); C(x, x < 26 ? 59 : 58, 1, x > 33 || x < 26 ? 3 : 4, c); }   // 허벅지 (서 있을 때 다리 길이에 맞춤)
+    if (skirt) C(26, 58, 6, 1, at(30, 60)); tint(25, 61, 10, 1, DK); tint(26, 58, 3, 1, LT);
+    const n = skirt ? Math.max(1, Math.min(2, hem - 60)) : 0; if (n) { C(24, 60, 5, n, at(33, 60)); C(24, 60 + n, 5, 1, at(30, hem)); }
+    for (let y = 61 + (n || 1); y < 64; y++) cp(29, Math.min(63, Math.max(62, hem + 1)), 3, 25, y); for (let i = 0; i < 3; i++) cp(28, 63 + i, 4, 24, 64 + i);
+    tint(23, 61 + (n || 1), 7, 1, DK);
+    if (arms) { C(29, 57, 2, 1, at(31, 56)); C(27, 57, 2, 1, sk.t); C(30, 58, 3, 1, at(30, 60)); }
     return; }
   let hem = 59; while (hem < 64 && at(31, hem + 1) && at(32, hem + 1)) hem++;
   if (hem === 59) {   // 다리가 갈라진 옷
-    [0, 1].forEach(i => { const src = i ? [33, 33, 34, 35, 35] : [28, 28, 29, 30, 30], x0 = i ? 33 : 26; for (let r = 0; r < 4; r++) src.forEach((sx, k) => (r < 3 || (k > 0 && k < 4)) && C(x0 + k, 60 + r, 1, 1, at(sx, r < 2 ? 60 : 61)));
-      tint(x0 + 1, 61, 3, 1, LT); [61, 62, 62].forEach((r, k) => cp(i ? 33 : 28, r, 3, i ? 34 : 27, 64 + k)); for (let k = 0; k < 3; k++) cp(i ? 33 : 27, 63 + k, 4, i ? 34 : 26, 67 + k); });
-    C(27, 59, 10, 1, at(29, 59)); tint(24, 64, 16, 1, DK);
+    [0, 1].forEach(i => { const src = i ? [33, 33, 34, 35, 35] : [28, 28, 29, 30, 30], x0 = i ? 33 : 26; for (let r = 0; r < 3; r++) src.forEach((sx, k) => (r < 2 || (k > 0 && k < 4)) && C(x0 + k, 60 + r, 1, 1, at(sx, r < 1 ? 60 : 61)));
+      tint(x0 + 1, 61, 3, 1, LT); cp(i ? 33 : 28, 62, 3, i ? 34 : 27, 63); for (let k = 0; k < 3; k++) cp(i ? 33 : 27, 63 + k, 4, i ? 34 : 26, 64 + k); });
+    C(27, 59, 10, 1, at(29, 59)); tint(24, 63, 16, 1, DK);
   } else {   // 치마 · 긴 옷: 무릎 위로 펼쳐짐
-    const rows = [60, 60, 60, 61, 61]; if (hem === 60) rows.splice(3); for (let r = 62; r <= hem; r++) rows.push(r); while (rows.length > 7) rows.splice(1, 1); let y = 60; rows.forEach(r => { g.drawImage(t, 0, r * U, AVW, U, 0, y * U, AVW, U); y++; });
-    tint(27, 62, 4, 2, LT); tint(33, 62, 4, 2, LT); tint(31, 62, 2, y - 62, DK); const y1 = y;
-    for (; y < 67; y++) { cp(28, Math.min(62, hem + 1), 3, 28, y); cp(33, Math.min(62, hem + 1), 3, 33, y); } for (let k = Math.max(0, y - 67); k < 3; k++) { cp(27, 63 + k, 4, 27, 67 + k); cp(33, 63 + k, 4, 33, 67 + k); }
-    if (y1 < 67) tint(24, y1, 16, 1, DK); }
-  if (arms) [0, 1].forEach(i => { const m = (x, w) => i ? 64 - x - w : x, c = at(m(25, 1), 56); C(m(25, 2), 58, 2, 1, c); C(m(26, 2), 59, 2, 1, c); C(m(27, 2), 60, 2, 2, sk.t); C(m(27, 2), 61, 2, 1, sk.f); });   // 무릎에 얹은 손
+    const rows = [60, 60]; for (let r = 61; r <= hem; r++) rows.push(r); let y = 60; rows.forEach(r => { g.drawImage(t, 0, r * U, AVW, U, 0, y * U, AVW, U); y++; });
+    tint(27, 61, 4, 1, LT); tint(33, 61, 4, 1, LT); tint(31, 61, 2, y - 61, DK); const y1 = y;
+    for (; y < 64; y++) { cp(28, Math.min(62, hem + 1), 3, 28, y); cp(33, Math.min(62, hem + 1), 3, 33, y); } for (let k = y - 64; k < 3; k++) { cp(27, 63 + k, 4, 27, 64 + k); cp(33, 63 + k, 4, 33, 64 + k); }
+    if (y1 < 64) tint(24, y1, 16, 1, DK); }
+  if (arms) [0, 1].forEach(i => { const m = (x, w) => i ? 64 - x - w : x; g.clearRect(m(25, 1) * U, 58 * U, U, U); C(m(26, 2), 58, 2, 1, sk.t); C(m(27, 1), 59, 1, 1, sk.f); });   // 무릎에 얹은 손
 }
 /* 누운 몸: 팔은 옆으로 벌리고 다리는 살짝 벌림 */
 function avLieLimbs(g, skin, arms) {
   const U = AVU, D = g.getImageData(0, 0, AVW, AVH).data, at = (x, y) => { const i = ((y * U + 1) * AVW + x * U + 1) * 4; return D[i + 3] > 100 ? deToHex(D[i], D[i + 1], D[i + 2]) : null; }, C = (x, y, w, h, c) => { if (c) { g.fillStyle = c; g.fillRect(x * U, y * U, w * U, h * U); } };
   if (!at(31, 61)) { const t = document.createElement('canvas'); t.width = AVW; t.height = AVH; t.getContext('2d').drawImage(g.canvas, 0, 0); for (let y = 61; y < 70; y++) { const o = 1; g.clearRect(0, y * U, AVW, U); g.drawImage(t, 0, y * U, AVW / 2, U, -o * U, y * U, AVW / 2, U); g.drawImage(t, AVW / 2, y * U, AVW / 2, U, AVW / 2 + o * U, y * U, AVW / 2, U); } }
-  if (arms) [0, 1].forEach(i => { const m = (x, w) => i ? 64 - x - w : x, c = at(m(25, 1), 56); C(m(25, 2), 58, 2, 1, at(m(27, 1), 58)); C(m(23, 3), 55, 3, 1, c); C(m(22, 3), 56, 3, 1, c); C(m(21, 3), 57, 3, 1, c); C(m(20, 2), 57, 2, 2, ramp(skin).t); });
+  if (arms) [0, 1].forEach(i => { const m = (x, w) => i ? 64 - x - w : x, c = at(m(25, 1), 56); C(m(25, 2), 58, 2, 1, at(m(27, 1), 58)); C(m(23, 3), 55, 3, 1, c); C(m(22, 3), 56, 3, 1, c); C(m(21, 2), 57, 2, 1, ramp(skin).t); });
 }
 /* ---------- 방 안 걷기 ---------- */
 const AVSPD = 46;   // 방 픽셀/초
@@ -507,15 +507,15 @@ const avMoving = list => list.some(a => a.step);
 /* 가구별 앉는 자리 (가구 그림을 재서 맞춤) · hip = 상자 바닥에서 엉덩이까지 높이 · fx = 상자 왼쪽에서 비율
    mode: sit 앉기 · sleep 이불 덮고 누움(머리·어깨) · rot 옆으로 누움(rl: 머리 방향 -1 왼쪽 / 1 오른쪽) · behind = 가구 뒤에 그림 */
 const AV_SEAT = {
-  sofa: d => [[.27, .5, .725].map(fx => ({ m: 'sit', fx, hip: 20 })), [61, 38].map(hip => ({ m: 'sit', fx: .44, hip, dir: 1 })), [.22, .5, .78].map(fx => ({ m: 'sit', fx, hip: 42, dir: 2, behind: 1 })), [61, 38].map(hip => ({ m: 'sit', fx: .56, hip, dir: 3 }))][d],
-  loveseat: d => [[.325, .665].map(fx => ({ m: 'sit', fx, hip: 19 })), [54, 34].map(hip => ({ m: 'sit', fx: .4, hip, dir: 1 })), [.3, .7].map(fx => ({ m: 'sit', fx, hip: 40, dir: 2, behind: 1 })), [54, 34].map(hip => ({ m: 'sit', fx: .6, hip, dir: 3 }))][d],
+  sofa: d => [[.27, .5, .725].map(fx => ({ m: 'sit', fx, hip: 18 })), [61, 38].map(hip => ({ m: 'sit', fx: .36, hip, dir: 1 })), [.22, .5, .78].map(fx => ({ m: 'sit', fx, hip: 42, dir: 2, behind: 1 })), [61, 38].map(hip => ({ m: 'sit', fx: .64, hip, dir: 3 }))][d],
+  loveseat: d => [[.325, .665].map(fx => ({ m: 'sit', fx, hip: 17 })), [54, 34].map(hip => ({ m: 'sit', fx: .31, hip, dir: 1 })), [.3, .7].map(fx => ({ m: 'sit', fx, hip: 40, dir: 2, behind: 1 })), [54, 34].map(hip => ({ m: 'sit', fx: .69, hip, dir: 3 }))][d],
   armchair: d => [{ m: 'sit', fx: .5, hip: 18 }, { m: 'sit', fx: .44, hip: 22, dir: 1, fold: 25 }, { m: 'sit', fx: .5, hip: 34, dir: 2, behind: 1 }, { m: 'sit', fx: .56, hip: 22, dir: 3, fold: 25 }][d],
-  chair: d => [{ m: 'sit', fx: .5, hip: 18 }, { m: 'sit', fx: .45, hip: 23, dir: 1 }, { m: 'sit', fx: .5, hip: 24, dir: 2, behind: 1 }, { m: 'sit', fx: .55, hip: 23, dir: 3 }][d],
-  stool: () => ({ m: 'sit', fx: .5, hip: 20 }), ottoman: () => ({ m: 'sit', fx: .5, hip: 10 }), cushion: () => ({ m: 'sit', fx: .5, hip: 12 }),
+  chair: d => [{ m: 'sit', fx: .5, hip: 18 }, { m: 'sit', fx: .36, hip: 23, dir: 1 }, { m: 'sit', fx: .5, hip: 24, dir: 2, behind: 1 }, { m: 'sit', fx: .64, hip: 23, dir: 3 }][d],
+  stool: () => ({ m: 'sit', fx: .5, hip: 17 }), ottoman: () => ({ m: 'sit', fx: .5, hip: 10 }), cushion: () => ({ m: 'sit', fx: .5, hip: 12 }),
   sloth: () => ({ m: 'sit', fx: .33, hip: 15 }),
   bed: d => [[.27, .73].map(fx => ({ m: 'sleep', fx, chin: 76, fold: 75 })), [44, 26].map(cy => ({ m: 'rot', fx: .21, cy, rl: -1, foldX: 31 })), [.27, .5, .73].map(fx => ({ m: 'hide', fx, chin: 64 })), [44, 26].map(cy => ({ m: 'rot', fx: .81, cy, rl: 1, foldX: 67 }))][d],
   sbed: () => ({ m: 'sleep', fx: .5, chin: 85, fold: 84 }), canopy: () => [.3, .7].map(fx => ({ m: 'hide', fx, chin: 38 })),
-  lust: () => [.27, .5].map(fx => ({ m: 'sit', fx, hip: 18 }))   // 앉기 (오른쪽은 토끼 인형 자리)
+  lust: () => [.27, .5].map(fx => ({ m: 'sit', fx, hip: 16 }))   // 앉기 (오른쪽은 토끼 인형 자리)
 };
 /* 자리 여러 개(큰 소파·침대): 다른 사람이 쓰는 자리는 비켜서, 누른 곳에서 가까운 빈자리 */
 function avSeatTaken(owner, it) { const now = Date.now(), id = it.id || it.k, t = new Set();
