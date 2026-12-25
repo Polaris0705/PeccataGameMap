@@ -2132,16 +2132,6 @@ function roomSig(cv, room, opts) {
 }
 function paintRoomLazy(cv, room, opts) { if (!cv) return; const cssW = cv.clientWidth || RW * 2, want = Math.max(RW, Math.round(cssW * (window.devicePixelRatio || 1)));
   if (Math.abs(cv.width - want) > 1 || cv._sig !== roomSig(cv, room, opts)) paintRoom(cv, room, opts); }
-/* 가구 그림이 바닥에 닿는 너비 [왼쪽, 오른쪽] — 그림자가 가구보다 길어지지 않게 */
-let FSPAN = {}, FSPANV = -1;
-function footSpan(i, b) {
-  if (FSPANV !== IMGV) { FSPAN = {}; FSPANV = IMGV; }
-  const key = i.k + '|' + (i.dir || 0) + '|' + String(i.img || '').slice(-40); if (FSPAN[key]) return FSPAN[key];
-  let r = [4, b.w - 4]; try { const w = Math.ceil(b.w), h = Math.ceil(b.h), c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); snapCtx(g, 1); drawSprite(g, i.k, 0, 0, 0, null, null, i.dir, i.img);
-    const n = Math.min(7, h), d = g.getImageData(0, h - n, w, n).data; let a = w, z = -1; for (let y = 0; y < n; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 120) { if (x < a) a = x; if (x > z) z = x; }
-    if (z - a > 5) r = [a, z + 1]; } catch (e) {}
-  return FSPAN[key] = r;
-}
 function paintRoomTo(cv, g, room, opts) {
   RB = roomBounds(room); g.imageSmoothingEnabled = false; const S = cv.width / RW; snapCtx(g, S);
   const t = RM.t, edit = opts && opts.edit;
@@ -2154,7 +2144,7 @@ function paintRoomTo(cv, g, room, opts) {
   drawOrder(room).forEach(i => {
     const b = itemBox(i, room); if (!b) return; const f = FURN[i.k];
     if (AVL.length) avDrawList(g, AVL, f.wall || f.flat ? -1 : i.r + fd(i.k, i.dir) - .01);
-    if (i.r >= 0 && !f.flat && !f.top && !surfOf(i, room)) { g.fillStyle = 'rgba(30,15,5,.22)'; const q = footSpan(i, b), w = q[1] - q[0]; g.fillRect(b.x + q[0], b.y + b.h - 3, w, 3); g.fillRect(b.x + q[0] + 2, b.y + b.h, w - 4, 1); }
+    if (i.r >= 0 && !f.flat && !f.top && !surfOf(i, room)) { g.fillStyle = 'rgba(30,15,5,.22)'; g.fillRect(b.x + 3, b.y + b.h - 5, b.w - 6, 6); g.fillRect(b.x + 7, b.y + b.h + 1, b.w - 14, 2); }
     HI_MS = i.imgMs || 140; window.HI_NOBUNNY = AVL.some(a => a.pose && a.pose.hug && a.pose.item === (i.id || i.k)); window.HI_CLOSED = curtOn(CUO, i);
     drawSprite(g, i.k, b.x, b.y, t, i.id === dragId ? .35 : null, i.col, i.dir, i.img); window.HI_NOBUNNY = false; window.HI_CLOSED = false;
     if (i.wear && f.hang && typeof avDrawHung === 'function') avDrawHung(g, i, b, f.hang);
