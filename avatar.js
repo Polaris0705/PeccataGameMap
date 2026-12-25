@@ -43,56 +43,57 @@ const avView = dir => dir === 2 ? 2 : dir % 2 ? 1 : 0;
    HB 앞판 기준: 머리 17~42 · 목 43~45 · 몸통 46~55 · 팔 51~54 · 다리 56~60 · 발 61 · 머리숱 12~36 */
 const AV_OX = 8, AV_OY = 4;
 const AV_TOP = 17;
-const AV_BODY_MAP = [   // 줄 17~61 · B 피부 · C 그늘 · A 선
+const AV_BODY_MAP = [   // 줄 17~61 · B 피부 · C 그늘
   '....................BBBBBBBB....................',
-  '.................BBBBBBBBBBBBBB.................',
+  '..................BBBBBBBBBBBB..................',
+  '................BBBBBBBBBBBBBBBB................',
   '...............BBBBBBBBBBBBBBBBBB...............',
+  '..............BBBBBBBBBBBBBBBBBBBB..............',
+  '.............BBBBBBBBBBBBBBBBBBBBBB.............',
   '.............BBBBBBBBBBBBBBBBBBBBBB.............',
   '............BBBBBBBBBBBBBBBBBBBBBBBB............',
   '............BBBBBBBBBBBBBBBBBBBBBBBB............',
   '............BBBBBBBBBBBBBBBBBBBBBBBB............',
-  '...........BBBBBBBBBBBBBBBBBBBBBBBBBB...........',
-  '...........BBBBBBBBBBBBBBBBBBBBBBBBBB...........',
-  '..........BBBBBBBBBBBBBBBBBBBBBBBBBBBB..........',
-  '..........BBBBBBBBBBBBBBBBBBBBBBBBBBBB..........',
-  '..........BBBBBBBBBBBBBBBBBBBBBBBBBBBB..........',
-  '..........BBBBBBBBBBBBBBBBBBBBBBBBBBBB..........',
-  '..........BBBBBBBBBBBBBBBBBBBBBBBBBBBB..........',
-  '..........BBBBBBBBBBBBBBBBBBBBBBBBBBBB..........',
-  '...........BBBBBBBBBBBBBBBBBBBBBBBBBB...........',
-  '...........BBBBBBBBBBBBBBBBBBBBBBBBBB...........',
-  '...........BBBBBBBBBBBBBBBBBBBBBBBBBB...........',
-  '...........CBBBBBBBBBBBBBBBBBBBBBBBBC...........',
-  '...........ABBBBBBBBBBBBBBBBBBBBBBBBA...........',
   '............BBBBBBBBBBBBBBBBBBBBBBBB............',
-  '............ABBBBBBBBBBBBBBBBBBBBBBA............',
-  '.............CBBBBBBBBBBBBBBBBBBBBC.............',
-  '..............ACBBBBBBBBBBBBBBBBCA..............',
-  '...............CCCCBBBBBBBBBBCCCC...............',
-  '.................CCCCCCCCCCCCCC.................',
+  '...........BBBBBBBBBBBBBBBBBBBBBBBBBB...........',
+  '...........BBBBBBBBBBBBBBBBBBBBBBBBBB...........',
+  '...........BBBBBBBBBBBBBBBBBBBBBBBBBB...........',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '............BBBBBBBBBBBBBBBBBBBBBBBB............',
+  '.....................BBBBBB.....................',
+  '.....................BBBBBB.....................',
+  '.....................BBBBBB.....................',
   '....................BBBBBBBB....................',
-  '....................BBBBBBBB....................',
-  '....................BBBBBBBB....................',
-  '...................BBBBBBBBBB...................',
-  '...................BBBBBBBBBB...................',
-  '...................BBBBBBBBBB...................',
   '..................BBBBBBBBBBBB..................',
-  '..................BBBBBBBBBBBB..................',
   '.................BCBBBBBBBBBBCB.................',
   '.................BCBBBBBBBBBBCB.................',
+  '.................BC.BBBBBBBB.CB.................',
+  '.................BC.BBBBBBBB.CB.................',
+  '.................BC.BBBBBBBB.CB.................',
+  '.................BC.BBBBBBBB.CB.................',
   '.................BCBBBBBBBBBBCB.................',
   '.................BCBBBBBBBBBBCB.................',
-  '...................BBBBBBBBBB...................',
-  '...................BBBBAABBBB...................',
-  '....................BBBAABBB....................',
-  '....................BBBAABBB....................',
-  '....................BBBAABBB....................',
-  '....................BBBAABBB....................',
+  '....................BBB..BBB....................',
+  '....................BBB..BBB....................',
+  '....................BBB..BBB....................',
+  '....................BBB..BBB....................',
+  '....................BBB..BBB....................',
   '.....................CC..CC.....................'];
-const AV_HEADW = y => { const r = AV_BODY_MAP[y - AV_TOP]; if (!r || y > 42) return 0; const a = r.search(/[^.]/), b = r.length - [...r].reverse().join('').search(/[^.]/); return a < 0 ? 0 : (b - a) / 2; };   // 머리 반너비
-const AV_BALLF = { 13: 5, 14: 8, 15: 10, 16: 12, 17: 13, 18: 13, 19: 14, 20: 14, 21: 15, 22: 15, 23: 15, 24: 15, 25: 15, 26: 16, 27: 16, 28: 16, 29: 16, 30: 16, 31: 16, 32: 16, 33: 16, 34: 16, 35: 16, 36: 15 };
-const AV_TROW = { 46: [19, 28], 47: [19, 28], 48: [19, 28], 49: [18, 29], 50: [18, 29], 51: [19, 28], 52: [19, 28], 53: [19, 28], 54: [19, 28], 55: [19, 28] };
-const AV_TROWS = { 46: [21, 26], 47: [21, 26], 48: [21, 26], 49: [21, 26], 50: [21, 26], 51: [21, 26], 52: [21, 26], 53: [21, 26], 54: [21, 26], 55: [21, 26] };
+const AV_JAW = y => { const t = (y - 31) / 12.6; return t <= 0 ? 12 : t >= 1 ? 0 : 12 * Math.pow(1 - Math.pow(t, 2.3), .46); };   // 턱 반너비 (줄 31~43, 아래로 갈수록 갸름하게)
+const AV_HEADW = y => y > 42 ? 0 : AV_JAW(y);
+const AV_BALLF = { 13: 4, 14: 7, 15: 9, 16: 10, 17: 11, 18: 12, 19: 12, 20: 13, 21: 13, 22: 13, 23: 13, 24: 14, 25: 14, 26: 14, 27: 14, 28: 14, 29: 14, 30: 14, 31: 14, 32: 14, 33: 14, 34: 14, 35: 14, 36: 14 };
+const AV_TROW = { 46: [20, 27], 47: [19, 28], 48: [19, 28], 49: [19, 28], 50: [20, 27], 51: [20, 27], 52: [20, 27], 53: [20, 27], 54: [19, 28], 55: [19, 28] };   // 어깨 → 허리 → 엉덩이
+const AV_TROWS = { 46: [22, 25], 47: [21, 26], 48: [21, 26], 49: [21, 26], 50: [21, 25], 51: [21, 25], 52: [21, 25], 53: [21, 26], 54: [21, 26], 55: [21, 26] };
 /* 걷기 8장면 (0 = 서기 · 그림은 예전 그대로)
    옆: 발이 앞뒤로 벌어졌다 모임(sx) · 앞으로 나가는 발은 들림(sl) · 팔은 발과 반대로(ax)
    앞 · 뒤: 발(fl)과 팔(fa)이 번갈아 오르내림 · b = 몸 들썩임 */
@@ -112,22 +113,22 @@ function avP2(g, cfg, dir, step) {
   P.trow = (y, col, ex) => { ex = ex || 0; const t = (side ? AV_TROWS : AV_TROW)[Math.min(55, Math.max(46, y))]; R(t[0] - ex, y, t[1] - t[0] + 1 + ex * 2, 1, col); };
   P.torso = (col, y0, y1, ex) => { for (let y = y0; y <= y1; y++) P.trow(y, col, ex); };
   P.tw = () => side ? 4 : 6;
-  // 소매: 팔(줄 51~54) 중 위에서 n줄. 앞·뒤는 x 17~18 / 29~30, 옆은 x 22~24
-  P.arm = (col, n, wide) => { if (P.noArms) return; const k = Math.min(n == null ? 3 : n, 4), w0 = wide || 0, sh = ramp(col).f;
-    for (let i = 0; i < k; i++) { const y = 51 + i; if (side) { const o = Math.round(W.ax * (i + 1) / 4); R(22 - w0 + o, y, 3 + w0, 1, col); R(24 + o, y, 1, 1, sh); } else { const a = W.fa[0], b = W.fa[1]; R(17 - w0, y + a, 2 + w0, 1, col); R(18, y + a, 1, 1, sh); R(29, y + b, 2 + w0, 1, col); R(29, y + b, 1, 1, sh); } } };
+  // 소매: 팔(줄 47~55) 중 위에서 (n 1 = 반소매 · 기본 = 손목 · 4 = 손등). 앞·뒤는 x 17~18 / 29~30, 옆은 x 22~24
+  P.arm = (col, n, wide) => { if (P.noArms) return; const k = n === 1 ? 3 : n === 4 ? 8 : 7, w0 = wide || 0, sh = ramp(col).f;
+    for (let i = 0; i < k; i++) { const y = 47 + i; if (side) { const o = Math.round(W.ax * (i + 1) / 9); R(22 - w0 + o, y, 3 + w0, 1, col); R(24 + o, y, 1, 1, sh); } else [0, 1].forEach(q => { if (i >= k + W.fa[q]) return; const w = i ? w0 : 0; if (!i) R(q ? 29 : 18, y, 1, 1, col); else R(q ? 29 : 17 - w, y, 2 + w, 1, col); if (i) R(q ? 29 : 18, y, 1, 1, sh); }); } };
   return P;
 }
 function AV_BODY(P2) {
   const { R, H, M, sk, side, back, legs, lift } = P2, line = avOutHex(sk.t);
   const col = ch => ch === 'B' ? sk.t : ch === 'C' ? sk.f : ch === 'A' ? line : null;
-  for (let h = 70; h < 86; h++) { const J = t => t >= 1 ? 0 : 13 * Math.pow(1 - Math.pow(Math.max(0, t), 2.3), 1 / 2.1), t = (h / 2 + .25 - 34) / 9, U2 = AVU / 2, w = Math.round(J(t) * 2), n = Math.round(J(t + .11) * 2);   // 턱: 반 칸씩 둥글게
-    const px = (a, b, c) => { P2.g.fillStyle = c; P2.g.fillRect((a + 48 + AV_OX * 2) * U2, (h + AV_OY * 2) * U2, (b - a) * U2, U2); }; if (!w) continue; px(-w, w, sk.t); if (!back && t > .5) { px(-w, -n, sk.f); if (!side) px(n, w, sk.f); } }
-  AV_BODY_MAP.forEach((row, i) => { const y = AV_TOP + i; if (y > 55 || (side && y > 42) || (y > 34 && y < 43)) return;
-    for (let x = 0; x < 48; x++) { let ch = row[x]; if (ch === '.' || (P2.walk.b + P2.walk.fa[0] + P2.walk.fa[1] && y >= 51 && (x < 19 || x > 28))) continue;   // 걸을 때 팔은 아래에서
+  for (let h = 62; h < 88; h++) { const U2 = AVU / 2, y = h / 2 + .25, w = Math.round(AV_JAW(y) * 2), n = Math.round(AV_JAW(y + 1) * 2);   // 얼굴 아래쪽: 반 칸씩 둥글게
+    const px = (a, b, c) => { P2.g.fillStyle = c; P2.g.fillRect((a + 48 + AV_OX * 2) * U2, (h + AV_OY * 2) * U2, (b - a) * U2, U2); }; if (!w) continue; px(-w, w, sk.t); if (!back && y > 38) { px(-w, -n, sk.f); if (!side) px(n, w, sk.f); } }
+  AV_BODY_MAP.forEach((row, i) => { const y = AV_TOP + i; if (y > 55 || (side && y > 42) || (y > 30 && y < 43)) return;
+    for (let x = 0; x < 48; x++) { let ch = row[x]; if (ch === '.' || (P2.walk.b + P2.walk.fa[0] + P2.walk.fa[1] && y >= 47 && (x < 19 || x > 28))) continue;   // 걸을 때 팔은 아래에서
       if (y <= 42 && (back || (side && x >= 24))) ch = 'B';   // 뒷모습·옆모습 뒤쪽은 볼 그늘 없음
       R(x, y, 1, 1, col(ch)); } });
-  if (side) { R(21, 43, 6, 3, sk.t); for (let y = 46; y <= 55; y++) P2.trow(y, sk.t); for (let i = 0; i < 4; i++) { const o = Math.round(P2.walk.ax * (i + 1) / 4); R(22 + o, 51 + i, 3, 1, sk.t); R(24 + o, 51 + i, 1, 1, sk.f); } }
-  else if (P2.walk.b + P2.walk.fa[0] + P2.walk.fa[1]) P2.walk.fa.forEach((a, i) => { R(i ? 29 : 17, 51 + a, 2, 4, sk.t); R(i ? 29 : 18, 51 + a, 1, 4, sk.f); });
+  if (side) { R(22, 43, 4, 3, sk.t); for (let y = 46; y <= 55; y++) P2.trow(y, sk.t); for (let i = 0; i < 9; i++) { const o = Math.round(P2.walk.ax * (i + 1) / 9); R(22 + o, 47 + i, 3, 1, sk.t); R(24 + o, 47 + i, 1, 1, sk.f); } }
+  else if (P2.walk.b + P2.walk.fa[0] + P2.walk.fa[1]) P2.walk.fa.forEach((a, i) => { R(i ? 29 : 18, 47, 1, 1, sk.t); R(i ? 29 : 17, 48, 2, 8 + a, sk.t); R(i ? 29 : 18, 48, 1, 8 + a, sk.f); });
   legs.forEach(([x, w, l], i) => { P2.leg(i, 5, sk.t, sk.f); R(x + (i ? 0 : 1), 61 + l, 2, 1, sk.f); });
 }
 const avOutHex = hex => { const o = avOutCol(...deHex(hex)); return deToHex(o[0], o[1], o[2]); };
@@ -144,39 +145,39 @@ function AV_EYE1(P2, eye, C, x, flip) {
 }
 function AV_FACE(P2, eye, C) {
   const { R, side } = P2, mouth = '#5a4448';
-  if (side) { AV_EYE1(P2, eye, C, 15); R(14, 40, 2, 1, mouth); return; }
-  AV_EYE1(P2, eye, C, 17, false); AV_EYE1(P2, eye, C, 29, true);
+  if (side) { AV_EYE1(P2, eye, C, 16); R(15, 40, 2, 1, mouth); return; }
+  AV_EYE1(P2, eye, C, 18, false); AV_EYE1(P2, eye, C, 28, true);
   R(23, 40, 2, 1, mouth);
 }
 /* 머리카락 (단색) */
 function avStrand(R, x, y0, y1, w, col) { R(x, y0, w, y1 - y0, col); }
-const AV_BANGF = [36, 34, 33, 32, 31, 32, 33, 32, 31, 30, 31, 32, 31, 30, 31, 33, 32, 31, 32, 33, 34, 36];   // x 13~34 앞머리 끝(포함 안 함) — 옆은 길고 가운데는 짧게 갈라짐
-const AV_BANGS = [31, 32, 33, 32, 31, 32, 33, 34, 33, 32, 33, 34, 34, 35, 36, 38, 40];   // 옆모습 앞머리 끝 (x 7~23) — 귀 쪽으로 둥글게 내려옴
+const AV_BANGF = [36, 33, 32, 31, 32, 32, 31, 30, 29, 30, 31, 30, 31, 32, 31, 32, 33, 36];   // x 15~33 앞머리 끝(포함 안 함) — 옆은 길고 가운데는 짧게 갈라짐
+const AV_BANGS = [31, 32, 32, 31, 32, 33, 33, 32, 33, 34, 35, 36, 38, 40];   // 옆모습 앞머리 끝 (x 10~23) — 귀 쪽으로 둥글게 내려옴
 const AV_LOCK = { bob: 46, long: 50, wavy: 50, short: 39, braids: 41, pony: 41, bun: 41 };
-function avLockRows(to) { const r = []; for (let y = 34; y <= to; y++) { const t = to - y; r.push([y, t < 1 ? 11 : t < 2 ? 10 : t < 4 ? 9 : 8, t < 1 ? 12 : 13]); } return r; }
+function avLockRows(to) { const r = []; for (let y = 34; y <= to; y++) { const t = to - y; r.push([y, t < 1 ? 12 : t < 3 ? 11 : 10, t < 1 ? 13 : t < 3 ? 14 : 15]); } return r; }
 const AVH_HAIR = {
   back(P2, h, C) { const { R, H, side, back } = P2;
-    if (h === 'long' || h === 'wavy') { const x0 = side ? 21 : 7; R(x0, 30, 41 - x0, 22, C.t); for (let x = x0; x < 41; x++) R(x, 52, 1, [2, 3, 3, 1][(x - x0) % 4], C.t);
-      if (h === 'wavy') for (let y = 34; y < 54; y += 5) { R(x0 - 1, y, 1, 3, C.t); R(41, y + 2, 1, 3, C.t); } }
-    if (h === 'braids') (side ? [35] : [4, 38]).forEach(x => { for (let y = 37; y < 58; y += 3) { R(x + 1, y, 4, 3, C.t); R(x, y + 1, 6, 1, C.t); R(x + 1, y + 2, 4, 1, C.f); } R(x + 1, 58, 4, 2, '#c03050'); R(x + 2, 60, 2, 2, C.t); });
-    if (h === 'pony' && (back || side)) { const x = side ? 38 : 20; R(x, 16, 8, 26, C.t); R(x + 1, 42, 6, 3, C.t); R(x + 2, 45, 4, 2, C.t); R(x, 16, 1, 26, C.f); }
+    if (h === 'long' || h === 'wavy') { const x0 = side ? 22 : 9; R(x0, 30, 39 - x0, 22, C.t); for (let x = x0; x < 39; x++) R(x, 52, 1, [2, 3, 3, 1][(x - x0) % 4], C.t);
+      if (h === 'wavy') for (let y = 34; y < 54; y += 5) { R(x0 - 1, y, 1, 3, C.t); R(39, y + 2, 1, 3, C.t); } }
+    if (h === 'braids') (side ? [34] : [6, 36]).forEach(x => { for (let y = 37; y < 58; y += 3) { R(x + 1, y, 4, 3, C.t); R(x, y + 1, 6, 1, C.t); R(x + 1, y + 2, 4, 1, C.f); } R(x + 1, 58, 4, 2, '#c03050'); R(x + 2, 60, 2, 2, C.t); });
+    if (h === 'pony' && (back || side)) { const x = side ? 36 : 20; R(x, 16, 8, 26, C.t); R(x + 1, 42, 6, 3, C.t); R(x + 2, 45, 4, 2, C.t); R(x, 16, 1, 26, C.f); }
   },
   front(P2, h, C) { const { R, H, M, side, back } = P2, to = AV_LOCK[h] || 46;
     for (let y = 13; y <= 36; y++) { const hw = AV_BALLF[y]; for (let x = 24 - hw; x < 24 + hw; x++) {
       let on = true;
       if (back) on = true;
-      else if (side) on = !(x < 24 && y >= AV_BANGS[Math.max(0, x - 7)]);
-      else { const inWin = x >= 13 && x < 35; on = !(inWin && y >= AV_BANGF[x - 13]); }
+      else if (side) on = !(x < 24 && y >= AV_BANGS[Math.max(0, x - 10)]);
+      else { const inWin = x >= 15 && x < 33; on = !(inWin && y >= AV_BANGF[x - 15]); }
       if (on) R(x, y, 1, 1, C.t); } }
-    if (back) { for (let y = 37; y <= Math.min(Math.max(to, 43), 47); y++) H(y, Math.round(Math.max(8, 15 - Math.max(0, y - 40) * 1.6)), C.t);
+    if (back) { for (let y = 37; y <= Math.min(Math.max(to, 43), 47); y++) H(y, Math.round(Math.max(8, 14 - Math.max(0, y - 40) * 1.4)), C.t);
       if (h === 'pony') { R(20, 20, 8, 22, C.t); R(21, 42, 6, 3, C.t); R(22, 45, 4, 2, C.t); R(21, 20, 6, 2, '#c03050'); }
       if (h === 'bun') { for (let y = 6; y < 13; y++) H(y, [3, 5, 6, 6, 6, 6, 5][y - 6], C.t); }
       return; }
-    if (side) { const end = Math.max(to, 43); for (let y = 37; y <= end; y++) { const hr = y <= 42 ? 24 + Math.ceil(AV_HEADW(y)) + 1 : 0, lr = y <= to ? 40 - Math.max(0, y - to + 3) * 2 : 0; R(23, y, Math.max(hr, lr) - 23, 1, C.t); } }
+    if (side) { const end = Math.max(to, 43); for (let y = 37; y <= end; y++) { const hr = y <= 42 ? 24 + Math.ceil(AV_HEADW(y)) + 1 : 0, lr = y <= to ? 38 - Math.max(0, y - to + 3) * 2 : 0; R(23, y, Math.max(hr, lr) - 23, 1, C.t); } }
     else avLockRows(to).forEach(([y, a, b]) => M(a, y, b - a, 1, C.t));
     if (h === 'bun') { for (let y = 6; y < 13; y++) H(y, [3, 5, 6, 6, 6, 6, 5][y - 6], C.t); R(22, 8, 2, 1, C.l); }
-    if (h === 'pony' && !side) { R(40, 16, 4, 12, C.t); R(40, 16, 2, 2, '#c03050'); }
-    if (h === 'pony' && side) R(39, 17, 3, 3, '#c03050');
+    if (h === 'pony' && !side) { R(37, 16, 5, 13, C.t); R(38, 29, 3, 2, C.t); R(37, 17, 2, 3, '#c03050'); }
+    if (h === 'pony' && side) R(36, 18, 3, 3, '#c03050');
   }
 };
 /* 옷 — 몸통 46~55 (허리 53) · 소매 P2.arm(줄 51~53) · 다리 P2.legs(56~60) */
@@ -187,18 +188,18 @@ const AV_DRAW = {
     else if (s === 'mary') { R(x, 58 + l, w, 2, '#f8f4ea'); R(x + o, 60 + l, w + 1, 2, C.t); R(x + o, 60 + l, w + 1, 1, C.l); }
     else { R(x + o, 59 + l, w + 1, 3, C.t); R(x + o, 59 + l, w + 1, 1, C.l); } }); },
   bottom(P2, b, C) { const { R, H, legs, side } = P2, sk = r => side ? r - 2 : r;
-    if (b === 'pants' || b === 'shorts') { P2.torso(C.t, 53, 55); P2.trow(53, C.d); const n = b === 'pants' ? 4 : 1; [0, 1].forEach(i => P2.leg(i, n, C.t, C.f)); }
+    if (b === 'pants' || b === 'shorts') { P2.torso(C.t, 52, 55); P2.trow(52, C.d); const n = b === 'pants' ? 4 : 1; [0, 1].forEach(i => P2.leg(i, n, C.t, C.f)); }
     else if (b === 'skirt') { [7, 7, 7, 8, 8, 8, 9].forEach((h, i) => H(52 + i, sk(h), C.t)); H(58, sk(9), C.f); if (!side) for (let x = 17; x < 32; x += 3) R(x, 54, 1, 4, C.f); }
     else { [7, 7, 7, 8, 8, 8, 8, 9, 9].forEach((h, i) => H(52 + i, sk(h), C.t)); H(60, sk(9), C.f); if (!side) for (let x = 17; x < 32; x += 3) R(x, 54, 1, 6, C.f);
       if (b === 'hakama') { P2.trow(52, C.d); P2.trow(53, C.d); if (!side) H(51, 4, '#f4e6c8'); } } },
   top(P2, t, C) { const { R, H, M, side, back } = P2, front = !back && !side;
-    const body = col => P2.torso(col, 46, 52);
+    const body = col => P2.torso(col, 46, 51);
     if (['shirt', 'blouse', 'knit', 'gakuran'].includes(t)) { body(C.t); P2.arm(C.t); }
-    if (t === 'shirt' && front) { R(20, 46, 3, 1, C.L); R(25, 46, 3, 1, C.L); R(23, 47, 2, 6, C.l); R(23, 48, 1, 1, C.f); R(23, 51, 1, 1, C.f); }
+    if (t === 'shirt' && front) { R(20, 46, 3, 1, C.L); R(25, 46, 3, 1, C.L); R(23, 47, 2, 5, C.l); R(24, 47, 1, 5, C.f); R(21, 47, 2, 1, C.f); R(25, 47, 2, 1, C.f); }
     if (t === 'blouse' && front) { R(21, 46, 6, 2, '#c03050'); R(22, 46, 4, 2, '#a02040'); R(21, 48, 2, 2, '#c03050'); R(25, 48, 2, 2, '#c03050'); }
     if (t === 'knit') { for (let y = 48; y < 53; y += 2) P2.trow(y, C.l); if (!back) H(46, 3, C.d); }
     if (t === 'gakuran') { H(46, 4, C.d); if (front) { R(23, 47, 2, 6, C.d); [48, 50, 52].forEach(y => R(23, y, 2, 1, '#e0b050')); } }
-    if (t === 'vest') { body('#f4f0e6'); P2.arm('#f4f0e6'); P2.torso(C.t, 48, 52); if (front) { R(21, 46, 6, 4, '#f4f0e6'); R(23, 47, 2, 5, '#5a2a3a'); } }
+    if (t === 'vest') { body('#f4f0e6'); P2.arm('#f4f0e6'); P2.torso(C.t, 48, 51); if (front) { R(21, 46, 6, 4, '#f4f0e6'); R(23, 47, 2, 5, '#5a2a3a'); } }
     if (t === 'yagasuri') { body(C.t); P2.arm(C.t, 3, 1); for (let y = 47; y < 53; y += 3) for (let x = side ? 21 : 20 + (y % 2 ? 2 : 0); x < (side ? 27 : 28); x += 4) { R(x, y, 1, 2, C.L); R(x + 1, y + 1, 1, 1, C.L); } if (front) { R(21, 46, 1, 3, '#f4f0e6'); R(26, 46, 1, 3, '#f4f0e6'); } } },
   one(P2, o, C) { const { R, H, M, side, back, legs } = P2, front = !back && !side, na = P2.noArms;
     const body = col => P2.torso(col, 46, 52), sk = r => side ? r - 2 : r;
@@ -206,18 +207,18 @@ const AV_DRAW = {
     if (o === 'maid') { skirt(C.t, [7, 7, 8, 8, 9, 9]); H(58, sk(9), C.f); body(C.t); P2.arm(C.t); if (!na) { if (side) R(21, 46, 6, 3, C.t); else M(16, 46, 4, 3, C.t); }
       if (!back) { for (let y = 48; y < 58; y++) H(y, side ? 2 : 3, '#f8f4ea', side ? -2 : 0); H(57, side ? 3 : 4, '#e8e0d0', side ? -2 : 0); if (front) { H(46, 3, '#f8f4ea'); R(22, 47, 4, 1, '#c03050'); } }
       else { R(20, 51, 8, 2, '#f8f4ea'); R(18, 49, 3, 3, '#f8f4ea'); R(27, 49, 3, 3, '#f8f4ea'); } }
-    if (o === 'kimono') { skirt(C.t, [6, 6, 6, 6, 6, 7, 7, 7, 7]); body(C.t); P2.arm(C.t, 4, 1); if (!na) { if (side) R(20, 51, 5, 5, C.t); else M(14, 51, 4, 5, C.t); }
+    if (o === 'kimono') { skirt(C.t, [6, 6, 6, 6, 6, 7, 7, 7, 7]); body(C.t); P2.arm(C.t, 4, 1); if (!na) { if (side) R(20, 51, 5, 5, C.t); else M(14, 49, 4, 6, C.t); }
       P2.trow(49, '#e0b050'); P2.trow(50, '#c89030'); P2.trow(51, '#e0b050'); [[19, 55], [27, 57], [22, 59]].forEach(([x, y]) => (!side || (x > 20 && x < 27)) && R(x, y, 2, 2, C.L));
       if (front) { R(21, 46, 1, 3, '#f4f0e6'); R(26, 46, 1, 3, '#f4f0e6'); R(23, 52, 2, 9, C.f); } if (back) R(19, 48, 10, 5, '#e0b050'); }
     if (o === 'dress') { skirt(C.t, [7, 8, 9, 9, 10, 10]); H(58, sk(10), C.l); body(C.t); P2.arm(C.l, 1, 1); if (!side) for (let x = 16; x < 33; x += 4) R(x, 54, 1, 4, C.f); if (!back) H(46, 3, '#f8f4ea'); }
     if (o === 'coat') { body(C.t); P2.arm(C.t); skirt(C.t, [7, 7, 7, 8, 8, 8]); H(58, sk(8), C.f); for (let y = 46; y < 50; y++) H(y, side ? 6 : 8, C.l); H(49, side ? 6 : 8, C.f);
       if (front) { R(23, 50, 2, 8, C.d); R(26, 51, 2, 1, '#e0b050'); R(26, 54, 2, 1, '#e0b050'); } }
     if (o === 'butler') { [0, 1].forEach(i => P2.leg(i, 4, C.t, C.d)); body(C.t); P2.torso(C.t, 53, 55); P2.arm(C.t);
-      if (!side) { R(17, 53, 3, 5, C.t); R(28, 53, 3, 5, C.t); } if (back) R(19, 53, 10, 5, C.t);
-      if (front) { R(21, 46, 6, 5, '#f8f4ea'); R(21, 46, 6, 2, '#24242e'); R(23, 48, 2, 1, '#24242e'); R(20, 46, 1, 6, C.l); R(27, 46, 1, 6, C.l); } } },
+      if (!side) { R(19, 53, 2, 5, C.t); R(27, 53, 2, 5, C.t); } if (back) R(19, 53, 10, 5, C.t);
+      if (front) { R(21, 46, 6, 5, '#f8f4ea'); R(21, 46, 6, 2, '#24242e'); R(23, 48, 2, 1, '#24242e'); R(20, 46, 1, 6, C.L); R(27, 46, 1, 6, C.L); R(23, 51, 2, 5, C.d); } } },
   face(P2, f, C) { const { R, side, back } = P2; if (back) return;
-    if (f === 'blush') { if (side) { R(15, 38, 3, 1, C.t); R(16, 39, 1, 1, C.l); } else { R(15, 38, 3, 1, C.t); R(30, 38, 3, 1, C.t); R(16, 39, 1, 1, C.l); R(31, 39, 1, 1, C.l); } }
-    if (f === 'scar') { const x = side ? 15 : 14; R(x, 36, 1, 1, C.d); R(x + 1, 37, 1, 1, C.d); R(x + 2, 38, 1, 1, C.d); R(x, 38, 1, 1, C.t); R(x + 2, 36, 1, 1, C.t); } },
+    if (f === 'blush') { if (side) { R(15, 38, 3, 1, C.t); R(16, 39, 1, 1, C.l); } else { R(16, 38, 3, 1, C.t); R(29, 38, 3, 1, C.t); R(17, 39, 1, 1, C.l); R(30, 39, 1, 1, C.l); } }
+    if (f === 'scar') { const x = side ? 16 : 15; R(x, 36, 1, 1, C.d); R(x + 1, 37, 1, 1, C.d); R(x + 2, 38, 1, 1, C.d); R(x, 38, 1, 1, C.t); R(x + 2, 36, 1, 1, C.t); } },
   outer(P2, o, C, D) { const { R, H, M, side, back } = P2, front = !back && !side, sk = r => side ? r - 2 : r, T = side ? AV_TROWS : AV_TROW;
     const row = (y, col, gap) => { const t = T[Math.min(55, Math.max(46, y))]; if (!gap || !front) return R(t[0], y, t[1] - t[0] + 1, 1, col); R(t[0], y, gap[0] - t[0], 1, col); R(gap[1] + 1, y, t[1] - gap[1], 1, col); };
     const skirt = (y0, rows, col) => rows.forEach((h, i) => H(y0 + i, sk(h), col));
@@ -236,18 +237,18 @@ const AV_DRAW = {
       for (let y = 46; y < 50; y++) H(y, side ? 6 : 8, C.l); H(49, side ? 6 : 8, C.f);
       if (front) { R(23, 50, 2, sr.length + 3, C.d); R(26, 51, 2, 1, '#e0b050'); R(26, 54, 2, 1, '#e0b050'); } } },
   hat(P2, h, C) { const { side, back } = P2, dn = h === 'fedora' || h === 'cap' ? 8 : 2, R = (x, y, w, hh, c) => P2.R(x, y + dn, w, hh, c), H = (y, hw, c, o) => P2.H(y + dn, hw, c, o);   // 모자는 머리에 눌러쓰게
-    if (h === 'fedora') { H(11, 22, C.t); H(12, 20, C.d); for (let y = 1; y < 11; y++) H(y, y < 3 ? 11 : 13, C.t); H(8, 13, '#24161e'); H(9, 13, '#24161e'); R(15, 3, 6, 1, C.l); }
-    if (h === 'cap') { for (let y = 3; y < 12; y++) H(y, y < 5 ? 15 : 19, C.t); H(3, 15, C.l); H(10, 19, C.d); if (!back) { if (side) R(1, 12, 12, 2, '#14141a'); else { H(12, 15, '#14141a'); H(13, 12, '#14141a'); } R(22, 5, 4, 4, '#e0b050'); } }
-    if (h === 'ribbon') { const x = side ? 30 : 33; R(x - 6, 5, 6, 7, C.t); R(x + 1, 5, 6, 7, C.t); R(x - 1, 7, 3, 3, C.d); R(x - 6, 6, 2, 5, C.l); R(x - 3, 12, 2, 3, C.t); R(x + 2, 12, 2, 3, C.t); }
+    if (h === 'fedora') { H(11, 19, C.t); H(12, 17, C.d); for (let y = 2; y < 11; y++) H(y, y < 4 ? 9 : 11, C.t); H(8, 11, '#24161e'); H(9, 11, '#24161e'); R(16, 4, 5, 1, C.l); }
+    if (h === 'cap') { for (let y = 3; y < 12; y++) H(y, y < 5 ? 13 : 16, C.t); H(3, 13, C.l); H(10, 16, C.d); if (!back) { if (side) R(4, 12, 11, 2, '#14141a'); else { H(12, 13, '#14141a'); H(13, 10, '#14141a'); } R(22, 5, 4, 4, '#e0b050'); } }
+    if (h === 'ribbon') { const x = side ? 29 : 31; R(x - 6, 5, 6, 7, C.t); R(x + 1, 5, 6, 7, C.t); R(x - 1, 7, 3, 3, C.d); R(x - 6, 6, 2, 5, C.l); R(x - 3, 12, 2, 3, C.t); R(x + 2, 12, 2, 3, C.t); }
     if (h === 'bonnet') { const top = dx => { for (let y = 13; y < 26; y++) if ((AV_BALLF[y] || 0) > dx) return y; return 26; };   // 머리 윤곽을 따라 둥글게 두른 프릴 띠
       if (side) { for (let y = 13; y < 24; y++) { const w = y > 20 ? 3 : 4, x = 23 - (w >> 1); P2.R(x, y - 1, w, 1, C.t); if (y % 2) P2.R(x - 1, y - 1, 1, 1, C.t); } P2.R(21, 11, 5, 1, C.t); }
       else for (let x = 11; x < 37; x++) { const dx = x < 24 ? 23 - x : x - 24, y = top(dx); P2.R(x, y - 1, 1, back ? 2 : 3, C.t); if (x % 3) P2.R(x, y - 2, 1, 1, C.t); }
       if (!side && !back) { P2.R(20, 12, 3, 3, '#c03050'); P2.R(25, 12, 3, 3, '#c03050'); P2.R(23, 13, 2, 1, '#8a1c38'); } } },
   acc(P2, a, C) { const { R, H, M, side, back } = P2; if (back && a !== 'muffler') return;
     const ring = x => { R(x - 1, 32, 6, 1, C.t); R(x - 1, 39, 6, 1, C.t); R(x - 2, 33, 1, 6, C.t); R(x + 4, 33, 1, 6, C.t); R(x, 33, 2, 1, C.L); };
-    if (a === 'glasses') { if (side) ring(14); else { ring(16); ring(28); R(21, 35, 6, 1, C.t); } }
-    if (a === 'monocle') { const x = side ? 14 : 28; ring(x); R(x + 4, 39, 1, 8, C.d); }
-    if (a === 'flower') { const x = side ? 32 : 10, y = 20; R(x - 1, y - 3, 3, 7, C.t); R(x - 3, y - 1, 7, 3, C.t); R(x, y, 1, 1, '#ffe27a'); R(x - 1, y - 2, 1, 1, C.L); }
+    if (a === 'glasses') { if (side) ring(15); else { ring(17); ring(27); R(22, 35, 4, 1, C.t); } }
+    if (a === 'monocle') { const x = side ? 15 : 27; ring(x); R(x + 4, 39, 1, 8, C.d); }
+    if (a === 'flower') { const x = side ? 32 : 12, y = 20; R(x - 1, y - 3, 3, 7, C.t); R(x - 3, y - 1, 7, 3, C.t); R(x, y, 1, 1, '#ffe27a'); R(x - 1, y - 2, 1, 1, C.L); }
     if (a === 'muffler') { const w = side ? 5 : 7; H(42, w, C.t); H(43, w, C.l); H(44, w, C.t); H(45, w, C.f); if (!back) { const x = side ? 17 : 26; R(x, 46, 3, 7, C.t); R(x, 52, 3, 1, C.f); } } }
 };
 /* 예전 크기 그림 → 몇 배로 늘려서 어디에: 64×72 계열(설계 1칸 = 1·2·4점)은 그대로 늘림, 48×68 계열은 가운데 아래(+8, +4) */
@@ -281,8 +282,11 @@ function avShade(g, key, P2) {
         if (Y > 25 && Math.abs(v - Math.round(v)) * hw / 3.1 < .5 && Math.abs(u) < .9) col = dk;   // 결 (아래쪽만)
         const yb = 18 + Math.round(4 * u * u), j = [1, 1, 2, 2, 1, 1, 2][(X + 70) % 7]; if (k === 'hairF' && Math.abs(u) < .8 && Y >= yb && Y < yb + j) col = C.l;   // 윤기
         if (!(long && Y > 28) && (!at(x, y + 1) || (!at(x + 1, y) && Y > 20))) col = dk; } }
-    else if (k === 'body') { if (Y >= 43 && Y <= 45) col = C.f; else if (!P2.back && Y === 38 && (P2.side ? X === 17 || X === 18 : X === 14 || X === 15 || X === 32 || X === 33)) col = avMix(hex, '#f07878', .3); }   // 목 그늘 · 옅은 볼
-    else if (!at(x + 1, y) && at(x - 1, y)) col = C.f;                            // 옷 · 소품: 오른쪽 가장자리만
+    else if (k === 'body') { if (Y >= 43 && Y <= 45) col = C.f; else if (!P2.back && Y === 38 && (P2.side ? X === 18 || X === 19 : X === 16 || X === 17 || X === 30 || X === 31)) col = avMix(hex, '#f07878', .3); }   // 목 그늘 · 옅은 볼
+    else if (k !== 'hat' && k !== 'acc' && k !== 'shoes' && Y === 46) col = C.f;   // 턱 밑 그늘
+    else if (!at(x + 1, y) && at(x - 1, y)) col = C.f;
+    else if (k !== 'hat' && k !== 'acc' && k !== 'shoes' && !P2.side && X > 24 && X < 29 && Y > 48 && Y < 56 && !at(x + 2, y)) col = C.f;   // 몸통 오른쪽을 둥글게
+    else if (!at(x - 1, y) && at(x + 2, y) && k !== 'acc') col = C.l;                            // 옷 · 소품: 오른쪽 가장자리만
     if (col !== hex) { g.fillStyle = col; g.fillRect(x * AVU, y * AVU, AVU, AVU); } }
 }
 function avDrawLayer0(P2, key) {
@@ -355,7 +359,7 @@ function avSprite(cfg, dir, step) {
   const vw0 = avView(dir); let sig = ''; for (const k in AVOV) { const o = AVOV[k], n = o.n && o.n[vw0]; if (n > 1) sig += k + animFrame(n, (o.ms || {})[vw0], (o.fms || {})[vw0]) + ','; }
   const key = JSON.stringify(cfg) + '|' + dir + '|' + step + '|' + sig; if (AVC[key]) return AVC[key];
   if (Object.keys(AVC).length > 700) avClr();
-  const ps = step > 8 ? step : 0; if (ps) step = 0;   // 자세: 9 앉기 · 10 눕기
+  const ps = step > 8 ? step : 0; if (ps) step = 0;   // 자세: 9 앉기 · 10 눕기(팔 벌림) · 11 눕기(이불 속 · 옆으로)
   const c = document.createElement('canvas'); c.width = AVW; c.height = AVH; const g = c.getContext('2d'), P2 = avP2(g, cfg, dir, step), vw = avView(dir);
   let pending = false, G = g, PP = P2;
   // 몸을 고쳐서 팔 등이 없어진 자리에는 옷(상의·한 벌·하의)도 안 그림
@@ -382,7 +386,7 @@ function avSprite(cfg, dir, step) {
   if (cfg.one) item('one'); else { item('bottom'); item('top'); }
   if (cfg.outer && !custom('outer')) { const id = cfg.outer, dk = 'outerD:' + id, nk = 'outer:' + id, has = k => AVOV[k] && AVOV[k].pics && AVOV[k].pics[vw];   // 원피스 위면 드레스용 그림 (없으면 고친 보통 그림 → 원래 그림)
     layer(cfg.one && (has(dk) || !has(nk)) ? dk : nk); }
-  if (ps) { const arms = !bsrc && !P2.noArms && cfg.outer !== 'cape'; if (ps === 9) avSitLegs(g, vw, cfg.skin, arms); else if (vw === 0) avLieLimbs(g, cfg.skin, arms); g.globalCompositeOperation = 'destination-over'; backHair(); g.globalCompositeOperation = 'source-over'; }
+  if (ps) { const arms = !bsrc && !P2.noArms && cfg.outer !== 'cape'; if (ps === 9) avSitLegs(g, vw, cfg.skin, arms); else if (ps === 10 && vw === 0) avLieLimbs(g, cfg.skin, arms); g.globalCompositeOperation = 'destination-over'; backHair(); g.globalCompositeOperation = 'source-over'; }
   if (vw !== 2) drop(0, () => { const ek = 'eye:' + (AV_ITEMS.eye[cfg.eye] ? cfg.eye : 'round'), eo = AVOV[ek], anim = eo && eo.n && eo.n[vw] > 1;
     if (cfg.blink && !anim) {   // 깜빡임: 눈 그림을 세로 한 줄(아래에서 둘째 칸)로 눌러 감은 눈으로
       const t = document.createElement('canvas'); t.width = AVW; t.height = AVH; const tg = t.getContext('2d'), sg = G; G = tg; PP = avP2(tg, cfg, dir, step); layer(ek); G = sg; PP = P2;
@@ -405,6 +409,8 @@ function avSprite(cfg, dir, step) {
   if (cfg.hair && vw === 2) drop(0, () => layer('hairB:' + cfg.hair));
   if (cfg.hair) drop(0, () => layer('hairF:' + cfg.hair));
   if (cfg.acc === 'muffler') item('acc'); else drop(0, () => item('acc')); drop(0, () => item('hat'));
+  if (!ps) {   // 서기 · 걷기: 다리를 2칸 길게 (윗몸을 올리고 종아리 줄을 늘림 — 고친 그림 · 치마도 똑같이)
+    const t = tmp(), U = AVU; t.getContext('2d').drawImage(c, 0, 0); g.clearRect(0, 0, AVW, 61 * U); g.drawImage(t, 0, 2 * U, AVW, 59 * U, 0, 0, AVW, 59 * U); [59, 60].forEach(y => g.drawImage(t, 0, 61 * U, AVW, U, 0, y * U, AVW, U)); }
   // 외곽선 자동
   const d = g.getImageData(0, 0, AVW, AVH), p = d.data, src = p.slice();
   for (let y = 0; y < AVH; y++) for (let x = 0; x < AVW; x++) { const k = (y * AVW + x) * 4; if (src[k + 3]) continue;
@@ -423,6 +429,7 @@ function avSitLegs(g, vw, skin, arms) {
   const tint = (x, y, w, h, c) => { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = c; g.fillRect(x * U, y * U, w * U, h * U); g.restore(); }, DK = 'rgba(20,10,24,.24)', LT = 'rgba(255,250,240,.13)';
   if (vw === 2) { g.clearRect(0, 61 * U, AVW, AVH); g.drawImage(t, 0, 65 * U, AVW, AVH - 65 * U, 0, 61 * U, AVW, AVH - 65 * U); return; }
   g.clearRect(0, 60 * U, AVW, AVH); const sk = ramp(skin);
+  if (arms && vw === 0) { g.clearRect(25 * U, 58 * U, 2 * U, 2 * U); g.clearRect(37 * U, 58 * U, 2 * U, 2 * U); }
   if (vw === 1) {
     let hem = 59; while (hem < 64 && at(27, hem + 1)) hem++; const skirt = hem > 59;
     g.clearRect(0, 58 * U, 29 * U, AVH); g.clearRect(35 * U, 58 * U, AVW, AVH);
@@ -449,7 +456,7 @@ function avSitLegs(g, vw, skin, arms) {
 function avLieLimbs(g, skin, arms) {
   const U = AVU, D = g.getImageData(0, 0, AVW, AVH).data, at = (x, y) => { const i = ((y * U + 1) * AVW + x * U + 1) * 4; return D[i + 3] > 100 ? deToHex(D[i], D[i + 1], D[i + 2]) : null; }, C = (x, y, w, h, c) => { if (c) { g.fillStyle = c; g.fillRect(x * U, y * U, w * U, h * U); } };
   if (!at(31, 61)) { const t = document.createElement('canvas'); t.width = AVW; t.height = AVH; t.getContext('2d').drawImage(g.canvas, 0, 0); for (let y = 61; y < 70; y++) { const o = 1; g.clearRect(0, y * U, AVW, U); g.drawImage(t, 0, y * U, AVW / 2, U, -o * U, y * U, AVW / 2, U); g.drawImage(t, AVW / 2, y * U, AVW / 2, U, AVW / 2 + o * U, y * U, AVW / 2, U); } }
-  if (arms) [0, 1].forEach(i => { const m = (x, w) => i ? 64 - x - w : x, c = at(m(25, 1), 56); C(m(25, 2), 58, 2, 1, at(m(27, 1), 58)); C(m(23, 3), 55, 3, 1, c); C(m(22, 3), 56, 3, 1, c); C(m(21, 3), 57, 3, 1, c); C(m(20, 2), 57, 2, 2, ramp(skin).t); });
+  if (arms) [0, 1].forEach(i => { const m = (x, w) => i ? 64 - x - w : x, c = at(m(25, 1), 56); g.clearRect(m(25, 2) * U, 56 * U, 2 * U, 4 * U); C(m(25, 2), 54, 2, 1, c); C(m(24, 3), 54, 3, 1, c); C(m(23, 3), 55, 3, 1, c); C(m(22, 3), 56, 3, 1, c); C(m(21, 3), 57, 3, 1, c); C(m(20, 2), 57, 2, 2, ramp(skin).t); });
 }
 /* ---------- 방 안 걷기 ---------- */
 const AVSPD = 46;   // 방 픽셀/초
@@ -478,7 +485,7 @@ function avDrawList(g, list, maxDepth) {
   list.forEach(a => { if (a.done) return; const depth = ((a.pose ? a.pose.dy : a.y) - FY) / T; if (depth >= maxDepth) return; a.done = true;
     if (!a.cfg) return; if (a.pose) return avDrawPose(g, a);
     const sp = avSprite(avBlinkCfg(a.cfg, a.uid), a.dir, a.step), S = g._S || 1, R = avRS(S), w = AVW * R, h = AVH * R, x = Math.round((a.x - w / 2) * S) / S, y = Math.round((a.y - 66 * AVU * R + 1 + (AV_WALK[a.step] || AV_WALK[0]).b) * S) / S;
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = avSmooth(S); g.fillStyle = 'rgba(20,10,5,.28)'; (g._fr || g.fillRect.bind(g))(Math.round((a.x - 9) * S), Math.round((a.y - 1) * S), Math.round(18 * S), Math.round(2 * S));
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = avSmooth(S); g.fillStyle = 'rgba(20,10,5,.28)'; (g._fr || g.fillRect.bind(g))(Math.round((a.x - 6) * S), Math.round((a.y - 1) * S), Math.round(12 * S), Math.round(2 * S));
     g.drawImage(sp, Math.round(x * S), Math.round(y * S), Math.round(w * S), Math.round(h * S));
     g.restore(); });
 }
@@ -506,15 +513,15 @@ const avMoving = list => list.some(a => a.step);
 /* 가구별 앉는 자리 (가구 그림을 재서 맞춤) · hip = 상자 바닥에서 엉덩이까지 높이 · fx = 상자 왼쪽에서 비율
    mode: sit 앉기 · sleep 이불 덮고 누움(머리·어깨) · rot 옆으로 누움(rl: 머리 방향 -1 왼쪽 / 1 오른쪽) · behind = 가구 뒤에 그림 */
 const AV_SEAT = {
-  sofa: d => [[.22, .5, .78].map(fx => ({ m: 'sit', fx, hip: 20 })), [82, 34].map(hip => ({ m: 'sit', fx: .42, hip, dir: 1 })), [.22, .5, .78].map(fx => ({ m: 'sit', fx, hip: 42, dir: 2, behind: 1 })), [82, 34].map(hip => ({ m: 'sit', fx: .58, hip, dir: 3 }))][d],
-  loveseat: d => [[.3, .7].map(fx => ({ m: 'sit', fx, hip: 19 })), [60, 32].map(hip => ({ m: 'sit', fx: .42, hip, dir: 1 })), [.3, .7].map(fx => ({ m: 'sit', fx, hip: 40, dir: 2, behind: 1 })), [60, 32].map(hip => ({ m: 'sit', fx: .58, hip, dir: 3 }))][d],
-  armchair: d => [{ m: 'sit', fx: .5, hip: 18 }, { m: 'sit', fx: .42, hip: 26, dir: 1 }, { m: 'sit', fx: .5, hip: 34, dir: 2, behind: 1 }, { m: 'sit', fx: .58, hip: 26, dir: 3 }][d],
-  chair: d => [{ m: 'sit', fx: .5, hip: 18 }, { m: 'sit', fx: .45, hip: 18, dir: 1 }, { m: 'sit', fx: .5, hip: 24, dir: 2, behind: 1 }, { m: 'sit', fx: .55, hip: 18, dir: 3 }][d],
+  sofa: d => [[.27, .5, .725].map(fx => ({ m: 'sit', fx, hip: 20 })), [61, 38].map(hip => ({ m: 'sit', fx: .44, hip, dir: 1 })), [.22, .5, .78].map(fx => ({ m: 'sit', fx, hip: 42, dir: 2, behind: 1 })), [61, 38].map(hip => ({ m: 'sit', fx: .56, hip, dir: 3 }))][d],
+  loveseat: d => [[.325, .665].map(fx => ({ m: 'sit', fx, hip: 19 })), [54, 34].map(hip => ({ m: 'sit', fx: .4, hip, dir: 1 })), [.3, .7].map(fx => ({ m: 'sit', fx, hip: 40, dir: 2, behind: 1 })), [54, 34].map(hip => ({ m: 'sit', fx: .6, hip, dir: 3 }))][d],
+  armchair: d => [{ m: 'sit', fx: .5, hip: 18 }, { m: 'sit', fx: .44, hip: 22, dir: 1, fold: 25 }, { m: 'sit', fx: .5, hip: 34, dir: 2, behind: 1 }, { m: 'sit', fx: .56, hip: 22, dir: 3, fold: 25 }][d],
+  chair: d => [{ m: 'sit', fx: .5, hip: 18 }, { m: 'sit', fx: .45, hip: 23, dir: 1 }, { m: 'sit', fx: .5, hip: 24, dir: 2, behind: 1 }, { m: 'sit', fx: .55, hip: 23, dir: 3 }][d],
   stool: () => ({ m: 'sit', fx: .5, hip: 20 }), ottoman: () => ({ m: 'sit', fx: .5, hip: 10 }), cushion: () => ({ m: 'sit', fx: .5, hip: 12 }),
   sloth: () => ({ m: 'sit', fx: .33, hip: 15 }),
-  bed: d => [[.27, .73].map(fx => ({ m: 'sleep', fx, chin: 71, fold: 64 })), [44, 26].map(cy => ({ m: 'rot', fx: .21, cy, rl: -1, foldX: 31 })), [.27, .5, .73].map(fx => ({ m: 'hide', fx, chin: 64 })), [44, 26].map(cy => ({ m: 'rot', fx: .81, cy, rl: 1, foldX: 67 }))][d],
-  sbed: () => ({ m: 'sleep', fx: .5, chin: 75, fold: 69 }), canopy: () => [.3, .7].map(fx => ({ m: 'hide', fx, chin: 38 })),
-  lust: () => [.3, .5].map(fx => ({ m: 'sit', fx, hip: 18 }))   // 앉기 (오른쪽은 토끼 인형 자리)
+  bed: d => [[.27, .73].map(fx => ({ m: 'sleep', fx, chin: 76, fold: 75 })), [44, 26].map(cy => ({ m: 'rot', fx: .21, cy, rl: -1, foldX: 31 })), [.27, .5, .73].map(fx => ({ m: 'hide', fx, chin: 64 })), [44, 26].map(cy => ({ m: 'rot', fx: .81, cy, rl: 1, foldX: 67 }))][d],
+  sbed: () => ({ m: 'sleep', fx: .5, chin: 85, fold: 84 }), canopy: () => [.3, .7].map(fx => ({ m: 'hide', fx, chin: 38 })),
+  lust: () => [.27, .5].map(fx => ({ m: 'sit', fx, hip: 18 }))   // 앉기 (오른쪽은 토끼 인형 자리)
 };
 /* 자리 여러 개(큰 소파·침대): 다른 사람이 쓰는 자리는 비켜서, 누른 곳에서 가까운 빈자리 */
 function avSeatTaken(owner, it) { const now = Date.now(), id = it.id || it.k, t = new Set();
@@ -561,10 +568,10 @@ function avBlinkCfg(cfg, uid) { let h = 0; for (const ch of String(uid || '')) h
 let AVMOUND = null;
 function avMound() {
   if (AVMOUND) return AVMOUND; const c = AVMOUND = document.createElement('canvas'), K = 4; c.width = 40 * K; c.height = 44 * K; const g = c.getContext('2d'), d = g.createImageData(c.width, c.height), p = d.data, sm = (a, b, v) => { v = Math.max(0, Math.min(1, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
-  for (let j = 0; j < c.height; j++) { const y = j / K, end = y > 34 ? Math.sqrt(Math.max(0, 1 - Math.pow((y - 34) / 6, 2))) : 1, hw = (12.5 - 3.5 * sm(4, 24, y) + 1.5 * sm(26, 33, y)) * end, f = sm(0, 5, y);
+  for (let j = 0; j < c.height; j++) { const y = j / K, end = y > 34 ? Math.sqrt(Math.max(0, 1 - Math.pow((y - 34) / 6, 2))) : 1, hw = (12.5 - 3.5 * sm(4, 24, y) + 1.5 * sm(26, 33, y)) * end, f = sm(0, 12, y);
     for (let i = 0; i < c.width; i++) { const x = i / K - 20, q = hw > .3 ? x / hw : 9, k = (j * c.width + i) * 4; let w = 0, b = 0;
-      if (Math.abs(q) < 1) { w = .42 * Math.exp(-Math.pow((q + .35) / .38, 2)); b = .3 * sm(.25, 1, q) + .1 * sm(.7, 1, -q); if (y > 33) b += .16 * sm(33, 40, y); }
-      else { const e = hw > .3 ? Math.abs(x) - hw : 9; b = (x > 0 ? .3 : .12) * Math.exp(-e / (x > 0 ? 1.8 : 1)) * (y < 40 ? 1 : 0); }
+      if (Math.abs(q) < 1) { w = .3 * Math.exp(-Math.pow((q + .3) / .42, 2)); b = .13 * sm(.2, 1, q) * (1 - .3 * sm(.8, 1, q)); if (y > 33) b += .07 * sm(33, 40, y); }
+      else { const e = hw > .3 ? Math.abs(x) - hw : 9; b = (x > 0 ? .1 : .04) * Math.exp(-e / 2.2) * (y < 40 ? 1 : 0); }
       const v = w > b; p[k] = v ? 255 : 92; p[k + 1] = v ? 254 : 78; p[k + 2] = v ? 250 : 84; p[k + 3] = Math.abs(w - b) * f * 255; } }
   g.putImageData(d, 0, 0); return c;
 }
@@ -586,16 +593,13 @@ function avDrawPose(g, a) {
   if (p.px == null) return;   // 예전 형식
   if (p.m === 'hide') return;   // 얼굴이 안 보이는 침대: 안 그림
   const lc = Object.assign({}, a.cfg, { blink: 1 }); if (/^(fedora|cap)$/.test(lc.hat)) lc.hat = '';   // 누울 땐 모자를 벗음
-  if (p.m === 'sleep') {   // 머리는 베개, 이불을 덮으면 몸 모양대로 볼록 + 이불을 잡은 손
-    const sp = avSprite(lc, 0, p.cov ? 0 : 10), R = avRS(S), u = AVU * R, X = v => p.px + v * u, Y = v => p.py + (v - 48) * u, B = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(X(x), Y(y), w * u, h * u); };
-    g.fillStyle = 'rgba(70,56,60,.16)'; [[14, 30], [16, 34], [17, 38], [16, 42], [14, 46]].forEach(([w, y]) => g.fillRect(X(-w - 1), Y(y), (w * 2 + 3) * u, 4 * u));   // 베개 눌린 그늘
-    if (!p.cov) [[11, 50, 8], [9, 58, 9]].forEach(([w, y, h]) => g.fillRect(X(-w), Y(y), (w * 2 + 2) * u, h * u));
+  if (p.m === 'sleep') {   // 머리는 베개, 이불은 접힌 깃(흰 띠)부터 목까지 덮음
+    const sp = avSprite(lc, 0, p.cov ? 11 : 10), R = avRS(S), u = AVU * R, X = v => p.px + v * u, Y = v => p.py + (v - 48) * u, B = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(X(x), Y(y), w * u, h * u); };
+    g.fillStyle = 'rgba(70,56,60,.16)'; if (!p.cov) [[11, 50, 8], [9, 58, 9]].forEach(([w, y, h]) => g.fillRect(X(-w), Y(y), (w * 2 + 2) * u, h * u));
     put(sp, 0, 0, AVW, AVH, p.px - AVW * R / 2, p.py - 48 * AVU * R, AVW * R, AVH * R); if (!p.cov) return;
-    avTuck(g, a, p, 'y'); const y0 = 48 + (p.fold - p.py) / u, sk = ramp(a.cfg.skin), ln = avOutHex(sk.t);
-    const m = avMound(); put(m, 0, 0, m.width, m.height, X(-20), Y(y0 + 1), 40 * u, 44 * u);
-    [-10, 6].forEach(x => { B(x - .5, y0 - 1, 5, 3.5, ln); B(x, y0 - .5, 4, 2.5, sk.t); B(x, y0 + 1, 4, 1, sk.f); }); return; }
+    avTuck(g, a, p, 'y'); const m = avMound(); put(m, 0, 0, m.width, m.height, X(-20), Y(48 + (p.fold - p.py) / u + 8), 40 * u, 44 * u); return; }
   if (p.m === 'rot') {   // 옆으로 누움: 머리 중심이 돌린 그림 왼쪽(또는 오른쪽)에서 14칸
-    const b = avSprite(lc, 0, 0), rk = p.rl < 0 ? 'l' : 'r', rc = AV_ROTC.get(b) || {}; let c = rc[rk];   // 돌린 그림은 한 번만 만들어 둠
+    const b = avSprite(lc, 0, 11), rk = p.rl < 0 ? 'l' : 'r', rc = AV_ROTC.get(b) || {}; let c = rc[rk];   // 돌린 그림은 한 번만 만들어 둠
     if (!c) { c = rc[rk] = document.createElement('canvas'); c.width = AVH; c.height = AVW; const lg = c.getContext('2d');
       lg.translate(AVH / 2, AVW / 2); lg.rotate(p.rl < 0 ? -Math.PI / 2 : Math.PI / 2); lg.drawImage(b, -AVW / 2, -AVH / 2); AV_ROTC.set(b, rc); }
     const R = avRS(S), w = AVH * R, h = AVW * R, x = p.rl < 0 ? p.px - 32 * AVU * R : p.px + 32 * AVU * R - w, H = AV_HUG, hb = typeof drawLyingBunny === 'function' && p.hug, fx = v => x + (p.rl < 0 ? v : w - v);
@@ -606,7 +610,7 @@ function avDrawPose(g, a) {
       const [ax0, ax1, ay0, ay1] = H.arm.map(v => v * AVU), sx = p.rl < 0 ? ax0 : AVH - ax1; put(c, sx, ay0, ax1 - ax0, ay1 - ay0, x + sx * R, p.py - h / 2 + ay0 * R, (ax1 - ax0) * R, (ay1 - ay0) * R); }
     return; }
   const sp = avPoseSprite(avBlinkCfg(a.cfg, a.uid), p.dir, 'sit');   // 앉기: 엉덩이(캔버스 61줄)를 자리 높이에
-  const R = avRS(S); put(sp, 0, 0, sp.width, sp.height, p.px - AVW * R / 2, p.py - 61 * AVU * R, AVW * R, AVH * R);
+  const R = avRS(S); put(sp, 0, 0, sp.width, sp.height, p.px - AVW * R / 2, p.py - 61 * AVU * R, AVW * R, AVH * R); if (p.fold != null) avTuck(g, a, p, 'y');   // 옆에서 본 안락의자: 팔걸이가 몸 앞을 가림
 }
 /* ---------- 옷 걸어 두기 (옷 걸이대 · 옷 마네킹) ---------- */
 const AV_HANG_SLOTS = ['top', 'one', 'outer', 'bottom', 'hat', 'acc', 'shoes'];
