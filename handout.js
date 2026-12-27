@@ -284,7 +284,7 @@ function hoPreview(pv) {
   modal(`<div class="toggles" style="justify-content:center;margin-bottom:8px">${tg}</div>${rv}
    <div style="overflow-x:auto"><div class="${HO_PV === 'm' ? 'hoFM' : HO_PV === 'p' ? 'hoFP' : ''}" style="${W ? `width:${W}px;max-width:none;margin:0 auto;zoom:${Math.min(1, (Math.min(innerWidth - 32, 540) - 38) / W).toFixed(3)};` : ''}">
    <div style="text-align:center">${it.img ? itemPic(Object.assign({}, it, itemPicFields(ITF)), { w: 300, h: 260 }, 'max-width:100%;max-height:260px;border-radius:8px') : ''}</div>
-   <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>${hoBody(it)}${hid}</div></div>
+   <h2 class="keepic" style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>${hoBody(it)}${hid}</div></div>
    ${W ? `<p class="muted" style="font-size:.78rem;text-align:center;margin:6px 0 0">${HO_PV === 'm' ? '폰 폭(360px)' : 'PC 폭(640px)'} 기준 모습이에요${W > Math.min(innerWidth - 32, 540) - 38 ? ' · 화면에 맞게 줄여서 보여 줘요' : ''}</p>` : ''}
    <button style="margin-top:12px;width:100%" onclick="closeModal()">닫기</button>`);
 }

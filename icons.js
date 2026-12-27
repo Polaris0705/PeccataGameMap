@@ -201,10 +201,10 @@ function tkRefresh() {
 const pxObs = new MutationObserver(recs => {
   const px = document.documentElement.classList.contains('px');
   for (const r of recs) {
-    if (r.type === 'characterData') { tkNode(r.target); txNode(r.target); const p = r.target.parentElement; if (px && p) pxScan(p); continue; }
+    if (r.type === 'characterData') { tkNode(r.target); txNode(r.target); const p = r.target.parentElement; if (px && p) pxScan(p); else if (!px && typeof lnNode === 'function') lnNode(r.target); continue; }
     r.addedNodes.forEach(n => {
-      if (n.nodeType === 1) { if (n.classList.contains('pxi')) return; tkScan(n); txScan(n); if (px) pxScan(n); }
-      else if (n.nodeType === 3 && n.parentElement) { tkNode(n); txNode(n); if (px) { PX_RE.lastIndex = 0; if (PX_RE.test(n.nodeValue)) pxScan(n.parentElement); } }
+      if (n.nodeType === 1) { if (/^(pxi|lni)$/.test(n.className)) return; tkScan(n); txScan(n); if (px) pxScan(n); else if (typeof lnScan === 'function') lnScan(n); }
+      else if (n.nodeType === 3 && n.parentElement) { tkNode(n); txNode(n); if (px) { PX_RE.lastIndex = 0; if (PX_RE.test(n.nodeValue)) pxScan(n.parentElement); } else if (typeof lnNode === 'function') lnNode(n); }
     });
   }
 });
@@ -275,4 +275,4 @@ function txList() {
    <h3>직접 추가</h3><p class="muted" style="margin-top:0">잠깐 떴다 사라지는 안내문처럼 누르기 어려운 글자는 여기서 적기.</p>
    <div class="row"><button onclick="txEditor('', '')">새 글자 바꾸기</button><button onclick="txClose()">닫기</button></div></div>`);
 }
-function pxRefresh() { if (document.documentElement.classList.contains('px')) pxScan(document.body); else pxUnscan(); }
+function pxRefresh() { if (document.documentElement.classList.contains('px')) { if (typeof lnUnscan === 'function') lnUnscan(); pxScan(document.body); } else { pxUnscan(); if (typeof lnScan === 'function') lnScan(document.body); } }

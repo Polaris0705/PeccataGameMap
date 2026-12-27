@@ -15,12 +15,13 @@
 <title>Ⅶ・peccata</title>
 <link rel="preload" href="fonts/Galmuri11.woff2" as="font" type="font/woff2" crossorigin>
 <script src="icons.js"></script>
+<script src="lineicon.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#13100e;--panel:#1e1916;--panel2:#272019;--line:#4a3c2c;--gold:#c9a96a;--gold2:#e6cf9a;--text:#e9e1d4;--muted:#9d907e;--wine:#8a2433;--wine2:#b13a4b;--green:#5f8a5a;--green2:#9cc48f;--inbg:#0f0c0a;--ontext:#1a140e;--paren:#8a8274;--text2:#d8cdb8;--font:'Noto Serif KR',serif;--scale:1;font-size:calc(16px * var(--scale))}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at top,var(--panel) 0%,var(--bg) 60%);color:var(--text);font-family:var(--font);min-height:100vh;line-height:1.6;word-break:keep-all;overflow-wrap:break-word}   /* 낱말(이름) 중간에서 줄이 안 바뀌게 · 너무 길 때만 끊음 */
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);min-height:100vh;line-height:1.6;word-break:keep-all;overflow-wrap:break-word}   /* 낱말(이름) 중간에서 줄이 안 바뀌게 · 너무 길 때만 끊음 */
 .wrap{max-width:900px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 #callBar{padding-top:calc(12px + env(safe-area-inset-top))!important}
 body.kp .wrap{max-width:1400px}
@@ -40,7 +41,7 @@ html[data-tfx=silver] header.top h1{background:linear-gradient(180deg,#ffffff 0%
 .clockb{font-size:.85rem;color:var(--text2);border:1px solid var(--line);padding:2px 8px;margin-right:8px;white-space:nowrap}
 @media(max-width:560px){.clockb{font-size:.75rem;padding:1px 5px;margin-right:4px}}
 .coin{font-weight:800;color:var(--gold2)}.coin::before{content:"◈ ";color:var(--gold)}
-.demo{background:var(--wine);color:#fff;font-size:.72rem;padding:1px 8px;border-radius:10px}
+.demo{background:var(--wine);color:#fff;font-size:.72rem;padding:1px 8px;border-radius:5px}
 nav{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:6px}
 nav.sub{margin-bottom:14px}
 nav button{flex:1 1 auto;min-width:70px;padding:8px 6px}
@@ -84,7 +85,7 @@ label.f{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 3px}
 .room{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:left}
 .room.solved{border-color:var(--gold)}.room .no{color:var(--gold);font-size:.8rem}.room .rn{font-weight:800}
 .choice{display:block;width:100%;text-align:left;margin:6px 0}
-.hintbox{background:var(--inbg);border-left:3px solid var(--gold);padding:8px 10px;margin:6px 0;font-size:.9rem}
+.hintbox{background:color-mix(in srgb,var(--gold) 12%,var(--panel));border-radius:6px;padding:8px 10px;margin:6px 0;font-size:.9rem}
 .item{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
 .inv{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
 .inv .slotx{background:var(--inbg);border:1px solid var(--line);border-radius:10px;padding:8px;cursor:pointer;text-align:center;min-height:130px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -99,10 +100,10 @@ label.f{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 3px}
 table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left}th{color:var(--gold);font-weight:600}
 #modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
 #modal .box{background:var(--panel);border:1px solid var(--gold);border-radius:12px;max-width:540px;width:100%;max-height:88vh;overflow:auto;padding:18px}
-#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:var(--ontext);padding:10px 18px;border-radius:20px;font-weight:600;opacity:0;transition:.3s;pointer-events:none;z-index:40;width:max-content;max-width:calc(100vw - 24px);text-align:center;word-break:keep-all;line-height:1.35}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--gold);color:var(--ontext);padding:10px 18px;border-radius:8px;font-weight:600;opacity:0;transition:.3s;pointer-events:none;z-index:40;width:max-content;max-width:calc(100vw - 24px);text-align:center;word-break:keep-all;line-height:1.35}
 @media(max-width:560px){#toast{font-size:.9rem;padding:9px 14px}}
 #toast.show{opacity:1}
-#updBar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;background:var(--wine);color:#fff;border:none;border-radius:20px;padding:8px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);width:max-content}
+#updBar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:60;background:var(--wine);color:#fff;border:none;border-radius:8px;padding:8px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.25);width:max-content}
 #callBar{position:fixed;left:0;right:0;top:0;z-index:45;display:none;background:linear-gradient(90deg,var(--wine),#5a1520);color:#fff;padding:12px 14px;border-bottom:2px solid var(--gold);box-shadow:0 4px 18px rgba(0,0,0,.5)}
 #callBar .in{max-width:900px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 #callBar b{font-size:1.05rem}
@@ -124,7 +125,7 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{border-bottom:1
 .mzhint{background:rgba(20,12,6,.78);color:#ffe7a3;font-size:.8rem;padding:6px 8px;border-radius:6px;margin-right:auto}
 .mapbox.mzfull{position:fixed;inset:0;z-index:28;margin:0!important;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .mapbox.mzfull #plMap{border-radius:0}
-.chip{display:inline-block;padding:3px 10px;border-radius:12px;border:1px solid var(--line);margin:3px;font-size:.85rem;cursor:pointer}
+.chip{display:inline-block;padding:3px 10px;border-radius:6px;border:1px solid var(--line);margin:3px;font-size:.85rem;cursor:pointer}
 .dpad{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fffdf7;touch-action:none}
 .dcanvas{display:block;width:100%;touch-action:none;cursor:crosshair}
 .dtools{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px}
@@ -194,8 +195,17 @@ body.chat-on.dock-mob.sheet-open #chatDock{transform:none}
 .dockhead{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line)}
 .chanrow{display:flex;gap:5px;overflow-x:auto;padding:7px 8px;border-bottom:1px solid var(--line);flex:0 0 auto}
 /* 프로필 메뉴 */
+/* 일반 화면 다듬기 (v333): 칸 속의 칸을 없애고 여백 · 선으로 구분 */
+:root{--depbg:color-mix(in srgb,var(--text) 26%,var(--panel));--track:color-mix(in srgb,var(--text) 14%,var(--panel))}
+.prog{background:var(--track)}
+.who,.coin,.bgrid,table{font-variant-numeric:tabular-nums}
+:focus-visible{outline:2px solid var(--pri,var(--gold));outline-offset:2px}
+html:not(.px) .panel .item{background:none;border-width:0 0 1px;border-radius:0;padding:10px 2px}
+html:not(.px) .panel .item:last-child{border-bottom-width:0}
+html:not(.px) #hoEd{box-shadow:0 0 0 1px var(--line);border-radius:6px}
+html:not(.px) .panel .bkform{background:none;border-width:1px 0 0;border-radius:0;padding:14px 0 0}
 .pmenu{position:relative}
-.pbtn{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:22px}
+.pbtn{display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;border-radius:8px}
 .pav{width:30px;height:30px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:var(--inbg);border:1px solid var(--gold);color:var(--gold2);font-size:.85rem;flex:none}
 .pav img{width:100%;height:100%;object-fit:cover}
 .pdrop{position:absolute;right:0;top:calc(100% + 6px);z-index:26;background:var(--panel);border:1px solid var(--gold);border-radius:10px;padding:6px;min-width:200px;display:flex;flex-direction:column;gap:2px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
@@ -219,8 +229,8 @@ body.chat-on.dock-mob.sheet-open #chatDock{transform:none}
 .bc{height:34px;width:58px;min-width:58px;cursor:pointer;color:var(--muted);font-size:.72rem;white-space:nowrap;overflow:hidden;max-width:72px;text-overflow:ellipsis}
 .bc.free:hover{background:var(--panel2)}
 tr.mine .bc.free{background:rgba(201,169,106,.07)}
-.bc.busy{background:repeating-linear-gradient(45deg,var(--panel2),var(--panel2) 4px,var(--inbg) 4px,var(--inbg) 8px);cursor:not-allowed}
-.bc.dep{background:var(--inbg);opacity:.5;cursor:not-allowed}
+.bc.busy{background:repeating-linear-gradient(45deg,var(--track),var(--track) 3px,var(--panel) 3px,var(--panel) 7px);cursor:not-allowed}
+.bc.dep{background:var(--depbg);cursor:not-allowed}
 .bc.past{background:var(--inbg);opacity:.35;cursor:not-allowed}.bgs.now{color:var(--gold2);background:rgba(201,160,54,.15)}
 .bc.pend{outline:1.5px dashed var(--gold);outline-offset:-4px;color:var(--gold2)}
 .bgrid tr .bc.sel{background:var(--wine);color:#fff;font-weight:700}
@@ -694,7 +704,7 @@ function presenceBeat(off){if(!ME||!B)return;B.update('users/'+ME.uid,{seen:Date
 setInterval(()=>{if(!ME){BEAT_UID=null;return;}if(BEAT_UID!==ME.uid){BEAT_UID=ME.uid;presenceBeat(false);return;}if(!document.hidden&&Date.now()%60000<3000)presenceBeat(false);},3000);
 document.addEventListener('visibilitychange',()=>{if(ME)presenceBeat(document.hidden);});
 window.addEventListener('pagehide',()=>{if(ME)presenceBeat(true);});
-function onlineChip(){const n=USERS.filter(isOnline).length;return `<span class="chip onchip" onclick="onlineList()" title="지금 접속 중인 사람 (눌러서 보기)">🟢 접속 ${n}명</span>`;}
+function onlineChip(){const n=USERS.filter(isOnline).length;return `<span class="chip onchip" onclick="onlineList()" title="지금 접속 중인 사람 (눌러서 보기)"><span class="odot"></span> 접속 ${n}명</span>`;}
 function onlineList(){const l=USERS.filter(u=>u.ho||isAdminEmail(u.email)).slice().sort((a,b)=>(isOnline(b)-isOnline(a))||((b.seen||0)-(a.seen||0)));
   modal(`<h2 style="color:var(--gold2);margin-top:0">🟢 지금 접속</h2>${l.map(u=>`<div class="item" style="margin:4px 0"><div>${isOnline(u)?'<span class="odot"></span> ':'<span class="odot off"></span> '}<b>${esc(u.ho?cname(u.ho):uname(u))}</b> <span class="muted" style="font-size:.8rem">${esc(u.ho?uname(u):'KP')}</span></div><span class="muted" style="font-size:.8rem">${seenTxt(u)}</span></div>`).join('')}<button style="width:100%;margin-top:8px" onclick="closeModal()">닫기</button>`);}
 setInterval(()=>{if(ME&&document.querySelector('.onchip'))softRender();},60000);
@@ -1675,9 +1685,9 @@ VIEWS.book=()=>{helpAuto('book');
   return `${inv.length?`<div class="panel" data-tour="bk-inv" style="border-color:var(--gold)"><h2>🙋 같이 가자는 신청 (${inv.length})</h2>${inv.map(b=>bookingCard(b,{actions:`<button class="sm primary" onclick="bookResp('${b.id}','ok')">같이 감</button><button class="sm danger" onclick="bookResp('${b.id}','no')">못 감</button>`})).join('')}</div>`:''}<div class="panel"><h2>조사 예약 ${helpBtn('book')}</h2>
    <p class="muted">① <b>내 줄</b>에서 시간 칸 → ② 함께 갈 사람 → ③ 장소 고르고 신청</p>
    <div data-tour="bk-grid">${bookGrid()}</div>
-   <div class="legend"><span><i style="background:var(--wine)"></i>선택</span><span><i style="outline:1.5px dashed var(--gold);outline-offset:-2px"></i>신청 중</span><span><i style="background:repeating-linear-gradient(45deg,var(--panel2),var(--panel2) 3px,var(--inbg) 3px,var(--inbg) 6px)"></i>일정 있음</span><span><i style="background:var(--inbg);opacity:.6"></i>이탈</span></div>
+   <div class="legend"><span><i style="background:var(--wine)"></i>선택</span><span><i style="outline:1.5px dashed var(--gold);outline-offset:-2px"></i>신청 중</span><span><i style="background:repeating-linear-gradient(45deg,var(--depbg),var(--depbg) 2px,var(--panel) 2px,var(--panel) 5px);outline:1px solid var(--line);outline-offset:-1px"></i>일정 있음</span><span><i style="background:var(--depbg)"></i>이탈</span></div>
    ${!places.length?'<p class="muted" style="margin-top:10px">아직 공개된 장소가 없어요. KP가 장소를 공개하면 신청할 수 있어요.</p>':`
-   <div class="card" style="margin-top:12px;${BK.edit?'border-color:var(--gold2)':''}">${BK.edit?'<div style="color:var(--gold2);margin-bottom:4px">✏ 예약을 고치는 중</div>':''}<b>${when||'<span class="muted">시간을 골라 주세요</span>'}</b>
+   <div class="card bkform" style="margin-top:12px;${BK.edit?'border-color:var(--gold2)':''}">${BK.edit?'<div style="color:var(--gold2);margin-bottom:4px">✏ 예약을 고치는 중</div>':''}<b>${when||'<span class="muted">시간을 골라 주세요</span>'}</b>
    <label class="f">장소</label><select data-tour="bk-place" onchange="BK.place=this.value">${places.map(p=>`<option ${p.name===BK.place?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
    <label class="f">함께 갈 사람 (NPC 포함 두 명 이상)</label><div class="toggles" data-tour="bk-with"><button class="on" disabled>${esc(cname(me))} (나)</button>${partBtns}</div>
    <label class="f">하고 싶은 행동 (선택)</label><input data-tour="bk-note" maxlength="80" value="${esc(BK.note)}" oninput="BK.note=this.value" placeholder="예: 책장 뒤를 살펴본다">
@@ -1733,7 +1743,7 @@ function refreshItemModal(){
   const others=players().filter(u=>u.id!==ME.uid&&u.ho);
   modal(`<div style="text-align:center">${it.img?itemPic(it,{w:300,h:260},'max-width:100%;max-height:260px;border-radius:8px'):'<div class="noimg" style="margin:auto">📦</div>'}
    <div><button class="sm" style="margin-top:6px" onclick="myItemDot('${it.id}')">🎨 그림 ${it.img?'고치기':'그리기'}</button></div></div>
-   <h2 style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>
+   <h2 class="keepic" style="color:var(--gold2);margin:10px 0 4px">${esc(it.name)}${hoCatBadge(it)}</h2>
    ${hoBody(it)}
    ${it.revealed&&(it.hiddenText||it.hfmt)?(it.hfmt||it.hpaper||it.hcss?hoBody({cat:it.cat,fmt:it.hfmt,desc:it.hiddenText,paper:it.hpaper||(it.cat==='handout'?'':'none'),lh:it.hlh,css:it.hcss}):`<div class="hintbox"><span class="story">${esc(it.hiddenText)}</span></div>`):''}
    ${it.fromName?`<p class="muted">${esc(it.fromName)}에게서 받은 물건</p>`:''}

@@ -9,9 +9,11 @@
   const css = `
 /* ---------- 공통: 읽기 쉬운 글자 · 빈 화면 안내 ---------- */
 body.lay-m .muted,body.lay-d .muted{color:color-mix(in srgb,var(--muted) 45%,var(--text))}
-p.muted.empty2{text-align:center;padding:22px 12px;margin:10px 0;border:1.5px dashed var(--line);border-radius:12px;background:color-mix(in srgb,var(--panel2) 50%,transparent)}
+p.muted.empty2{text-align:center;padding:22px 12px;margin:10px 0;border-radius:8px;background:color-mix(in srgb,var(--text) 4%,transparent)}
+p.muted.empty2 .lni{display:block;width:1.7rem;height:1.7rem;margin:0 auto 6px;opacity:.6}
+html:not(.px) p.muted.empty2::before{display:none}
 p.muted.empty2::before{content:attr(data-ic);display:block;font-size:1.8rem;margin-bottom:6px;opacity:.75}
-html.px p.muted.empty2{border-radius:0;border-style:dotted;border-width:2px}
+html.px p.muted.empty2{border-radius:0;border:2px dotted var(--line)}
 
 /* ---------- 폰: 아래 탭 ---------- */
 body.lay-m{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
@@ -25,15 +27,15 @@ body.lay-m header.top h1{flex:1 1 auto}
 body.lay-m .pbtn{padding:2px;border-radius:50%;font-size:0;gap:0}
 body.lay-m .pbtn>span:not(.pav){display:none}
 body.lay-m .pbtn .pav{font-size:.9rem}
-body.lay-m .coin{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:3px 10px;white-space:nowrap}
+body.lay-m .coin{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:3px 10px;white-space:nowrap}
 body.lay-m .panel h2{font-size:1.08rem}
 body.lay-m #view button{min-height:38px}
 body.lay-m #view button.sm{min-height:32px}
-#botbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(0,0,0,.12)}
+#botbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 #botbar button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:10px;color:var(--muted);font-size:.7rem;min-height:52px;position:relative;box-shadow:none}
 #botbar button .bi{font-size:1.3rem;line-height:1;filter:grayscale(.6);opacity:.8}
 #botbar button.on{color:var(--wine2);font-weight:700}
-#botbar button.on .bi{filter:none;opacity:1;transform:translateY(-1px)}
+#botbar button.on .bi{filter:none;opacity:1}
 #botbar button.on::after{content:"";position:absolute;top:0;left:30%;right:30%;height:3px;border-radius:0 0 3px 3px;background:var(--wine)}
 .lay-bd{position:absolute;top:5px;left:calc(50% + 8px);min-width:8px;height:8px;border-radius:5px;background:var(--wine2)}
 body.lay-m.chat-on.dock-mob:not(.sheet-open) #chatFab,body.lay-m #chatFab{display:none!important}   /* 폰: 채팅은 아래 탭으로 (내용을 안 가림) */
@@ -72,7 +74,7 @@ body.lay-d #app>nav,body.lay-d #app>.navlabel{display:none!important}
 #sidenav .pbtn small{display:block}
 #sidenav .pdrop{left:0!important;right:auto!important;min-width:100%}
 #sidenav .coin{font-size:1rem}
-#sidenav .sgrp{font-size:.7rem;color:var(--muted);letter-spacing:.18em;margin:14px 8px 4px}
+#sidenav .sgrp{font-size:.78rem;color:var(--muted);margin:14px 8px 4px}
 #sidenav .sbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;background:none;box-shadow:none;padding:9px 10px;border-radius:9px;font-size:.92rem;position:relative;margin:1px 0}
 #sidenav .sbtn .bi{width:1.4em;text-align:center;font-size:1.05rem}
 #sidenav .sbtn:hover:not(.on){background:var(--panel2)}
@@ -80,6 +82,7 @@ body.lay-d #app>nav,body.lay-d #app>.navlabel{display:none!important}
 #sidenav .sbtn .cnt{margin-left:auto;font-size:.75rem;background:var(--wine2);color:#fff;border-radius:9px;padding:0 7px;line-height:1.5}
 #sidenav .sbtn.on .cnt{background:#fff;color:var(--wine)}
 #sidenav .sbtn .lay-bd{position:static;margin-left:auto}
+#sidenav .sbtn.on .lay-bd,#moresheet .g button.on .lay-bd{background:#fff}
 body.lay-d .wrap{padding-top:calc(20px + env(safe-area-inset-top))}
 body.lay-d #view>.panel:first-child{margin-top:0}
 html.px #sidenav{border-right:2px solid var(--frame)}
@@ -101,8 +104,8 @@ html.px #sidenav .sbtn .cnt{border-radius:0}
       nav.querySelectorAll('button').forEach(b => {
         const click = b.getAttribute('onclick') || '', key = (click.match(/go\('([^']+)'\)/) || [])[1] || '';
         const ni = b.querySelector('.ni'), nl = b.querySelector('.nl'); let ic, lb;
-        if (ni) { ic = ni.textContent.trim(); lb = nl ? nl.childNodes[0].textContent : ''; }
-        else { const t = (b.childNodes[0] && b.childNodes[0].nodeType === 3 ? b.childNodes[0].textContent : b.textContent).trim(), m = t.match(/^(\S+)\s+(.*)$/); ic = m ? m[1] : '•'; lb = m ? m[2] : t; }
+        if (ni) { ic = icText(ni).trim(); lb = nl ? nl.childNodes[0].textContent : ''; }
+        else { const t = icText(b).replace(/\s*\d+\s*$/, '').trim(), m = t.match(/^(\S+)\s+(.*)$/); ic = m ? m[1] : '•'; lb = m ? m[2] : t; }
         const d = b.querySelector('.dot'), num = d ? (b.textContent.match(/(\d+)\s*$/) || [])[1] : null;
         out.push({ key, click, ic, lb: lb.trim(), on: b.classList.contains('on'), dot: !!d, num, grp: lab });
       });
@@ -165,7 +168,7 @@ html.px #sidenav .sbtn .cnt{border-radius:0}
     // 빈 화면 안내: "…없어요." 같은 짧은 문장에 아이콘 · 점선 상자
     document.querySelectorAll('#view p.muted').forEach(p => {
       const t = p.textContent.trim();
-      if (!p.children.length && /(없어요|없음|않았어요)[.)]?$/.test(t) && t.length < 40) { p.classList.add('empty2'); p.classList.remove('empty'); const k = EMPTY_IC.find(([w]) => t.includes(w)); p.dataset.ic = k ? k[1] : '🕯'; }
+      if (!p.querySelector(':not(.lni,.lni *)') && /(없어요|없음|않았어요)[.)]?$/.test(t) && t.length < 40) { p.classList.add('empty2'); p.classList.remove('empty'); const k = EMPTY_IC.find(([w]) => t.includes(w)); p.dataset.ic = k ? k[1] : '🕯'; if (k && lnOn() && !p.querySelector('.lni')) p.prepend(lnIcon(p.dataset.ic)); }
     });
   }
   window.layMore = v => { MORE = !!v; layout(); };

@@ -90,7 +90,7 @@ function msPanel() {
   const done = d.list.filter(m => m.ok).length;
   return `<div class="panel"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">📋 오늘의 미션</h2><span class="muted">${done}/${d.list.length}${d.streak ? ` · 연속 완주 ${d.streak}일` : ''}</span></div>
    <p class="muted" style="margin:4px 0 8px">하나당 +5, 모두 +10 · 연속 완주하면 비밀 칭호</p>
-   ${d.list.map((m, i) => `<div class="item" style="margin:5px 0;gap:8px"><div style="flex:1"><div>${msText(m)}</div><div style="height:6px;background:#2a1c14;border-radius:3px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.round(m.p / m.n * 100)}%;background:${m.done ? 'var(--gold2)' : '#8a6a40'}"></div></div><div class="muted" style="font-size:.78rem">${m.p}/${m.n}</div></div>
+   ${d.list.map((m, i) => `<div class="item" style="margin:5px 0;gap:8px"><div style="flex:1"><div>${msText(m)}</div><div style="height:6px;background:var(--track);border-radius:3px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.round(m.p / m.n * 100)}%;background:${m.done ? 'var(--gold2)' : 'var(--gold)'}"></div></div><div class="muted" style="font-size:.78rem">${m.p}/${m.n}</div></div>
      ${m.ok ? '<button disabled>받음</button>' : m.done ? `<button class="primary" onclick="msClaim(${i})">+5 받기</button>` : '<button disabled>진행 중</button>'}</div>`).join('')}</div>`;
 }
 
