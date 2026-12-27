@@ -95,6 +95,10 @@ label.f{display:block;font-size:.8rem;color:var(--muted);margin:10px 0 3px}
 .inv .slotx.sel{border-color:var(--wine2);box-shadow:0 0 10px rgba(177,58,75,.5)}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--wine2);margin-left:4px;vertical-align:middle}
 .note{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin:6px 0;white-space:pre-wrap;word-break:break-word}
+.note .nfmt{white-space:normal;max-width:100%;overflow-x:auto;overflow-wrap:anywhere}
+.note .nfmt *{max-width:100%!important;box-sizing:border-box}
+.note .nfmt img{height:auto!important;border-radius:4px}   /* 붙여넣은 큰 사진 · 너비가 정해진 칸이 메모 밖으로 안 나오게 */
+#hoEd img{max-width:100%;height:auto}
 .note.kpnote{border-color:var(--gold)}
 .note .m{font-size:.75rem;color:var(--muted);display:flex;justify-content:space-between;gap:6px;margin-bottom:3px}
 table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left}th{color:var(--gold);font-weight:600}
@@ -1777,7 +1781,7 @@ VIEWS.memo=()=>`
   <div class="panel"><h2>공용 메모</h2><p class="muted">모두가 보는 메모판.${IS_ADMIN?' KP가 쓴 글은 📌로 표시돼요.':''}</p>
    ${noteEditorHtml()}
    <button class="primary" style="margin-top:6px" onclick="addNote()">올리기</button>
-   ${NOTES.map(n=>`<div class="note ${n.kp?'kpnote':''}"><div class="m"><span>${n.kp?'📌 ':''}${esc(n.name)} · ${ago(n.at)}</span>${(n.uid===ME.uid||IS_ADMIN)?`<a href="#" style="color:var(--wine2)" onclick="event.preventDefault();delNote('${n.id}')">삭제</a>`:''}</div>${n.fmt?(hoFontLoad(n.fmt),`<div style="white-space:normal">${hoBreaks(hoSan(n.fmt))}</div>`):esc(n.text)}</div>`).join('')||'<p class="muted">아직 글이 없어요.</p>'}</div>`;
+   ${NOTES.map(n=>`<div class="note ${n.kp?'kpnote':''}"><div class="m"><span>${n.kp?'📌 ':''}${esc(n.name)} · ${ago(n.at)}</span>${(n.uid===ME.uid||IS_ADMIN)?`<a href="#" style="color:var(--wine2)" onclick="event.preventDefault();delNote('${n.id}')">삭제</a>`:''}</div>${n.fmt?(hoFontLoad(n.fmt),`<div class="nfmt">${hoBreaks(hoSan(n.fmt))}</div>`):esc(n.text)}</div>`).join('')||'<p class="muted">아직 글이 없어요.</p>'}</div>`;
 function memoInput(v){P.memo=v;clearTimeout(memoTimer);memoTimer=setTimeout(saveP,700);}
 async function addNote(){heSync();const fm=hoSan(NOTEF.fmt||''),t=hoText(fm).trim(),img=/<img/i.test(fm);if(!t&&!img)return toast('메모를 적어 주세요');if(fm.length>700000)return toast('메모가 너무 커요. 그림을 줄이거나 나눠 올려 주세요');
   const plain=!img&&!/<(span|b|i|u|s|strong|em|font|div style|p style|img)/i.test(fm);
