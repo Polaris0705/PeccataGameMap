@@ -293,7 +293,7 @@ function shDropHtml(c, open) {
   return `<details class="shdrop" ${open ? 'open' : ''}><summary>코코포리아에서 시트 올리기</summary>
    <p class="muted" style="font-size:.82rem;margin:4px 0 6px">코코포리아에서 캐릭터를 복사한 뒤 아래에 붙여 넣으면 바로 저장돼요. 채팅 팔레트만 붙여 넣어도 돼요.</p>
    <textarea class="shpaste" rows="2" placeholder="여기에 붙여 넣기" oninput="shPasteIn(this,'${c}')"></textarea>
-   <div class="row" style="gap:6px;margin-top:6px"><button class="sm primary" onclick="shClip(this,'${c}')">복사한 내용 붙여 넣기</button><button class="sm" onclick="sheetOpen('${c}');SHEET.edit=true;sheetPaint(true)">직접 적기</button>${SHPREV[c] ? `<button class="sm" onclick="shUndo('${c}')">올리기 전으로 되돌리기</button>` : ''}</div></details>`;
+   <div class="row" style="gap:6px;margin-top:6px"><button class="sm primary" onclick="shClip(this,'${c}')">복사한 내용 붙여 넣기</button><button class="sm" onclick="sheetOpen('${c}');SHEET.edit=true;sheetPaint(true)">직접 적기</button>${SHPREV[c] ? `<button class="sm" onclick="sheetUndo('${c}')">올리기 전으로 되돌리기</button>` : ''}</div></details>`;
 }
 const SHPREV = {};
 const shHas = c => { const s = SHEETS[c] || {}; return !!(String(s.palette || '').trim() || (s.status || []).length || (s.params || []).length); };
@@ -327,7 +327,7 @@ async function shClip(b, c) {
   let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { const a = b.closest('.shdrop').querySelector('.shpaste'); a.focus(); return toast('브라우저가 막았어요. 위 칸을 길게 눌러 붙여 넣어 주세요'); }
   if (!t.trim()) return toast('복사한 내용이 없어요'); await shApply(t, c);
 }
-async function shUndo(c) { const d = SHPREV[c]; if (!d) return; try { await B.set('sheet/' + c, d); } catch (e) { return toast('실패: ' + (e.code || e.message)); } SHEETS[c] = d; delete SHPREV[c]; toast('올리기 전 시트로 되돌렸어요'); if (SHEET.open) sheetPaint(true); else if (tab === 'lobby') render(); }
+async function sheetUndo(c) { const d = SHPREV[c]; if (!d) return; try { await B.set('sheet/' + c, d); } catch (e) { return toast('실패: ' + (e.code || e.message)); } SHEETS[c] = d; delete SHPREV[c]; toast('올리기 전 시트로 되돌렸어요'); if (SHEET.open) sheetPaint(true); else if (tab === 'lobby') render(); }
 /* 내 정보 화면의 시트 칸 */
 function shLobby() {
   const c = myHo(); if (!c) return ''; const s = SHEETS[c] || {}, n = String(s.palette || '').split('\n').filter(x => x.trim()).length, has = n || (s.status || []).length || (s.params || []).length;

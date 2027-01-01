@@ -128,7 +128,7 @@ async function silverStart() {
   const b = gbox(); if (!b) return; const sel = $('#rsel'); if (sel) sel.style.display = 'none';
   const N = RN(), W = 120, H = 170, LW = W / N, LX = Array.from({ length: N }, (_, i) => (i + .5) * LW), HIT = 140, TOP = -6, NW = Math.min(16, LW - 6);
   b.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b id="ghud">준비…</b><button class="sm" onclick="silverQuit()">그만두기</button></div>
-   <div style="position:relative;max-width:360px;margin:auto;overflow:hidden;border-radius:6px 6px 0 0;background:#1a1010">
+   <div style="position:relative;max-width:min(360px,calc((var(--gh) - 30px) * ${(W / H).toFixed(3)}));margin:auto;overflow:hidden;border-radius:6px 6px 0 0;background:#1a1010">
    ${song ? `<div class="rgvid"><div id="ytEl"></div></div>` : ''}
    <canvas id="gcv" style="position:relative;width:100%;aspect-ratio:${W}/${H};image-rendering:pixelated;touch-action:none;display:block;background:${song ? 'transparent' : '#1a1010'}"></canvas>
    <div id="rgOver" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:6px 6px 0 0"><button class="primary" id="rgGo" style="padding:14px 22px;font-size:1.15rem" disabled>${song ? '영상 불러오는 중…' : '▶ 시작'}</button></div></div>

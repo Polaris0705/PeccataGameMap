@@ -56,7 +56,7 @@ function drawWatch() {
     if (want) DRAW_UNSUB = B.onDoc('draws/' + want, d => { DRAWDOC = d; const r2 = roomOf(PROOM); if (r2 && r2.state && r2.state.drawer !== ME.uid) { const cv = $('#dview'); if (cv) paintStrokes(cv, (d && d.strokes) || [], d && d.cur); } });
   }
   const S = r && r.state, sk = r && r.type === 'draw' && S && S.drawer === ME.uid && S.phase !== 'pick' ? drawKey(r, S) : null;
-  if (drawWatch.sk !== sk) { if (DRAW_SEC_UNSUB) { DRAW_SEC_UNSUB(); DRAW_SEC_UNSUB = null; } DRAW_SEC = null; drawWatch.sk = sk; if (sk) DRAW_SEC_UNSUB = B.onDoc(sk, d => { DRAW_SEC = d; }); }
+  if (drawWatch.sk !== sk) { if (DRAW_SEC_UNSUB) { DRAW_SEC_UNSUB(); DRAW_SEC_UNSUB = null; } DRAW_SEC = null; drawWatch.sk = sk; if (sk) DRAW_SEC_UNSUB = B.onDoc(sk, d => { DRAW_SEC = d; const w = document.getElementById('drawW'); if (w && d && d.word) w.textContent = '그릴 단어: ' + d.word; }); }
 }
 function drawPush(force) {
   const r = roomOf(PROOM); if (!r) return;
@@ -74,7 +74,7 @@ function drawView(r, host) {
   if (S.phase === 'pick') return board + (me ? `<h3>그릴 단어를 골라 주세요</h3><div class="toggles">${(S.choices || []).map(w => `<button class="primary" onclick="drawPick('${w}')">${esc(w)}</button>`).join('')}</div>` : `<p class="muted">${esc((ps[S.drawer] || {}).name)}님이 단어를 고르는 중…</p>`);
   const guesses = (S.guesses || []).slice(-12).map(g => `<div class="${g.ok ? 'ok' : ''}" style="font-size:.88rem">${esc(g.name)}: ${g.ok ? '<b style="color:var(--green2)">정답! 🎉</b>' : esc(g.text)}</div>`).join('');
   const mine = (S.guesses || []).some(g => g.uid === ME.uid && g.ok);
-  const top = `<div class="row" style="justify-content:space-between"><b id="drawT">⏱ ${left}초</b><b>${S.phase === 'reveal' ? '정답: ' + esc(S.word) : me ? '그릴 단어: ' + esc(DRAW_SEC ? DRAW_SEC.word : '…') : '힌트: ' + esc(S.hint || '')}</b></div>`;
+  const top = `<div class="row" style="justify-content:space-between"><b id="drawT">⏱ ${left}초</b><b id="drawW">${S.phase === 'reveal' ? '정답: ' + esc(S.word) : me ? '그릴 단어: ' + esc(DRAW_SEC ? DRAW_SEC.word : '…') : '힌트: ' + esc(S.hint || '')}</b></div>`;
   if (me && S.phase === 'draw') return board + top + padHtml('dpad') + `<div class="glog">${guesses}</div>`;
   return board + top + `<div class="dpad"><canvas id="dview" class="dcanvas"></canvas></div>
     ${S.phase === 'draw' && !mine ? `<div class="row" style="flex-wrap:nowrap;margin-top:6px"><input id="dguess" maxlength="20" placeholder="정답은?" onkeydown="if(event.key==='Enter')drawGuess()"><button class="primary" onclick="drawGuess()">맞히기</button></div>` : mine ? '<p style="color:var(--green2)">정답을 맞혀요! 다른 사람을 기다리는 중.</p>' : ''}

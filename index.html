@@ -276,6 +276,10 @@ tr.mine .bc.free{background:rgba(201,169,106,.07)}
 @keyframes spk{0%{opacity:0;transform:translate(-50%,-30%) scale(.4)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-130%) scale(1)}}
 
 /* 게임 */
+/* 게임판은 화면 높이 안에 다 들어오게 (--gh: 판이 쓸 수 있는 높이) */
+:root{--gh:max(260px,calc(100vh - 96px))}@supports(height:100dvh){:root{--gh:max(260px,calc(100dvh - 96px))}}body.lay-m{--gh:max(260px,calc(100dvh - 150px))}
+.pxstage .dpad{max-width:max(280px,calc((var(--gh) - 190px) * 1.333));margin-left:auto;margin-right:auto}
+#gbox{scroll-margin-top:12px}.mgrid.g4x{max-width:min(620px,var(--gh));margin-left:auto;margin-right:auto}
 .mgrid{display:grid;gap:8px;margin-top:8px}.g3x{grid-template-columns:repeat(3,1fr)}.g4x{grid-template-columns:repeat(4,1fr)}
 .mcell{aspect-ratio:1;font-size:2rem;display:grid;place-items:center;padding:0;touch-action:manipulation}
 .cardf.done{opacity:.45}
@@ -859,10 +863,19 @@ const PL_TABS=[['저택',[['room','🏠 내 방'],['map','🗺 저택 지도'],[
 const KP_TABS=[['KP',[['kdash','🧭 대시보드'],['sched','🗝 스케줄러'],['kitems','📦 아이템'],['memo','📝 메모'],['cal','📅 일정'],['news','📰 소식지']]]];
 const kpTabs=()=>[KP_TABS[0],['저택',PROF&&PROF.ho?[['map','🗺 저택 지도'],['room','🏠 내 방'],['board','🧵 추리 보드'],['lobby','👤 내 정보']]:[['map','🗺 저택 지도'],['board','🧵 추리 보드']]]];
 const KP_ALIAS={kqueue:'kdash',players:'kdata',ktitle:'kdata',kavatar:'kfurn'};   // 옛 화면 이름 → 합친 화면
+/* 적던 칸을 지키면서 다시 그리기 (한글 조합 중에는 끝날 때까지 미룸) */
+let IME=false;document.addEventListener('compositionstart',()=>{IME=true;});document.addEventListener('compositionend',()=>{IME=false;if(pendingRender&&tab==='party')setTimeout(softRender,60);});
+function renderKeep(a){
+  if(IME){pendingRender=true;return;}if(document.activeElement!==a)return render(1);
+  const id=a.id,v=a.value;let s=null;try{s=[a.selectionStart,a.selectionEnd];}catch(e){}render(1);if(document.contains(a)){if(document.activeElement!==a)a.focus({preventScroll:true});return;}
+  const n=id&&document.getElementById(id);if(!n)return;n.value=v;n.focus({preventScroll:true});try{if(s&&s[0]!=null)n.setSelectionRange(s[0],s[1]);}catch(e){}
+}
 function softRender(){
   if(window.GAME_LOCK){pendingRender=true;return;}
   const a=document.activeElement;
-  if(a&&a.closest&&a.closest('#app')&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)){pendingRender=true;return;}
+  if(a&&a.closest&&a.closest('#app')&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)){
+    if(tab==='party'&&a.tagName==='INPUT'&&!IME){clearTimeout(softRender.t);softRender.t=setTimeout(()=>renderKeep(a),30);return;}   // 파티 게임: 글을 적는 중에도 남의 차례 · 입찰 · 투표가 보여야 함
+    pendingRender=true;return;}
   clearTimeout(softRender.t);softRender.t=setTimeout(()=>render(1),30);
 }
 document.addEventListener('focusout',()=>{if(pendingRender)setTimeout(()=>{const a=document.activeElement;if(!(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable)))render(1);},50);});

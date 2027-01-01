@@ -154,7 +154,7 @@ const DRW = 180, DRH = 272, DL = 8, DR = 172, DF = 262, DDANGER = 58, DY = 34;
 function dropMount() {
   const b = gbox(), D = DROP; if (!b || !D) return;
   b.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px;gap:6px"><b id="dhud">점수 ${D.score}</b><span>${D.s === 'envy' ? '<button class="sm" onclick="dropHold()">보관</button> ' : ''}<button class="sm" onclick="dropQuit()">그만두기</button></span></div>
-   <canvas id="dcv" style="width:100%;max-width:420px;aspect-ratio:${DRW}/${DRH};touch-action:none;display:block;margin:auto;border-radius:8px;background:#1c120c"></canvas>`;
+   <canvas id="dcv" style="width:100%;max-width:min(420px,calc(var(--gh) * ${(DRW / DRH).toFixed(3)}));aspect-ratio:${DRW}/${DRH};touch-action:none;display:block;margin:auto;border-radius:8px;background:#1c120c"></canvas>`;
   const cv = $('#dcv'), dpr = window.devicePixelRatio || 1, cw = cv.clientWidth || 360, S = Math.max(2, 2 * Math.round(cw * dpr / DRW / 2));   // 짝수배 → 반 칸 도트
   cv.width = DRW * S; cv.height = DRH * S; cv.style.imageRendering = 'pixelated';
   const g = cv.getContext('2d'); D.cv = cv; D.g = g; D.S = S;

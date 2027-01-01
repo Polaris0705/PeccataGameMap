@@ -14,7 +14,7 @@ Object.assign(FEATS, {
 function pxCanvas(w, h, hud) {
   const b = gbox(); if (!b) return null;
   b.innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:6px"><b id="ghud">${hud || ''}</b><button class="sm" onclick="stopGame();render()">그만두기</button></div>
-   <canvas id="gcv" style="width:100%;max-width:${w * 3}px;aspect-ratio:${w}/${h};image-rendering:pixelated;touch-action:none;display:block;margin:auto;border-radius:6px;background:#1a1010"></canvas>`;
+   <canvas id="gcv" style="width:100%;max-width:min(${w * 3}px,calc(var(--gh) * ${(w / h).toFixed(3)}));aspect-ratio:${w}/${h};image-rendering:pixelated;touch-action:none;display:block;margin:auto;border-radius:6px;background:#1a1010"></canvas>`;
   const cv = $('#gcv'), cw = cv.clientWidth || w * 3, S = Math.max(2, 2 * Math.round(cw / w * (window.devicePixelRatio || 1) / 2));   // 짝수배 → 반 칸 도트
   cv.width = w * S; cv.height = h * S; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const hs = S / 2, q = v => Math.round(v * 2) * hs;

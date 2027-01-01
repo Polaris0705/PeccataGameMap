@@ -242,7 +242,7 @@ function tyStart() {
     guests: [null, null, null], cups: Array(nSlots).fill(null), selCup: null, stock: {}, oven: [null, null], fx: [], spawnIn: 1.2, over: false, frame: 0, pause: false };
   desserts.forEach(d => TY.stock[d.id] = 1);
   const box = gbox(); if (!box) return;
-  box.innerHTML = `<div style="position:relative;max-width:480px;margin:0 auto"><canvas id="tyCv" width="${TY_W * TY_S}" height="${TY_H * TY_S}" style="width:100%;display:block;image-rendering:pixelated;touch-action:manipulation;border:2px solid var(--frame,#5a3a24)"></canvas></div>
+  box.innerHTML = `<div style="position:relative;max-width:min(480px,calc(var(--gh) * ${(TY_W / TY_H).toFixed(3)}));margin:0 auto"><canvas id="tyCv" width="${TY_W * TY_S}" height="${TY_H * TY_S}" style="width:100%;display:block;image-rendering:pixelated;touch-action:manipulation;border:2px solid var(--frame,#5a3a24)"></canvas></div>
    <div class="row" style="justify-content:center;margin-top:6px"><button class="sm" onclick="tyQuit()">그만두기</button></div>`;
   const cv = document.getElementById('tyCv'), g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   cv.addEventListener('pointerdown', e => { e.preventDefault(); const r = cv.getBoundingClientRect(); tyTap((e.clientX - r.left) / r.width * TY_W, (e.clientY - r.top) / r.height * TY_H); });
@@ -332,7 +332,7 @@ function tyDraw(p) {
   o(kx + 12, 128, 26, 20, '#c8c8d0', '#5a5a66'); c(kx + 14, 130, 22, 3, '#e8e8f0'); o(kx + 20, 124, 10, 5, '#a8a8b0', '#5a5a66'); c(kx + 37, 132, 7, 3, '#a8a8b0'); c(kx + 42, 129, 3, 3, '#a8a8b0'); c(kx + 8, 132, 4, 10, '#5a5a66');
   if (st.L.kettle >= 2) { c(kx + 14, 136, 22, 2, '#e0b050'); } c(kx + 42 + (t >> 3) % 2, 125 - (t >> 2) % 4, 1, 3, 'rgba(255,255,255,.5)');
   }
-  tx('뜨거운 물', kx + 25, 119, '#f4f0e8', 8, 'center');
+  tx('물', kx + 7, 122, '#f4f0e8', 8, 'center');
   // 진열장
   const cs = TYI.case ? tyFit(p, 'case', 47, 195, 90, 36, 2) : null;
   if (!cs) { o(3, 160, 88, 34, '#6a4428', '#2a1a12'); c(5, 162, 84, 28, '#e8f0f4'); c(5, 162, 84, 2, '#ffffff'); c(5, 175, 84, 1, '#b8c8d0'); }

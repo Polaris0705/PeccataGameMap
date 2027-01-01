@@ -16,7 +16,9 @@ let GAME = null; window.GAME_LOCK = false;
 let BJ = null;
 
 function stopGame() { if (GAME) { try { GAME.stop && GAME.stop(); } catch (e) {} GAME = null; } window.GAME_LOCK = false; }
-function lockGame(stop) { stopGame(); GAME = { stop, alive: true }; window.GAME_LOCK = true; return GAME; }
+function lockGame(stop) { stopGame(); GAME = { stop, alive: true }; window.GAME_LOCK = true; setTimeout(gameView, 90); return GAME; }
+/* 시작하면 게임판이 다 보이는 자리로 */
+function gameView() { const b = gbox(); if (!GAME || !b || tab === 'silver' || tab === 'books') return; const r = b.getBoundingClientRect(), bar = document.getElementById('botbar'); if (r.top < 0 || r.bottom > innerHeight - (bar ? bar.offsetHeight : 0)) b.scrollIntoView({ block: 'start' }); }
 const rint = n => Math.floor(Math.random() * n);
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = rint(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const gbox = () => $('#gbox');
@@ -106,6 +108,7 @@ function bjPayout() {
   if (back) { P.coins += back; P.earned += Math.max(0, back - me.bet); } saveP();
   toast(me.res === 'lose' ? `♠ 짐… -${me.bet}` : me.res === 'push' ? '♠ 무승부 (돌려받음)' : `♠ 승리! +${back - me.bet}`);
 }
+setInterval(() => { if (tab === 'blackjack' && BJ && BJ.phase === 'play' && !document.hidden) softRender(); }, 5000);   // 45초가 지나면 「차례 넘기기」가 바로 보이게
 const BJ_RES = { win: '승리', bj: '블랙잭!', push: '무승부', lose: '패배' };
 VIEWS.blackjack = () => {
   const s = BJ || bjFresh(), me = s.seats[ME.uid], seats = Object.entries(s.seats), playing = s.phase === 'play', turnU = playing ? s.order[s.turn] : null;

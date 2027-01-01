@@ -41,7 +41,7 @@ const invTab = r => { const L = madeChans().filter(id => !chanArch(id)); return 
 function invStart() {
   const r = invCur(); if (!r) return toast('지금은 내 조사 시간이 아니에요');
   CH.inv = true; const t = invTab(r);
-  if (isDesk()) { const i = (PUB.places || []).findIndex(p => p.name === r.place); if (i >= 0) { tab = 'map'; selectPlace(i); setTimeout(() => { const m = $('#plMap'); if (m) m.scrollIntoView({ block: 'center' }); }, 120); } }
+  if (isDesk() && !window.GAME_LOCK) { const i = (PUB.places || []).findIndex(p => p.name === r.place); if (i >= 0) { tab = 'map'; selectPlace(i); setTimeout(() => { const m = $('#plMap'); if (m) m.scrollIntoView({ block: 'center' }); }, 120); } }
   openDock(); const to = t || (['ooc', 'meet'].includes(CH.cur) || chanArch(CH.cur) ? 'rp' : CH.cur); if (to !== CH.cur) openChan(to); invPaint();
 }
 
