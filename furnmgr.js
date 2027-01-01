@@ -561,7 +561,7 @@ function cfRefit(url, s, n) { n = n || 1; return new Promise(r => { const im = n
 async function cfDelete(id) {
   const d = CFURN.find(x => x.id === id); if (!d) return;
   if (IS_ADMIN && d.kind === 'kp') { if (!confirm('이 가구를 지울까요? 이미 가진 사람의 방에서도 사라져요.')) return; try { await B.del('furn/' + id); toast('삭제했어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); } return; }
-  if (!confirm('목록에서 지울까요? (경매로 산 사람의 가구는 그대로 남아요)')) return;
+  if (!confirm('목록에서 지울까요? (선물받거나 경매로 산 사람의 가구는 그대로 남아요)')) return;
   try { await B.set('furn/' + id, { del: true }, true); toast('삭제했어요'); openFurnShop(); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 function cfTake(id) { const room = myRoom(); room.invc.push({ id: rmId(), k: 'cf_' + id, col: null, rc: 0 }); saveP(); sfx('ok'); toast('보관함에 하나 더 넣었어요'); openFurnShop(); }
@@ -569,11 +569,11 @@ function cfTake(id) { const room = myRoom(); room.invc.push({ id: rmId(), k: 'cf
 /* ---------- 가구점 안 「내가 만든 가구」 · 「경매장」 ---------- */
 function mineHtml() {
   const l = myCf(), max = FCFG.plMax || 5;
-  return `<p class="muted" style="margin:4px 0 8px">직접 그린 가구는 무료로 내 방에 놓을 수 있고, 경매에 복제품을 올릴 수 있어요. (${l.length}/${max})</p>
+  return `<p class="muted" style="margin:4px 0 8px">직접 그린 가구는 무료로 내 방에 놓을 수 있어요. 복제품을 선물하거나 경매에 올릴 수도 있어요. (${l.length}/${max})</p>
    <button class="primary" style="width:100%" onclick="cfNew('pl')" ${l.length >= max ? 'disabled' : ''}>✏ 새 가구 그리기</button>
    ${l.map(d => `<div class="item" style="margin:6px 0"><div style="width:84px;text-align:center;flex:0 0 84px">${fprev('cf_' + d.id, null, 84)}</div>
      <div style="flex:1;margin-left:8px"><b>${esc(d.name)}</b><span class="muted"> (${d.wall ? d.w + '칸 벽' : d.w + '×' + d.d + '칸'})</span></div>
-     <div style="display:flex;flex-direction:column;gap:4px"><button class="sm" onclick="cfTake('${d.id}')">📦 꺼내기</button><button class="sm" onclick="closeModal();cfEdit('${d.id}')">✏ 고치기</button><button class="sm" onclick="aucNew('${d.id}')">🔨 경매</button><button class="sm danger" onclick="cfDelete('${d.id}')">지우기</button></div></div>`).join('')}`;
+     <div style="display:flex;flex-direction:column;gap:4px"><button class="sm" onclick="cfTake('${d.id}')">📦 꺼내기</button><button class="sm" onclick="closeModal();cfEdit('${d.id}')">✏ 고치기</button><button class="sm" onclick="giftPick('${d.id}')">🎁 선물</button><button class="sm" onclick="aucNew('${d.id}')">🔨 경매</button><button class="sm danger" onclick="cfDelete('${d.id}')">지우기</button></div></div>`).join('')}`;
 }
 (function () { const _open = openFurnShop; openFurnShop = function () {
   _open(); const tg = document.querySelector('#mbox .toggles'); if (!tg) return;

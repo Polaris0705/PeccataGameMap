@@ -155,11 +155,24 @@ function giftForm() {
   const u = userOf(GF.to), room = myRoom(), myItems = ITEMS.filter(i => i.owner === ME.uid), tab = (k, t) => `<span class="chip ${GF.kind === k ? 'on' : ''}" onclick="giftRead();GF.kind='${k}';giftForm()">${t}</span>`;
   const wears = typeof avOwns === 'function' ? avGiftables() : [];
   const body = GF.kind === 'wear' ? (wears.length ? `<label class="f">옷</label><div class="toggles">${wears.map(w => `<span class="chip ${GF.wear === w.id ? 'on' : ''}" onclick="giftRead();GF.wear='${w.id}';giftForm()">${esc(w.name)}</span>`).join('')}</div><p class="muted" style="font-size:.84rem">보내면 옷장에서 제외 (직접 만든 옷은 복제품)</p>` : '<p class="muted">보낼 옷 없음 (기본 옷 불가)</p>') : GF.kind === 'coin' ? `<label class="f">은화 (가진 은화 ${P.coins})</label><input id="gfAmt" type="number" min="1" max="${P.coins}" value="${GF.amt}">`
-    : GF.kind === 'furn' ? (room.invc.length ? `<label class="f">보관함 가구</label><div class="toggles" style="max-height:200px;overflow:auto">${room.invc.filter(x => FURN[x.k]).map(x => `<span class="chip ${GF.inv === x.id ? 'on' : ''}" onclick="giftRead();GF.inv='${x.id}';giftForm()">${fprev(x.k, x.col, 0, x.dir)} ${esc(FURN[x.k].name)}</span>`).join('')}</div><p class="muted" style="font-size:.84rem">배치된 가구는 보관함에 넣은 뒤 가능</p>` : '<p class="muted">보관함이 비어 있어요.</p>')
+    : GF.kind === 'furn' ? giftMine() + (room.invc.length ? `<label class="f">보관함 가구</label><div class="toggles" style="max-height:200px;overflow:auto">${room.invc.filter(x => FURN[x.k]).map(x => `<span class="chip ${GF.inv === x.id ? 'on' : ''}" onclick="giftRead();GF.inv='${x.id}';giftForm()">${fprev(x.k, x.col, 0, x.dir)} ${esc(FURN[x.k].name)}</span>`).join('')}</div><p class="muted" style="font-size:.84rem">보관함 가구를 보내면 내 보관함에서 빠져요. 놓아둔 가구는 보관함에 넣은 뒤 보낼 수 있어요.</p>` : '<p class="muted">보관함이 비어 있어요.</p>')
     : GF.kind === 'item' ? (myItems.length ? `<label class="f">소지품</label><div class="toggles">${myItems.map(i => `<span class="chip ${GF.item === i.id ? 'on' : ''}" onclick="giftRead();GF.item='${i.id}';giftForm()">${esc(i.name)}</span>`).join('')}</div>` : '<p class="muted">가진 물건이 없어요.</p>') : '';
   modal(`<h2 style="color:var(--gold2);margin-top:0">🎁 ${esc(uname(u))}에게 선물</h2><div class="toggles">${tab('coin', '🪙 은화')}${tab('furn', '🪑 가구')}${tab('item', '🎒 소지품')}${typeof avOn === 'function' && avOn() ? tab('wear', '🧥 옷') : ''}${tab('card', '💌 카드만')}</div>${body}
     <label class="f">메시지 카드 (선택)</label><textarea id="gfMsg" rows="3" maxlength="200" placeholder="한마디 적어 보기">${esc(GF.msg)}</textarea>
     <div class="row" style="margin-top:10px"><button onclick="closeModal()">취소</button><button class="primary" onclick="giftSend()">보내기</button></div>`);
+  document.querySelectorAll('#mbox canvas.fprev').forEach(c => { c.style.imageRendering = 'pixelated'; paintPreview(c); });
+}
+/* 직접 만든 가구: 보관함에 없어도 복제품으로 선물 (내 것은 그대로) */
+function giftMine() {
+  const l = typeof myCf === 'function' ? myCf().filter(d => FURN['cf_' + d.id]) : []; if (!l.length) return '';
+  return `<label class="f">내가 만든 가구</label><div class="toggles" style="max-height:200px;overflow:auto">${l.map(d => `<span class="chip ${GF.inv === 'mine:' + d.id ? 'on' : ''}" onclick="giftRead();GF.inv='mine:${d.id}';giftForm()">${fprev('cf_' + d.id, null, 0, 0)} ${esc(d.name)}</span>`).join('')}</div><p class="muted" style="font-size:.84rem">복제품을 보내요. 내 가구는 그대로 남아요.</p>`;
+}
+/* 「내가 만든 가구」에서 바로 선물: 받을 사람 고르기 */
+function giftPick(fid) {
+  const d = CFURN.find(x => x.id === fid); if (!d) return; const us = USERS.filter(u => u.id !== ME.uid && (u.ho || isAdminUser(u))).sort(hoOrder);
+  modal(`<h2 style="color:var(--gold2);margin-top:0">🎁 누구에게 선물할까요?</h2><div style="text-align:center">${fprev('cf_' + fid, null, 100)}</div><p style="text-align:center;margin:4px 0 10px"><b>${esc(d.name)}</b><br><span class="muted">복제품을 보내요. 내 가구는 그대로 남아요.</span></p>
+    ${us.length ? `<div class="toggles">${us.map(u => `<span class="chip" onclick="GF={to:'${u.id}',kind:'furn',amt:10,inv:'mine:${fid}',item:'',msg:''};giftForm()">${esc(uname(u))}</span>`).join('')}</div>` : '<p class="muted">선물할 사람이 아직 없어요.</p>'}
+    <button style="width:100%;margin-top:10px" onclick="openFurnShop()">취소</button>`);
   document.querySelectorAll('#mbox canvas.fprev').forEach(c => { c.style.imageRendering = 'pixelated'; paintPreview(c); });
 }
 function giftRead() { const a = $('#gfAmt'), m = $('#gfMsg'); if (a) GF.amt = Math.max(1, parseInt(a.value) || 1); if (m) GF.msg = m.value; }
@@ -167,6 +180,7 @@ async function giftSend() {
   giftRead(); const g = { from: ME.uid, fromName: PROF.name || '', kind: GF.kind, msg: GF.msg.trim().slice(0, 200), at: Date.now(), got: false }, path = 'giftbox/' + GF.to + '/in', room = myRoom();
   try {
     if (GF.kind === 'coin') { if (P.coins < GF.amt) return toast('은화가 부족'); g.amt = GF.amt; await B.add(path, g); LOG_W = 'gift'; P.coins -= GF.amt; logAct(-GF.amt); LOG_W = null; saveP(); }
+    else if (GF.kind === 'furn' && String(GF.inv).startsWith('mine:')) { const d = myCf().find(v => 'mine:' + v.id === GF.inv); if (!d) return toast('보낼 가구를 골라 주세요'); g.furn = { k: 'cf_' + d.id, col: null, rc: 0, dir: 0 }; g.name = d.name; await B.add(path, g); }
     else if (GF.kind === 'furn') { const x = room.invc.find(v => v.id === GF.inv); if (!x) return toast('보낼 가구를 골라 주세요'); g.furn = { k: x.k, col: x.col || null, rc: x.rc || 0, dir: x.dir || 0 }; g.name = FURN[x.k].name; await B.add(path, clean(g)); room.invc = room.invc.filter(v => v !== x); saveP(); }
     else if (GF.kind === 'item') { const it = ITEMS.find(i => i.id === GF.item); if (!it) return toast('보낼 물건을 골라 주세요'); const u = userOf(GF.to); await B.update('items/' + it.id, { owner: GF.to, ownerName: uname(u), fromName: PROF.name, seen: false }); g.name = it.name; await B.add(path, g); }
     else if (GF.kind === 'wear') { const w = avGiftables().find(x => x.id === GF.wear); if (!w) return toast('보낼 옷을 골라 주세요'); g.wear = w.id; g.name = w.name; await B.add(path, g); if (!w.id.startsWith('w:') || w.bought) { P.wardrobe = (P.wardrobe || []).filter(x => x !== w.key); saveP(); } }
@@ -185,7 +199,7 @@ async function giftSync() {
         shown.push(g); }
       B.update('giftbox/' + ME.uid + '/in/' + g.id, { got: true }).catch(() => {}); }
     if (P.giftDone.length > 200) P.giftDone = P.giftDone.slice(-200); if (ch) saveP();
-    if (shown.length) { sfx('ok'); modal(`<h2 style="color:var(--gold2);margin-top:0">🎁 선물이 와요</h2>${shown.map(g => `<div class="card"><b>${esc(g.fromName || '누군가')}</b>에게서 — ${g.kind === 'coin' ? `🪙 은화 ${g.amt}` : g.kind === 'furn' ? `🪑 ${esc(g.name || '')} (보관함에 넣어요)` : g.kind === 'item' ? `🎒 ${esc(g.name || '')} (소지품에 있어요)` : g.kind === 'wear' ? `🧥 ${esc(g.name || '')} (옷장에 넣어요)` : '💌 카드'}
+    if (shown.length) { sfx('ok'); modal(`<h2 style="color:var(--gold2);margin-top:0">🎁 선물이 왔어요!</h2>${shown.map(g => `<div class="card"><b>${esc(g.fromName || '누군가')}</b>에게서 — ${g.kind === 'coin' ? `🪙 은화 ${g.amt}` : g.kind === 'furn' ? `🪑 ${esc(g.name || '')} (보관함에 넣었어요)` : g.kind === 'item' ? `🎒 ${esc(g.name || '')} (소지품에 있어요)` : g.kind === 'wear' ? `🧥 ${esc(g.name || '')} (옷장에 넣었어요)` : '💌 카드'}
         ${g.msg ? `<div style="margin-top:6px;padding:8px;background:#f8f0dc;color:#3a2a1a;border-radius:6px;white-space:pre-wrap;font-size:.95rem">${esc(g.msg)}</div>` : ''}</div>`).join('')}<button class="primary" style="width:100%" onclick="closeModal();render()">고마워</button>`); }
   } finally { GIFT_BUSY = false; }
 }
