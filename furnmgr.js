@@ -266,12 +266,38 @@ const ART_REF = {
   wform: { a: "#f2e1c7", b: "#674542" },
   wrack: { b: "#453232", a: "#bf827c" },
 };
+/* ---------- 부위 지도로 색 바꾸기 (기본 그림) ----------
+   FURN_MASK['가구_방향'] = [절반 크기 가로 칸 수, 이어 적은 부위] — . 그대로 두는 물건 · , a · : b · ; c, 뒤 글자는 칸 수(64진법)
+   부위가 정확히 나뉘어 있어 옆 부위로 색이 번지지 않음. 명암은 그 부위의 가운데 밝기에서 얼마나 밝고 어두운지로 다시 만듦 */
+const FMC = {}, FM64 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
+function furnMask(key) { if (FMC[key]) return FMC[key]; const m = typeof FURN_MASK !== 'undefined' && FURN_MASK[key]; if (!m) return null;
+  const s = m[1], out = []; for (let i = 0; i < s.length;) { const v = '.,:;'.indexOf(s[i++]); let n = 0; while (i < s.length && '.,:;'.indexOf(s[i]) < 0) n = n * 64 + FM64.indexOf(s[i++]); for (; n > 0; n--) out.push(v); }
+  return FMC[key] = { w: m[0], d: Uint8Array.from(out) }; }
+/* 한 부위의 색 변환표: r = 원래 부위 [가운데 L,a,b], lo = 원래 부위에서 가장 어두운 쪽 L, hi = 가장 밝은 쪽 L */
+function shadeMap(r, lo, hi, to) { const t = hexLab(to);
+  let base = t[0]; if (base < 30) base += (30 - base) * .3; if (base > 90) base -= (base - 90) * .45;   // 아주 어두운 색·아주 밝은 색도 주름과 결이 보일 자리를 남김
+  const up0 = Math.max(4, hi - r[0]), dn0 = Math.max(6, r[0] - lo), kd = Math.min(Math.max(.45, Math.min(1.65, base / Math.max(20, r[0]))), Math.max(.3, (base - 3) / dn0)), ku = Math.min(base < 30 ? .8 : 1, (99 - base) / up0);
+  const rk = .3 * Math.min(1, base / Math.max(1, r[0]));
+  return c => { const d = c[0] - r[0], L = d < 0 ? Math.max(3, base + d * kd - (r[0] < 62 && base > 55 ? Math.min(1, Math.pow(Math.max(0, -d / dn0 - .25) / .85, 1.6)) * (base - 50) * .5 : 0)) : Math.min(99.5, base + d * ku), q = Math.max(0, Math.min(1.1, L / base));
+    const cf = (d < 0 ? .45 + .55 * q : 1 - .35 * (L - base) / Math.max(8, 100 - base)) * .96, e = c[0] / Math.max(12, r[0]), w = d < 0 ? Math.min(.5, Math.max(0, (.86 - q) * 1.15)) : 0;   // 밝은 색으로 바꾼 나무도 외곽선은 또렷하게 · 진한 선은 저택 가구의 갈색 외곽선 쪽으로 조금
+    const ra = (c[1] - r[1] * e) * rk, rb = (c[2] - r[2] * e) * rk;
+    return labRgb(L, (t[1] * cf + ra) * (1 - w) + 9 * w, (t[2] * cf + rb) * (1 - w) + 4 * w); }; }
+function maskRecolor(p, w, m, tos) {   // p: 픽셀, tos: [_, a색, b색, c색] (없으면 그대로)
+  const S = Math.round(w / m.w), n = p.length >> 2, at = i => m.d[(((i / w) | 0) / S | 0) * m.w + ((i % w) / S | 0)], lab = new Map();
+  const LB = i => { const k = p[i * 4] << 16 | p[i * 4 + 1] << 8 | p[i * 4 + 2]; let v = lab.get(k); if (!v) lab.set(k, v = rgbLab(p[i * 4], p[i * 4 + 1], p[i * 4 + 2])); return v; };
+  const edge = (i, s) => { const x = i % w, y = (i / w) | 0; return [[S, 0], [-S, 0], [0, S], [0, -S]].some(([a, b]) => { const X = x + a, Y = y + b; if (X < 0 || Y < 0 || X >= w || Y * w + X >= n) return false; const j = Y * w + X; return p[j * 4 + 3] && at(j) !== s; }); };   // 옆 부위와 맞닿은 밝은 점은 밝히지 않음 (흰 점이 튀지 않게)
+  for (let s = 1; s < 4; s++) { if (!tos[s]) continue; const list = []; for (let i = 0; i < n; i++) if (p[i * 4 + 3] && at(i) === s) list.push(i); if (!list.length) continue;
+    const ls = list.map(LB).sort((x, y) => x[0] - y[0]), md = f => ls[Math.min(ls.length - 1, Math.floor(ls.length * f))], mid = ls.slice(Math.floor(ls.length * .4), Math.ceil(ls.length * .6)), av = j => mid.reduce((x, y) => x + y[j], 0) / mid.length;
+    const r0 = [md(.5)[0], av(1), av(2)], f = shadeMap(r0, md(.03)[0], md(.98)[0], tos[s]), memo = new Map();
+    for (const i of list) { let c = LB(i); if (c[0] > r0[0] && edge(i, s)) c = r0; let o = memo.get(c); if (!o) memo.set(c, o = f(c)); p[i * 4] = o[0]; p[i * 4 + 1] = o[1]; p[i * 4 + 2] = o[2]; } } }
 function ovRecolored(k, url, col, pk) {
   const im = cfImg(url); if (!im) return null; const defNow = defCol(k), defs = Object.assign({}, defNow, FURN_DEF0[k] || {}), cur = Object.assign({}, defNow, col || {}), map = {};
   Object.keys(defs).forEach(s => { if (!cur[s] || cur[s].toLowerCase() === defs[s].toLowerCase() || cur[s].toLowerCase() === (defNow[s] || '').toLowerCase()) return; const Bm = ramp(cur[s]); [defs[s], defNow[s]].filter(Boolean).forEach(dh => { const A = ramp(dh); ['L', 'l', 't', 'f', 'd', 'o'].forEach(q => { const a = A[q].toLowerCase(); if (!(a in map)) map[a] = Bm[q]; }); }); });
   if (!Object.keys(map).length) return im;
   const key = url.length + ':' + url.slice(-40) + JSON.stringify(map) + JSON.stringify(col || {}) + (pk || 0); if (OVC[key]) return OVC[key];
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  const mk = isBasePic(k, pk || 0, url) && furnMask(k + '_' + (pk || 0));
+  if (mk) { const same = (s, h) => (h || '').toLowerCase() === cur[s].toLowerCase(); maskRecolor(p, c.width, mk, [null].concat(['a', 'b', 'c'].map(s => !cur[s] || same(s, defNow[s]) || same(s, defs[s]) ? null : cur[s]))); g.putImageData(d, 0, 0); return OVC[key] = c; }
   const hx = (r, gg, b) => '#' + [r, gg, b].map(v => v.toString(16).padStart(2, '0')).join('');
   const p0 = ART_REF[k] ? p.slice() : null; let hit = 0, op = 0; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; op++; const m = map[hx(p[i], p[i + 1], p[i + 2])]; if (m) { const v = deHex(m); p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; hit++; } }
   if (p0 && hit < op * .15) {   // 기본색 명암이 (거의) 없음 → 우연히 같은 색 몇 점은 되돌리고 기준색으로 찾아서 바꿈
