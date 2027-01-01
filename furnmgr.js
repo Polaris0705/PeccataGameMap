@@ -295,13 +295,19 @@ function maskFor(k, d, url) { const m = furnMask(k + '_' + d), bu = baseUrl(k, d
   const p = sm(a), q = sm(b); let n = 0, ok = 0; for (let i = 0; i < p.length; i += 4) { const x = p[i + 3] > 0, y = q[i + 3] > 0; if (!x && !y) continue; n++; if (x && y && Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) < 60) ok++; }
   return FMM[id] = n && ok / n >= .9 ? m : null; }
 /* 벽지 · 바닥 무늬: 한 재료로 된 무늬는 통째로, 금색 별 · 꽃 · 흰 칸처럼 다른 재료는 원래 색 그대로 */
-const TILE_KEEP = { stripe: c => c[2] > 20, night: c => c[2] > 5, floral: c => c[0] < 84 || Math.hypot(c[1], c[2]) > 22, plaid: c => c[2] > -3, argyle: c => c[2] > 14, gothic: c => c[2] > 8, checker: c => c[0] > 45, carpet: c => c[0] > 45, hex: c => c[2] > 6 || c[0] > 82 };
+const TILE_KEEP = { stripe: c => c[2] > 20, night: c => c[2] > 5, floral: c => c[0] < 84 || Math.hypot(c[1], c[2]) > 22, plaid: c => c[2] > -3, argyle: c => c[2] > 14, gothic: c => c[2] > 8, checker: c => c[0] > 45, carpet: c => c[0] > 45, hex: c => c[2] > 6 || c[0] > 82, rosevine: c => c[0] < 89, encaustic: c => c[1] < 22, cobble: c => c[1] < -4 };
 function tileRecolor(p, k, to) { const keep = TILE_KEEP[k], memo = new Map(), L = []; for (let i = 0; i < p.length; i += 4) { const id = p[i] << 16 | p[i + 1] << 8 | p[i + 2]; let c = memo.get(id); if (!c) memo.set(id, c = { c: rgbLab(p[i], p[i + 1], p[i + 2]) }); if (c.k === undefined) c.k = !!(keep && keep(c.c)); if (!c.k) L.push(c.c); }
   if (!L.length) return; L.sort((a, b) => a[0] - b[0]); const at = f => L[Math.min(L.length - 1, Math.floor(L.length * f))], mid = L.slice(Math.floor(L.length * .4), Math.ceil(L.length * .6)), av = j => mid.reduce((x, y) => x + y[j], 0) / mid.length;
   const A = av(1), B = av(2), f = shadeMap([at(.5)[0], A, B], at(.02)[0], at(.98)[0], to); memo.forEach(c => { if (!c.k) c.o = f([c.c[0], A + (c.c[1] - A) * .15, B + (c.c[2] - B) * .15]); });
   for (let i = 0; i < p.length; i += 4) { const o = memo.get(p[i] << 16 | p[i + 1] << 8 | p[i + 2]).o; if (o) { p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; } } }
 /* 이 가구에서 실제로 색이 바뀌는 부위만 (기본 그림일 때) */
-function maskParts(k) { const o = FOV[k]; if (!o || !o.pics) return null; const has = {}; for (const d in o.pics) { const m = maskFor(k, d, o.pics[d]); if (!m) return null; ['a', 'b', 'c'].forEach((s, i) => { if (!has[s] && m.d.includes(i + 1)) has[s] = true; }); } return has; }
+/* 새로 손본 기본 그림: 저장해 둔 그림이 손보기 전 그림과 모양이 같으면 새 그림으로 보여 줌 (undefined = 아직 불러오는 중) */
+const PIC_NEW = new Set(['chair_2']), PSW = {};
+function ovSwap(k, pk, url) { const bu = baseUrl(k, pk); if (!PIC_NEW.has(k + '_' + pk) || !bu || !url || url === bu) return url; const id = k + pk + url.length + url.slice(-60); if (id in PSW) return PSW[id];
+  const a = cfImg(url), b = cfImg(bu); if (!a || !b) return (CFIMG[bu] || {}).bad || (CFIMG[url] || {}).bad ? url : undefined; if (a.width * b.height !== b.width * a.height) return PSW[id] = url;
+  const w = b.width / 2, h = b.height / 2, al = im => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, w, h); return g.getImageData(0, 0, w, h).data; }, p = al(a), q = al(b); let n = 0, ok = 0;
+  for (let i = 3; i < p.length; i += 4) { if (!p[i] && !q[i]) continue; n++; if (p[i] && q[i]) ok++; } return PSW[id] = n && ok / n >= .96 ? bu : url; }
+function maskParts(k) { const o = FOV[k]; if (!o || !o.pics) return null; const has = {}; for (const d in o.pics) { const m = maskFor(k, d, ovSwap(k, d, o.pics[d])); if (!m) return null; ['a', 'b', 'c'].forEach((s, i) => { if (!has[s] && m.d.includes(i + 1)) has[s] = true; }); } return has; }
 function maskRecolor(p, w, m, tos) {   // p: 픽셀, tos: [_, a색, b색, c색] (없으면 그대로)
   const S = Math.round(w / m.w), n = p.length >> 2, at = i => m.d[(((i / w) | 0) / S | 0) * m.w + ((i % w) / S | 0)], lab = new Map();
   const LB = i => { const k = p[i * 4] << 16 | p[i * 4 + 1] << 8 | p[i * 4 + 2]; let v = lab.get(k); if (!v) lab.set(k, v = rgbLab(p[i * 4], p[i * 4 + 1], p[i * 4 + 2])); return v; };
@@ -318,6 +324,7 @@ function ovHoles(k, url, pk, im) { const kd = k + '_' + pk; if (!HOLE_FIX.has(kd
   const fb = { piano_1: [18, 0, 25, 17] }[kd]; if (fb) { const S = c.width / 64; for (let y = fb[1] * S; y < fb[3] * S; y++) for (let x = fb[0] * S; x < fb[2] * S; x++) { const i = (y * c.width + x) * 4; for (let j = 0; j < 4; j++) p[i + j] = q[i + j]; } }   // 반쯤 깨져 있던 초를 온전한 초로
   g.putImageData(d, 0, 0); return HOLED[id] = c; }
 function ovRecolored(k, url, col, pk) {
+  url = ovSwap(k, pk || 0, url); if (!url) return null;
   const im = cfImg(url); if (!im) return null; const defNow = defCol(k), defs = Object.assign({}, defNow, FURN_DEF0[k] || {}), cur = Object.assign({}, defNow, col || {}), map = {};
   Object.keys(defs).forEach(s => { if (!cur[s] || cur[s].toLowerCase() === defs[s].toLowerCase() || cur[s].toLowerCase() === (defNow[s] || '').toLowerCase()) return; const Bm = ramp(cur[s]); [defs[s], defNow[s]].filter(Boolean).forEach(dh => { const A = ramp(dh); ['L', 'l', 't', 'f', 'd', 'o'].forEach(q => { const a = A[q].toLowerCase(); if (!(a in map)) map[a] = Bm[q]; }); }); });
   if (!Object.keys(map).length) return ovHoles(k, url, pk || 0, im);

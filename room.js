@@ -1763,12 +1763,12 @@ const SHELFHI = {
 };
 
 const FCATS = [['bed', '침실'], ['living', '거실'], ['gothic', '앤틱'], ['plant', '식물'], ['small', '소품'], ['hobby', '취미·생활'], ['sin', '칠죄종'], ['window', '창문·커튼'], ['deco', '벽 장식']];
-/* 벽지·바닥 그림 타일 (roomtiles.png · 칸 128px = 방 64칸, 7칸 × 3줄: 벽지 12 → 바닥 9) — 못 불러오면 예전 무늬로 그림 */
-const RT_ORDER = ['plain', 'green', 'stripe', 'damask', 'panel', 'brick', 'night', 'floral', 'plaid', 'argyle', 'castle', 'gothic', 'plank', 'checker', 'carpet', 'stone', 'herring', 'parquet', 'marble', 'hex', 'darkwood'];
+/* 벽지·바닥 그림 타일 (roomtiles.png · 칸 128px = 방 64칸, 7칸씩 RT_ORDER 순서) — 못 불러오면 예전 무늬로 그림 */
+const RT_ORDER = ['plain', 'green', 'stripe', 'damask', 'panel', 'brick', 'night', 'floral', 'plaid', 'argyle', 'castle', 'gothic', 'plank', 'checker', 'carpet', 'stone', 'herring', 'parquet', 'marble', 'hex', 'darkwood', 'rosevine', 'encaustic', 'cobble'];
 let RT_IMG = null, RT_OK = false; const RT_C = {};
 function rtCell(kind, k, col) {
-  const i = RT_ORDER.indexOf(k); if (i < 0 || (kind === 'wall') !== (i < 12)) return null;
-  if (!RT_IMG) { RT_IMG = new Image(); RT_IMG.onload = () => { RT_OK = true; IMGV++; }; RT_IMG.onerror = () => { RT_IMG.err = 1; }; RT_IMG.src = 'roomtiles.png'; }
+  const i = RT_ORDER.indexOf(k); if (i < 0 || !(kind === 'wall' ? WALLS : FLOORS)[k]) return null;
+  if (!RT_IMG) { RT_IMG = new Image(); RT_IMG.onload = () => { RT_OK = true; IMGV++; }; RT_IMG.onerror = () => { RT_IMG.err = 1; }; RT_IMG.src = 'roomtiles.png?v=2'; }
   if (!RT_OK) return null; const T2 = kind === 'wall' ? WALLS : FLOORS, d = T2[k]; if (!d) return null;
   const want = col && col.toLowerCase() !== d.col.toLowerCase() ? col.toLowerCase() : '', key = kind + k + want; if (RT_C[key]) return RT_C[key];
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.drawImage(RT_IMG, (i % 7) * 128, Math.floor(i / 7) * 128, 128, 128, 0, 0, 128, 128);
@@ -1783,11 +1783,13 @@ const WALLS = {
   damask: { name: '다마스크', cost: 70, col: '#243726' }, panel: { name: '나무 패널', cost: 60, col: '#72504f' }, brick: { name: '벽돌', cost: 50, col: '#945a48' },
   night: { name: '별밤', cost: 90, col: '#262942' }, floral: { name: '꽃무늬', cost: 60, col: '#f4e7c9' }, plaid: { name: '격자 체크', cost: 55, col: '#596e85' },
   argyle: { name: '아가일', cost: 65, col: '#422236' }, castle: { name: '성벽 돌', cost: 70, col: '#bdbcb8' }, gothic: { name: '고딕 아치', cost: 85, col: '#2a172d' },
+  rosevine: { name: '장미 덩굴', cost: 75, col: '#f3ead9' },
 };
 const FLOORS = {
   plank: { name: '나무 마루', cost: 0, col: '#c17e41' }, checker: { name: '체크 타일', cost: 50, col: '#252324' }, carpet: { name: '카펫', cost: 60, col: '#641a29' },
   stone: { name: '돌바닥', cost: 40, col: '#7f7a76' }, herring: { name: '헤링본', cost: 80, col: '#b97639' }, parquet: { name: '쪽매 마루', cost: 70, col: '#5e3d2a' },
   marble: { name: '대리석', cost: 100, col: '#ede1d1' }, hex: { name: '육각 타일', cost: 60, col: '#84a29c' }, darkwood: { name: '어두운 마루', cost: 50, col: '#412d26' },
+  encaustic: { name: '빅토리안 타일', cost: 85, col: '#a8443e' }, cobble: { name: '이끼 자갈길', cost: 65, col: '#8f8783' },
 };
 /* 벽 · 바닥 무늬가 방 밖(테두리 쪽)으로 삐져나가지 않게 방 안쪽으로 잘라서 그림 */
 function clipRect(g, x, y, w, h) { const s = g._S || 1, X1 = Math.round(x * s), Y1 = Math.round(y * s); g.save(); g.beginPath(); g.rect(X1, Y1, Math.round((x + w) * s) - X1, Math.round((y + h) * s) - Y1); g.clip(); }
@@ -2008,7 +2010,7 @@ function st2Col(r, g, b) {   // → [r, g, b, 외곽선?]
   else { s *= .72; l = .1 + l * .86; if (l < .5) h = st2HueTo(h, .96, (.5 - l) * .45); else if (l > .78) h = st2HueTo(h, .1, (l - .78) * .5); }
   const [R, G, B] = st2Hsl2Rgb(h, s, Math.min(.97, l)); v = [R, G, B, ol, l, h, s]; if (ST2_MAP.size < 20000) ST2_MAP.set(key, v); return v;
 }
-/* 직접 고른 벽지 · 바닥 색: 밝기만 차분하게 하고 색조는 고른 그대로 (어두운 색이 분홍빛으로 번지지 않게) */
+/* 벽지 · 바닥: 밝기만 차분하게 하고 색조는 고른 그대로 (어두운 색이 분홍빛으로 번지지 않게) */
 function st2ColPlain(r, g, b) { let [h, s, l] = st2Rgb2Hsl(r, g, b); l = .1 + l * .86; s *= .8; const [R, G, B] = st2Hsl2Rgb(h, s, Math.min(.97, l)); return [R, G, B, 0, l, h, s]; }
 function st2Filter(id, glow, opt) {
   const PM = new Map(), plain = (r, g, b) => { const k = r << 16 | g << 8 | b; let v = PM.get(k); if (!v) PM.set(k, v = st2ColPlain(r, g, b)); return v; };
@@ -2078,7 +2080,7 @@ function st2Bg(g, room, t) {
   let cv = ST2.cache.get(key);
   if (!cv) { cv = document.createElement('canvas'); cv.width = RW * 2; cv.height = RH * 2; const og = cv.getContext('2d'); og.imageSmoothingEnabled = false; snapCtx(og, 2);
     drawWall(og, wk, t, wc); drawFloor(og, fk, fc);
-    try { const id = og.getImageData(0, 0, cv.width, cv.height); og.putImageData(st2Filter(id, null, { plain: y => y < FY * 2 ? wc !== WALLS[wk].col : fc !== FLOORS[fk].col }), 0, 0); } catch (e) {}
+    try { const id = og.getImageData(0, 0, cv.width, cv.height); og.putImageData(st2Filter(id, null, { plain: () => true }), 0, 0); } catch (e) {}
     if (ST2.cache.size > 400) ST2.cache.delete(ST2.cache.keys().next().value); ST2.cache.set(key, cv); }
   const Sx = g._S || 1; g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, Math.round(RW * Sx), Math.round(RH * Sx));
 }
@@ -2102,9 +2104,11 @@ function drawSprite(g, k, x, y, t, alpha, col, dir, img) {
 }
 function frameRect(g, x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, 1); g.fillRect(x, y + h - 1, w, 1); g.fillRect(x, y, 1, h); g.fillRect(x + w - 1, y, 1, h); }
 let PR_BUF = null;
+/* 방 캔버스 크기: 그림은 방 1칸점 = 도트 2점이라 2배보다 작게 그리면 점이 빠져 얼룩져 보임 → 늘 2배 이상으로 그리고, 화면이 더 작으면 브라우저가 부드럽게 줄임 */
+function roomPx(cv) { const want = Math.round((cv.clientWidth || RW * 2) * (window.devicePixelRatio || 1)), px = Math.max(RW * 2, want); cv.style.imageRendering = want && want < px - 1 ? 'auto' : ''; return px; }
 function paintRoom(cv, room, opts) {
   if (!cv) return;
-  const cssW = cv.clientWidth || RW * 2, want = Math.max(RW, Math.round(cssW * (window.devicePixelRatio || 1)));
+  const want = roomPx(cv);
   if (Math.abs(cv.width - want) > 1) { cv.width = want; cv.height = Math.round(want * RH / RW); }
   const buf = PR_BUF || (PR_BUF = document.createElement('canvas')); if (buf.width !== cv.width || buf.height !== cv.height) { buf.width = cv.width; buf.height = cv.height; }
   const bg = buf.getContext('2d'); bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, buf.width, buf.height);
@@ -2133,7 +2137,7 @@ function roomSig(cv, room, opts) {
     s += '|' + JSON.stringify(L.map(a => [a.uid, Math.round(a.x), Math.round(a.y), a.dir, a.step, a.pose, a.cfg])); if (typeof avFrameSig === 'function') s += '|' + avFrameSig(L.map(a => a.uid)); } }
   return s;
 }
-function paintRoomLazy(cv, room, opts) { if (!cv) return; const cssW = cv.clientWidth || RW * 2, want = Math.max(RW, Math.round(cssW * (window.devicePixelRatio || 1)));
+function paintRoomLazy(cv, room, opts) { if (!cv) return; const want = roomPx(cv);
   if (Math.abs(cv.width - want) > 1 || cv._sig !== roomSig(cv, room, opts)) paintRoom(cv, room, opts); }
 function paintRoomTo(cv, g, room, opts) {
   RB = roomBounds(room); g.imageSmoothingEnabled = false; const S = cv.width / RW; snapCtx(g, S);
