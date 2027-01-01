@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko" class="px">
+<html lang="ko">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<script>try{const t=JSON.parse(localStorage.getItem('peccata_theme')||'null')||{bg:'#ffffff',panel:'#d9dce3',text:'#1c1c1c'};if(t&&t.bg){const r=document.documentElement;r.style.setProperty('--bg',t.bg);if(t.panel)r.style.setProperty('--panel',t.panel);if(t.text)r.style.setProperty('--text',t.text);r.style.background=t.bg;document.querySelector('meta[name=theme-color]').content=t.bg;}}catch(e){}</script>
+<script>try{const t=JSON.parse(localStorage.getItem('peccata_theme')||'null')||{bg:'#f3f1ee',panel:'#ffffff',text:'#1f1a1a',ui:'classic'};if(t&&t.bg){const r=document.documentElement;if(t.ui&&t.ui!=='classic')r.classList.add('px');r.style.setProperty('--bg',t.bg);if(t.panel)r.style.setProperty('--panel',t.panel);if(t.text)r.style.setProperty('--text',t.text);r.style.background=t.bg;document.querySelector('meta[name=theme-color]').content=t.bg;}}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
