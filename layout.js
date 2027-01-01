@@ -78,6 +78,7 @@ body.lay-d #app>nav,body.lay-d #app>.navlabel{display:none!important}
 #sidenav .sbtn .bi{width:1.4em;text-align:center;font-size:1.05rem}
 #sidenav .sbtn:hover:not(.on){background:var(--panel2)}
 #sidenav .sbtn.on{background:var(--wine);color:#fff;font-weight:700}
+#sidenav .sbtn.add{color:var(--muted);font-size:.86rem}
 #sidenav .sbtn .cnt{margin-left:auto;font-size:.82rem;background:var(--wine2);color:#fff;border-radius:9px;padding:0 7px;line-height:1.5}
 #sidenav .sbtn.on .cnt{background:#fff;color:var(--wine)}
 #sidenav .sbtn .lay-bd{position:static;margin-left:auto}
@@ -104,7 +105,7 @@ html.px #sidenav .sbtn .cnt{border-radius:0}
     document.querySelectorAll('#app>nav').forEach((nav, gi) => {
       const lab = nav.previousElementSibling && nav.previousElementSibling.classList.contains('navlabel') ? nav.previousElementSibling.textContent.trim() : '';
       nav.querySelectorAll('button').forEach(b => {
-        const click = b.getAttribute('onclick') || '', key = (click.match(/go\('([^']+)'\)/) || [])[1] || '';
+        const click = b.getAttribute('onclick') || '', key = (click.match(/go\('([^']+)'\)/) || [])[1] || (click === 'navEdit()' ? '+nav' : '');
         const ni = b.querySelector('.ni'), nl = b.querySelector('.nl'); let ic, lb;
         if (ni) { ic = icText(ni).trim(); lb = nl ? nl.childNodes[0].textContent : ''; }
         else { const t = icText(b).replace(/\s*\d+\s*$/, '').trim(), m = t.match(/^(\S+)\s+(.*)$/); ic = m ? m[1] : '•'; lb = m ? m[2] : t; }
@@ -148,10 +149,11 @@ html.px #sidenav .sbtn .cnt{border-radius:0}
     document.body.classList.add('lay-d');
     let side = document.getElementById('sidenav'); if (!side) { side = document.createElement('aside'); side.id = 'sidenav'; document.body.appendChild(side); }
     const hdr = document.querySelector('#app>header.top');
-    const groups = []; items.forEach(x => { const g = x.grp || PL_GROUP[x.key] || ''; let G = groups.find(y => y.n === g); if (!G) groups.push(G = { n: g, xs: [] }); G.xs.push(x); });
+    const groups = []; items.forEach(x => { const g = x.grp || PL_GROUP[x.key] || '저택';   // 내가 넣은 메뉴도 저택 묶음으로
+      let G = groups.find(y => y.n === g); if (!G) groups.push(G = { n: g, xs: [] }); G.xs.push(x); });
     side.innerHTML = '';
     if (hdr) side.appendChild(hdr);
-    const navHtml = groups.map(G => `${G.n ? `<div class="sgrp">${G.n}</div>` : ''}${G.xs.map(x => `<button class="sbtn ${x.on ? 'on' : ''}" onclick="${x.click}"><span class="bi">${x.ic}</span><span>${x.lb}</span>${bd(x)}</button>`).join('')}`).join('');
+    const navHtml = groups.map(G => `${G.n ? `<div class="sgrp">${G.n}</div>` : ''}${G.xs.map(x => `<button class="sbtn ${x.on ? 'on' : ''}${x.key === '+nav' ? ' add' : ''}" onclick="${x.click}"><span class="bi">${x.ic}</span><span>${x.lb}</span>${bd(x)}</button>`).join('')}`).join('');
     side.insertAdjacentHTML('beforeend', `<div class="snav">${navHtml}</div>`);
   }
 

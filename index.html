@@ -863,6 +863,28 @@ async function onAuth(u){
 const PL_TABS=[['저택',[['room','🏠 내 방'],['map','🗺 저택 지도'],['book','🔎 조사 예약'],['items','🎒 소지품'],['memo','📝 메모'],['board','🧵 추리 보드'],['cal','📅 일정'],['news','📰 소식지'],['lobby','👤 내 정보']]]];
 const KP_TABS=[['KP',[['kdash','🧭 대시보드'],['sched','🗝 스케줄러'],['kitems','📦 아이템'],['memo','📝 메모'],['cal','📅 일정'],['news','📰 소식지']]]];
 const kpTabs=()=>[KP_TABS[0],['저택',PROF&&PROF.ho?[['map','🗺 저택 지도'],['room','🏠 내 방'],['board','🧵 추리 보드'],['lobby','👤 내 정보']]:[['map','🗺 저택 지도'],['board','🧵 추리 보드']]]];
+/* ---- 내가 넣은 메뉴 (v359): 「저택」 묶음 끝에 자주 쓰는 곳을 직접 추가. progress.quick = [화면 이름] (기기가 바뀌어도 따라옴) ---- */
+const NAV_MAX=6;
+function navChoices(){   // 지금 들어갈 수 있는 곳만 [[화면, '아이콘 이름']]
+  const has=(IS_ADMIN?kpTabs():PL_TABS).flatMap(g=>g[1].map(t=>t[0])),l=[];
+  if(typeof FEATS!=='undefined')Object.keys(FEATS).forEach(k=>{if(k!=='lockpick'&&VIEWS[k]&&featOpen(k))l.push([k,`${FEATS[k].ic} ${FEATS[k].n}`]);});
+  if(PROF&&(PROF.ho||IS_ADMIN))l.push(['visit','🚪 놀러 가기']);
+  if(IS_ADMIN)l.push(['kdata','🗂 데이터 관리'],['kfurn','🪑 가구 · 토큰'],['kart','🎨 도트 관리']);
+  return l.filter(t=>!has.includes(t[0]));
+}
+function navQuick(){const c=navChoices();return ((P&&P.quick)||[]).map(k=>c.find(t=>t[0]===k)).filter(Boolean);}
+function navWith(groups){if(!P)return groups;const i=groups.length-1;return groups.map((g,j)=>j===i?[g[0],[...g[1],...navQuick(),['+nav','➕ 메뉴 추가']]]:g);}
+function navEdit(){
+  const on=navQuick(),off=navChoices().filter(t=>!on.some(x=>x[0]===t[0])),locked=!IS_ADMIN&&typeof FEAT_KEYS!=='undefined'&&FEAT_KEYS.some(k=>!featOpen(k));
+  modal(`<h2 style="color:var(--gold2);margin-top:0">➕ 내 메뉴</h2><p class="muted" style="margin:0 0 8px">자주 가는 곳을 메뉴에 넣어 두면 지도를 거치지 않고 바로 가요. (${on.length}/${NAV_MAX})</p>
+   ${on.map(([k,v],i)=>`<div class="item" style="margin:4px 0;align-items:center"><div style="flex:1">${esc(v)}</div><div class="row" style="flex:0 0 auto;gap:4px"><button class="sm" aria-label="위로" ${i?'':'disabled'} onclick="navMove('${k}',-1)">▲</button><button class="sm" aria-label="아래로" ${i<on.length-1?'':'disabled'} onclick="navMove('${k}',1)">▼</button><button class="sm danger" onclick="navToggle('${k}')">빼기</button></div></div>`).join('')}
+   <label class="f" style="margin-top:10px">넣을 수 있는 곳</label>${off.length?`<div class="toggles">${off.map(([k,v])=>`<button class="chip" onclick="navToggle('${k}')">${esc(v)}</button>`).join('')}</div>`:'<p class="muted">모두 넣었어요.</p>'}
+   ${locked?'<p class="muted" style="font-size:.85rem;margin:8px 0 0">🔒 아직 못 찾은 곳은 지도에서 찾으면 여기에 나와요.</p>':''}
+   <button class="primary" style="width:100%;margin-top:12px" onclick="closeModal()">완료</button>`);
+}
+function navSet(l){P.quick=l;saveP();render();navEdit();}
+function navToggle(k){const l=navQuick().map(t=>t[0]);if(l.includes(k))return navSet(l.filter(x=>x!==k));if(l.length>=NAV_MAX)return toast(`${NAV_MAX}개까지 넣을 수 있어요`);navSet([...l,k]);}
+function navMove(k,d){const l=navQuick().map(t=>t[0]),i=l.indexOf(k),j=i+d;if(i<0||j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];navSet(l);}
 const KP_ALIAS={kqueue:'kdash',players:'kdata',ktitle:'kdata',kavatar:'kfurn'};   // 옛 화면 이름 → 합친 화면
 /* 적던 칸을 지키면서 다시 그리기 (한글 조합 중에는 끝날 때까지 미룸) */
 let IME=false;document.addEventListener('compositionstart',()=>{IME=true;});document.addEventListener('compositionend',()=>{IME=false;if(pendingRender&&tab==='party')setTimeout(softRender,60);});
@@ -904,7 +926,7 @@ function render(soft){
   if(!ME){app.innerHTML=authView();return;}
   if(!PROF||!P){app.innerHTML='<div class="panel">불러오는 중…</div>';return;}
   if(!IS_ADMIN&&!PROF.ho){app.innerHTML=headerHtml()+hoView();return;}
-  const groups=IS_ADMIN?kpTabs():PL_TABS;
+  const groups=navWith(IS_ADMIN?kpTabs():PL_TABS);
   const flat=groups.flatMap(g=>g[1]);
   if(IS_ADMIN&&KP_ALIAS[tab]&&!(tab==='kavatar'))tab=KP_ALIAS[tab];
   if(!flat.find(t=>t[0]===tab)&&!(typeof FEATS!=='undefined'&&FEATS[tab]&&featOpen(tab))&&!(tab==='visit'&&(PROF.ho||IS_ADMIN))&&!(['kdata','kfurn','kavatar','kart'].includes(tab)&&IS_ADMIN)&&!(tab==='items'&&IS_ADMIN&&PROF&&PROF.ho)&&!(tab==='room'&&typeof RAS!=='undefined'&&RAS))tab=flat[0][0];
@@ -919,7 +941,7 @@ function render(soft){
   // 폰: 묶음 이름 없이 한 줄로 합치고, 빈칸이 가장 적게 남는 열 수로
   const mob=window.matchMedia('(max-width:560px)').matches,ng=mob&&groups.length>1?[['',groups.flatMap(g=>g[1])]]:groups;
   const nCol=n=>n<=4?n:[4,3,5].reduce((b,c)=>((c-n%c)%c)<((b-n%b)%b)?c:b,4);
-  const H=headerHtml(),N=ng.map((g,gi)=>`${ng.length>1?`<div class="navlabel">${g[0]}</div>`:''}<nav class="${gi===ng.length-1?'sub':''}"${mob?` style="grid-template-columns:repeat(${nCol(g[1].length)},1fr)"`:''}>${g[1].map(([k,v])=>{const m=mob&&String(v).match(/^(\S+)\s+([\s\S]+)$/);return `<button class="${tab===k?'on':''}" onclick="go('${k}')">${m?`<span class="ni">${m[1]}</span><span class="nl">${m[2]}${badge(k)}</span>`:v+badge(k)}</button>`;}).join('')}</nav>`).join('')+
+  const H=headerHtml(),N=ng.map((g,gi)=>`${ng.length>1?`<div class="navlabel">${g[0]}</div>`:''}<nav class="${gi===ng.length-1?'sub':''}"${mob?` style="grid-template-columns:repeat(${nCol(g[1].length)},1fr)"`:''}>${g[1].map(([k,v])=>{const m=mob&&String(v).match(/^(\S+)\s+([\s\S]+)$/);return `<button class="${tab===k?'on':''}" onclick="${k==='+nav'?'navEdit()':`go('${k}')`}">${m?`<span class="ni">${m[1]}</span><span class="nl">${m[2]}${badge(k)}</span>`:v+badge(k)}</button>`;}).join('')}</nav>`).join('')+
     `${typeof FEATS!=='undefined'&&FEATS[tab]?`<div style="margin:-4px 0 10px">${tab==='lockpick'?`<button class="sm" onclick="${typeof LP_T!=='undefined'&&LP_T?`RV='${LP_T.owner}';`:''}go('visit')">← 방으로</button>`:`<button class="sm" onclick="go('map')">← 저택 지도로</button>`}${MAP_PLACE?` <span class="muted">📍 ${esc(MAP_PLACE)}</span>`:''}</div>`:''}`;
   const V=(VIEWS[tab]||(()=>''))(),vw0=$('#view');let same=false;
   if(soft===1&&last&&last.tab===tab&&last.mob===mob&&vw0&&vw0.parentElement===app){

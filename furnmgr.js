@@ -318,9 +318,11 @@ function maskRecolor(p, w, m, tos) {   // p: 픽셀, tos: [_, a색, b색, c색] 
     for (const i of list) { let c = LB(i); if (c[0] > r0[0] && edge(i, s)) c = r0; let o = memo.get(c); if (!o) memo.set(c, o = f(c)); p[i * 4] = o[0]; p[i * 4 + 1] = o[1]; p[i * 4 + 2] = o[2]; } } }
 /* KP가 저장한 그림에도 남아 있는 흰 여백 점 지우기: 기본 그림과 같은 그림인데, 기본 그림에서는 비어 있는 칸의 밝은 회백색 점만 */
 const HOLE_FIX = new Set(['hatstand_0', 'chandefloor_0', 'clawtub_0', 'ctable_0', 'desk_2', 'piano_1', 'chandelier_0', 'rtable_0', 'rosebush_0']), HOLED = {};
-function ovHoles(k, url, pk, im) { const kd = k + '_' + pk; if (!HOLE_FIX.has(kd) || url === baseUrl(k, pk) || !maskFor(k, pk, url)) return im; const id = kd + url.length + url.slice(-60); if (HOLED[id]) return HOLED[id];
+/* 반대로 그림 안쪽에 구멍이 뚫려 있던 것: 저장해 둔 그림의 빈 칸만 기본 그림으로 메움 */
+const GAP_FIX = new Set(['sloth_0', 'fireplace_0', 'tallshelf_0', 'wallshelf_0', 'books_0', 'dtable_0', 'wrack_0', 'teaset_0', 'hibachi_0', 'pride_0', 'gluttony_0', 'padlock_0', 'teacart_0']);
+function ovHoles(k, url, pk, im) { const kd = k + '_' + pk; const gap = GAP_FIX.has(kd); if ((!gap && !HOLE_FIX.has(kd)) || url === baseUrl(k, pk) || !maskFor(k, pk, url)) return im; const id = kd + url.length + url.slice(-60); if (HOLED[id]) return HOLED[id];
   const b = cfImg(baseUrl(k, pk)); if (!b) return im; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 0, c.width, c.height); const q = g.getImageData(0, 0, c.width, c.height).data;
-  g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] && !q[i + 3]) { const lo = Math.min(p[i], p[i + 1], p[i + 2]), hi = Math.max(p[i], p[i + 1], p[i + 2]); if (lo >= 140 && hi - lo <= 48) p[i + 3] = 0; }
+  g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (gap) { if (!p[i + 3] && q[i + 3]) for (let j = 0; j < 4; j++) p[i + j] = q[i + j]; } else if (p[i + 3] && !q[i + 3]) { const lo = Math.min(p[i], p[i + 1], p[i + 2]), hi = Math.max(p[i], p[i + 1], p[i + 2]); if (lo >= 140 && hi - lo <= 48) p[i + 3] = 0; }
   const fb = { piano_1: [18, 0, 25, 17] }[kd]; if (fb) { const S = c.width / 64; for (let y = fb[1] * S; y < fb[3] * S; y++) for (let x = fb[0] * S; x < fb[2] * S; x++) { const i = (y * c.width + x) * 4; for (let j = 0; j < 4; j++) p[i + j] = q[i + j]; } }   // 반쯤 깨져 있던 초를 온전한 초로
   g.putImageData(d, 0, 0); return HOLED[id] = c; }
 function ovRecolored(k, url, col, pk) {
