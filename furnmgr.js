@@ -36,10 +36,14 @@ function cfRegister(list) {
   });
   furnCfgApply(FCFG);
 }
+/* 놓은 가구마다 고른 움직임 빠르기: item.sp (0 멈춤 · .5 느리게 · 없음 = 보통 · 2 빠르게). 그리는 동안만 FSP 에 담음 */
+let FSP = 1;
+const spOf = i => i && i.sp != null ? +i.sp : 1, spT = (i, t) => Math.floor((t || 0) * spOf(i));
+function withSp(i, fn) { FSP = spOf(i); try { fn(); } finally { FSP = 1; } }
 /* 장면 그림(세로로 이어 붙인 PNG)에서 지금 장면 하나를 칸 크기에 맞춰 그림 */
 const picKey = (pics, dir) => { dir = dir || 0; return dir === 2 && pics[2] ? 2 : dir % 2 && pics[1] ? 1 : 0; };
 function stripDraw(g, im, n, ms, x, y, w, h, mirror, fms) {
-  n = Math.max(1, n || 1); const fh = im.height / n, fi = animFrame(n, ms, fms), S = g._S || 1;
+  n = Math.max(1, n || 1); const fh = im.height / n, fi = FSP ? animFrame(n, ms, fms, Date.now() * FSP) : 0, S = g._S || 1;
   const X = Math.round(x * S), Y = Math.round(y * S), Wd = Math.round(w * S), Hd = Math.round(h * S);
   g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false;
   if (mirror) { g.translate(X + Wd, Y); g.scale(-1, 1); g.drawImage(im, 0, fi * fh, im.width, fh, 0, 0, Wd, Hd); } else g.drawImage(im, 0, fi * fh, im.width, fh, X, Y, Wd, Hd);
@@ -51,6 +55,10 @@ function cfDraw(g, f, x, y, dir) {
   const dm = dimsOf('cf_' + d.id, dir); stripDraw(g, im, (d.picN || {})[pk], (d.picMs || {})[pk], x, y, dm.w * T, dm.h, dir === 3, (d.picFms || {})[pk]);
 }
 /* 방에 움직이는 장면 그림이 있으면 매번 다시 그림 */
+function itemFrames(i) { const f = FURN[i.k]; if (!f) return null; const o = f.custom || FOV[i.k]; if (!o || !o.pics) return null; const pk = picKey(o.pics, i.dir), T0 = f.custom ? null : picTime(i.k, o, pk); const n = T0 ? T0.n : (o.picN || {})[pk] || 1; return n > 1 ? { n, ms: T0 ? T0.ms : (o.picMs || {})[pk], fms: T0 ? T0.fms : (o.picFms || {})[pk] } : null; }
+/* 지금 보이는 장면 번호들 (바뀔 때만 방을 다시 그림) */
+function roomFrameSig(room) { let s = ''; for (const i of room.items || []) { const sp = spOf(i); if (!sp) continue; const q = itemFrames(i); if (q) s += animFrame(q.n, q.ms, q.fms, Date.now() * sp); } return s; }
+const itemMoves = i => !!(itemFrames(i) || (!FURN[i.k].custom && furnAnimates(i.k, i.dir)));
 function roomHasFrames(room) { return (room.items || []).some(i => { const f = FURN[i.k]; if (!f) return false; const o = f.custom || FOV[i.k]; return o && Object.values(o.picN || {}).some(n => n > 1); }); }
 let ORIG_DS = null;
 (function () { const _ds = drawSprite; ORIG_DS = _ds; drawSprite = function (g, k, x, y, t, alpha, col, dir, img) {
@@ -75,9 +83,12 @@ let FOV = {};
 const BASE_ART = { antlers: { 0: 1 }, apron: { 0: 1 }, archwin: { 0: 4, 9: 1 }, armchair: { 0: 1, 1: 1, 2: 1 }, bed: { 0: 1, 1: 1, 2: 1 }, bigplant: { 0: 4 }, birdcage: { 0: 4 }, books: { 0: 4 }, bunny: { 0: 4 }, byobu: { 0: 1 }, cabinet: { 0: 1 }, cactus: { 0: 1 }, candle: { 0: 4 }, canopy: { 0: 1, 9: 1 }, cat: { 0: 4 }, chair: { 0: 1, 1: 1, 2: 1 }, chandefloor: { 0: 4 }, chandelier: { 0: 4 }, chest: { 0: 1, 1: 1, 2: 1 }, clawtub: { 0: 4 }, cork: { 0: 1 }, ctable: { 0: 4 }, cushion: { 0: 1 }, desk: { 0: 1, 1: 1, 2: 1 }, dollhouse: { 0: 4 }, dresser: { 0: 1, 1: 1, 2: 1 }, dtable: { 0: 4 }, easel: { 0: 1 }, envy: { 0: 4 }, fern: { 0: 1 }, fireplace: { 0: 4 }, flowers: { 0: 1 }, gallery: { 0: 1 }, garland: { 0: 4 }, gclock: { 0: 4 }, globe: { 0: 4 }, gluttony: { 0: 4 }, gramophone: { 0: 4 }, greed: { 0: 4 }, hangplant: { 0: 4 }, harp: { 0: 1 }, hatstand: { 0: 1 }, hibachi: { 0: 4 }, lamp: { 0: 1 }, lectern: { 0: 1 }, loveseat: { 0: 1, 1: 1, 2: 1 }, lust: { 0: 1, 8: 1 }, mannequin: { 0: 1 }, mirror: { 0: 1 }, monstera: { 0: 1 }, nstand: { 0: 1 }, ottoman: { 0: 1 }, owl: { 0: 4 }, padlock: { 0: 4 }, painting: { 0: 4 }, pdoll: { 0: 4 }, persian: { 0: 1, 1: 1, 2: 1 }, piano: { 0: 1, 1: 1, 2: 1 }, plant: { 0: 4 }, portrait: { 0: 1 }, pride: { 0: 4 }, raven: { 0: 4 }, rockhorse: { 0: 1 }, rosebush: { 0: 1 }, rosedome: { 0: 4 }, roundrug: { 0: 1 }, roundwin: { 0: 4 }, rtable: { 0: 4 }, rug: { 0: 1, 1: 1, 2: 1 }, runner: { 0: 1, 1: 1, 2: 1 }, safe: { 0: 1 }, sbed: { 0: 1 }, sconce: { 0: 4 }, sewing: { 0: 4 }, sheep: { 0: 4 }, shelf: { 0: 1, 1: 1, 2: 1 }, sloth: { 0: 4 }, sofa: { 0: 1, 1: 1, 2: 1 }, stained: { 0: 1 }, stool: { 0: 1 }, tallshelf: { 0: 4 }, tallwin: { 0: 4, 9: 1 }, teacart: { 0: 4 }, teaset: { 0: 4 }, teddy: { 0: 4 }, telescope: { 0: 1 }, trunk: { 0: 1 }, typewriter: { 0: 1 }, wallshelf: { 0: 4 }, wardrobe: { 0: 1, 1: 1, 2: 1 }, wclock: { 0: 1 }, wform: { 0: 1 }, window: { 0: 4, 9: 1 }, wrack: { 0: 1 }, wrath: { 0: 4 } };
 /* 눈을 감았다 뜨는 인형: 장면마다 보이는 시간(ms) — 셋째 장면이 감은 눈이라 짧게 */
 const BASE_FMS = { owl: [1100, 700, 220, 500], teddy: [1300, 800, 180, 500], pdoll: [1500, 900, 180, 600] };
+/* 장면이 넘어가는 빠르기(ms): 별 · 김 · 흔들림은 느리게, 불꽃은 조금 빠르게. 반짝임은 가끔 한 번만 */
+const BASE_MS = { archwin: 700, window: 700, roundwin: 700, tallwin: 700, bigplant: 620, plant: 620, hangplant: 620, garland: 480, birdcage: 620, sloth: 420, candle: 260, books: 260, chandefloor: 260, chandelier: 260, dtable: 260, tallshelf: 260, wallshelf: 260, sconce: 260, fireplace: 220, wrath: 240, ctable: 340, hibachi: 340, clawtub: 640, dollhouse: 700, envy: 600, gclock: 480, globe: 560, gramophone: 200, painting: 700 };
+['gluttony', 'padlock', 'greed', 'pride', 'rosedome'].forEach(k => BASE_FMS[k] = [2600, 130, 200, 130]); BASE_FMS.birdcage = [1500, 500, 200, 900];
 const baseUrl = (k, d) => BASE_ART[k] && BASE_ART[k][d] ? `img/furn/${k}_${d}.png` : null;
 function baseOv(k, doc) { const b = BASE_ART[k]; if (!b) return doc;
-  const o = { pics: {}, picN: {}, picMs: {}, picFms: {} }; Object.keys(b).forEach(d => { o.pics[d] = baseUrl(k, d); o.picN[d] = b[d]; o.picMs[d] = 260; if (BASE_FMS[k]) o.picFms[d] = BASE_FMS[k]; });
+  const o = { pics: {}, picN: {}, picMs: {}, picFms: {} }; Object.keys(b).forEach(d => { o.pics[d] = baseUrl(k, d); o.picN[d] = b[d]; o.picMs[d] = BASE_MS[k] || 260; if (BASE_FMS[k]) o.picFms[d] = BASE_FMS[k]; });
   if (!doc) return o; const m = Object.assign({}, doc); ['pics', 'picN', 'picMs', 'picFms'].forEach(f => m[f] = Object.assign({}, o[f], doc[f] || {}));
   Object.keys(doc.pics || {}).forEach(d => { if (!(doc.picN || {})[d]) m.picN[d] = 1; if (!(doc.picMs || {})[d]) delete m.picMs[d]; if (!(doc.picFms || {})[d]) delete m.picFms[d]; }); return m; }
 async function baseFrame0(k, d, W, H) {   // 기본 그림 첫 장면 (도트 편집기 밑그림 · 원래대로)
@@ -304,7 +315,7 @@ function tileRecolor(p, k, to) { const keep = TILE_KEEP[k], memo = new Map(), L 
 /* 새로 손본 기본 그림: 저장해 둔 그림이 손보기 전 그림과 모양이 같으면 새 그림으로 보여 줌 (undefined = 아직 불러오는 중) */
 const PIC_NEW = new Set(['chair_2']), PSW = {};
 /* 예전에 배포한 기본 그림의 지문: 저장해 둔 그림이 이것과 점 하나까지 같으면(직접 고친 적 없음) 정리된 지금 그림으로 보여 줌 */
-const PIC_OLD = {apron_0:[937972935],bigplant_0:[594533968],birdcage_0:[1755002322,3691876430,3920927959],books_0:[2785439699],bunny_0:[644560990,966552510,3056188430],cabinet_0:[1489257441],canopy_9:[624015512],cat_0:[3843458476],chair_2:[1153912260],chandefloor_0:[3716264693],chandelier_0:[3363556677],chest_0:[3386319688],chest_1:[339318040,2067665446],clawtub_0:[205773967,2992339796],ctable_0:[3172711792],desk_0:[2798309246],desk_2:[299054989,771775889],dresser_1:[3576714520],dtable_0:[1085620758],fern_0:[4031965096],fireplace_0:[3620636504],gallery_0:[54735893,782903681],gluttony_0:[1521589574,2006549974,3995121079],hangplant_0:[1512179681],harp_0:[2820053923],hatstand_0:[568726981,1280504357],hibachi_0:[1628926951],lamp_0:[1813930098,2330064404],monstera_0:[209979754],padlock_0:[892867596],piano_1:[765285248,3353039472,3990877896],pride_0:[2315328050],raven_0:[3870302406],rosebush_0:[2345921470],rtable_0:[3548041831,3949888227],sewing_0:[1541428272],sheep_0:[835709949,878557125],sloth_0:[688818569,2383871997],tallshelf_0:[1795007507],teacart_0:[1192243300,3832006024],teaset_0:[1793757122,3276129826],teddy_0:[2543512432,3128934204],wallshelf_0:[745701282,1218984392,1866734823],wrack_0:[1265644185,1790984449]};
+const PIC_OLD = {apron_0:[937972935],archwin_0:[563654596],bigplant_0:[594533968,1060096288],birdcage_0:[710212780,1755002322,3691876430,3920927959],books_0:[755539123,2785439699],bunny_0:[644560990,966552510,3056188430],cabinet_0:[1489257441],candle_0:[3035955688],canopy_9:[624015512],cat_0:[3843458476],chair_2:[1153912260],chandefloor_0:[1057266437,3716264693],chandelier_0:[1527964101,3363556677],chest_0:[3386319688],chest_1:[339318040,2067665446],clawtub_0:[76544015,205773967,2992339796],ctable_0:[1940402004,3172711792],desk_0:[2798309246],desk_2:[299054989,771775889],dollhouse_0:[3119177748],dresser_1:[3576714520],dtable_0:[1085620758,1651130878],envy_0:[3846190581],fern_0:[4031965096],fireplace_0:[3620636504,3882520133],gallery_0:[54735893,782903681],garland_0:[1522747203],gclock_0:[18510051],globe_0:[2603220159],gluttony_0:[1521589574,1720375713,2006549974,3995121079],gramophone_0:[3561396524],greed_0:[4091056278],hangplant_0:[1512179681,2707474341],harp_0:[2820053923],hatstand_0:[568726981,1280504357],hibachi_0:[1527999315,1628926951],lamp_0:[1813930098,2330064404],monstera_0:[209979754],padlock_0:[644771278,892867596],painting_0:[178344389],piano_1:[765285248,3353039472,3990877896],plant_0:[1242429794],pride_0:[2200028546,2315328050],raven_0:[3870302406],rosebush_0:[2345921470],rosedome_0:[2140050136],roundwin_0:[1080751323],rtable_0:[3548041831,3586660799,3949888227],sconce_0:[2738778019],sewing_0:[903044764,1541428272],sheep_0:[835709949,878557125],sloth_0:[140428527,688818569,2383871997],tallshelf_0:[1795007507,3004753249],tallwin_0:[461547107],teacart_0:[1192243300,3832006024],teaset_0:[1793757122,3276129826],teddy_0:[2543512432,3128934204],wallshelf_0:[745701282,1218984392,1866734823,3209320041],window_0:[3569920476],wrack_0:[1265644185,1790984449],wrath_0:[4001830149]};
 const picHash = p => { let h = 0x811c9dc5; for (let i = 0; i < p.length; i += 4) h = Math.imul(h ^ (p[i + 3] ? (p[i] << 16 | p[i + 1] << 8 | p[i + 2] | 0x1000000) : 0), 0x01000193) >>> 0; return h; };
 function ovSwap(k, pk, url) { const bu = baseUrl(k, pk); const old = PIC_OLD[k + '_' + pk]; if ((!old && !PIC_NEW.has(k + '_' + pk)) || !bu || !url || url === bu) return url; const id = k + pk + url.length + url.slice(-60); if (id in PSW) return PSW[id];
   const a = cfImg(url), b = cfImg(bu); if (!a || !b) return (CFIMG[bu] || {}).bad || (CFIMG[url] || {}).bad ? url : undefined; if (a.width * b.height !== b.width * a.height) return PSW[id] = url;
@@ -355,10 +366,12 @@ function ovRecolored(k, url, col, pk) {
   }
   g.putImageData(d, 0, 0); return OVC[key] = c;
 }
+/* 저장해 둔 그림이 예전 기본 그림 그대로라 새 그림으로 바꿔 보여 줄 때는 빠르기도 새 그림 것으로 */
+function picTime(k, o, pk) { const u = (o.pics || {})[pk], bu = baseUrl(k, pk); return bu && u !== bu && ovSwap(k, pk, u) === bu ? { n: BASE_ART[k][pk], ms: BASE_MS[k] || 260, fms: BASE_FMS[k] } : { n: (o.picN || {})[pk], ms: (o.picMs || {})[pk], fms: (o.picFms || {})[pk] }; }
 function ovDraw(g, k, pk1, x, y, col, dir, t, noAnim) {
   const o = FOV[k], pk = pk1 - 1, im = ovRecolored(k, o.pics[pk], col, pk); if (!im) return; const dm = dimsOf(k, dir);
-  stripDraw(g, im, (o.picN || {})[pk], (o.picMs || {})[pk], x, y, dm.w * T, dm.h, dir === 3, (o.picFms || {})[pk]);
-  if (ovAnimOn(k, o) && !noAnim && !(((o.picN || {})[pk] || 1) > 1)) ovMotion(g, k, x, y, col, dir, t);   // 새 그림에 움직임이 있으면 옛 움직임은 안 겹침
+  const q = picTime(k, o, pk); stripDraw(g, im, q.n, q.ms, x, y, dm.w * T, dm.h, dir === 3, q.fms);
+  if (FSP && ovAnimOn(k, o) && !noAnim && !((q.n || 1) > 1)) ovMotion(g, k, x, y, col, dir, t);   // 새 그림에 움직임이 있으면 옛 움직임은 안 겹침
 }
 /* 원래 움직임 겹치기: 직접 켠 것 · 자동 다듬기 그림 · 새 그림과 잘 맞는 가구(촛대·김)만 */
 const OV_ANIM_OK = new Set(['candle', 'teaset', 'teacart']);

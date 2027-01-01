@@ -2144,8 +2144,8 @@ function roomSig(cv, room, opts) {
   const edit = opts && opts.edit; if (edit) return 'edit' + Date.now();   // 꾸미기 중에는 매번
   const own = (typeof AV_PAINT_OWNER !== 'undefined' && AV_PAINT_OWNER) || (cv.id === 'roomCv' ? (tab === 'room' ? RUID() : RV) : null), now = Date.now();
   let s = JSON.stringify([room.wall, room.floor, room.cols, room.items]) + '|' + cv.width + '|' + IMGV + '|' + ((typeof curTod === 'function' && curTod()) || '') + '|' + JSON.stringify((own && CURT[own]) || {});
-  for (const i of room.items) { if (i.imgMs) s += '|g' + Math.floor(now / i.imgMs); else if (FURN[i.k] && furnAnimates(i.k, i.dir)) s += '|t' + RM.t; }
-  if (typeof roomHasFrames === 'function' && roomHasFrames(room)) s += '|f' + Math.floor(now / 60);
+  for (const i of room.items) { if (i.imgMs) s += '|g' + Math.floor(now / i.imgMs); else if (spOf(i) && FURN[i.k] && !itemFrames(i) && furnAnimates(i.k, i.dir)) s += '|t' + RM.t; }
+  if (typeof roomFrameSig === 'function') s += '|f' + roomFrameSig(room);
   if (typeof dropSig === 'function' && own && !cv.classList.contains('rthumb')) s += '|' + dropSig(own);
   if (typeof avRoomList === 'function' && !cv.classList.contains('rthumb')) { const L = avRoomList(room, own); if (L.length) {
     s += '|' + JSON.stringify(L.map(a => [a.uid, Math.round(a.x), Math.round(a.y), a.dir, a.step, a.pose, a.cfg])); if (typeof avFrameSig === 'function') s += '|' + avFrameSig(L.map(a => a.uid)); } }
@@ -2167,7 +2167,7 @@ function paintRoomTo(cv, g, room, opts) {
     if (AVL.length) avDrawList(g, AVL, f.wall || f.flat ? -1 : i.r + fd(i.k, i.dir) - .01);
     if (i.r !== -1 && !f.flat && !f.top && !surfOf(i, room)) { g.fillStyle = 'rgba(30,15,5,.22)'; g.fillRect(b.x + 3, b.y + b.h - 5, b.w - 6, 6); g.fillRect(b.x + 7, b.y + b.h + 1, b.w - 14, 2); }
     HI_MS = i.imgMs || 140; window.HI_NOBUNNY = AVL.some(a => a.pose && a.pose.hug && a.pose.item === (i.id || i.k)); window.HI_CLOSED = curtOn(CUO, i);
-    drawSprite(g, i.k, b.x, b.y, t, i.id === dragId ? .35 : null, i.col, i.dir, i.img); window.HI_NOBUNNY = false; window.HI_CLOSED = false;
+    withSp(i, () => drawSprite(g, i.k, b.x, b.y, spT(i, t), i.id === dragId ? .35 : null, i.col, i.dir, i.img)); window.HI_NOBUNNY = false; window.HI_CLOSED = false;
     if (i.wear && f.hang && typeof avDrawHung === 'function') avDrawHung(g, i, b, f.hang);
     if (edit && RM.sel === 'id:' + i.id) { frameRect(g, b.x, b.y, b.w, b.h, '#ffe08a'); if (b.foot) frameRect(g, b.foot.x, b.foot.y, b.foot.w, b.foot.h, 'rgba(255,224,138,.6)'); }
   });
@@ -2226,7 +2226,7 @@ VIEWS.room = () => {
      <button class="sm" onclick="go('map')">🚪 저택으로 나가기</button></div>` : ''}</div></div>`}
    ${RM.edit ? `<div class="roomedit">
      ${selItem ? `<p style="margin:6px 0"><b>${FURN[selItem.k].name}</b> 선택됨 — 옮길 칸을 누르거나 끌어서 옮겨요.</p>
-        <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button>${surfOf(selItem, room) ? `<button class="sm" title="조금 올리기" onclick="topDz('${selItem.id}',2)">▲</button><button class="sm" title="조금 내리기" onclick="topDz('${selItem.id}',-2)">▼</button>${selItem.dz ? `<button class="sm" onclick="topDz('${selItem.id}',0)">높이 처음대로</button>` : ''}` : ''}<span style="display:inline-flex;gap:2px">${['←,-1,0', '↑,0,-1', '↓,0,1', '→,1,0'].map(a => { const [l, dc, dr] = a.split(','); return `<button class="sm" style="min-width:30px" title="조금씩 옮기기 (누르고 있으면 계속)" aria-label="${{ '←': '왼쪽', '→': '오른쪽', '↑': '위', '↓': '아래' }[l]}으로 조금" onpointerdown="nudgeHold(event,'${selItem.id}',${dc},${dr})" onclick="if(!event.detail)nudgeItem('${selItem.id}',${dc},${dr})">${l}</button>`; }).join('')}</span>${selItem.r !== -1 && !FURN[selItem.k].flat && selItem.r > rMin(selItem.k, selItem.dir) && selItem.r <= 1.5 ? `<button class="sm" onclick="wallSnap('${selItem.id}')">🧱 벽에 붙이기</button>` : ''}<button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
+        <div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selItem.k].dirs ? `<button class="sm" onclick="rotateItem('${selItem.id}')">↻ 돌리기 (${DIRN[selItem.dir || 0]})</button>` : ''}${Object.keys(FURN[selItem.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selItem.id}')">${recolorLabel(selItem.rc || 0, room.dye)}</button>` : ''}${FURN[selItem.k].pic ? `<button class="sm" onclick="picPick('${selItem.id}')">🖼 그림 넣기</button>${selItem.img ? `<button class="sm" onclick="picClear('${selItem.id}')">↺ 기본 그림</button>` : ''}` : ''}<button class="sm" onclick="zItem('${selItem.id}',1)">⬆ 앞으로</button><button class="sm" onclick="zItem('${selItem.id}',-1)">⬇ 뒤로</button>${surfOf(selItem, room) ? `<button class="sm" title="조금 올리기" onclick="topDz('${selItem.id}',2)">▲</button><button class="sm" title="조금 내리기" onclick="topDz('${selItem.id}',-2)">▼</button>${selItem.dz ? `<button class="sm" onclick="topDz('${selItem.id}',0)">높이 처음대로</button>` : ''}` : ''}<span style="display:inline-flex;gap:2px">${['←,-1,0', '↑,0,-1', '↓,0,1', '→,1,0'].map(a => { const [l, dc, dr] = a.split(','); return `<button class="sm" style="min-width:30px" title="조금씩 옮기기 (누르고 있으면 계속)" aria-label="${{ '←': '왼쪽', '→': '오른쪽', '↑': '위', '↓': '아래' }[l]}으로 조금" onpointerdown="nudgeHold(event,'${selItem.id}',${dc},${dr})" onclick="if(!event.detail)nudgeItem('${selItem.id}',${dc},${dr})">${l}</button>`; }).join('')}</span>${selItem.r !== -1 && !FURN[selItem.k].flat && selItem.r > rMin(selItem.k, selItem.dir) && selItem.r <= 1.5 ? `<button class="sm" onclick="wallSnap('${selItem.id}')">🧱 벽에 붙이기</button>` : ''}${itemMoves(selItem) ? `<span class="row spd" role="group" aria-label="움직임 빠르기" style="flex:1 0 100%;gap:4px;align-items:center"><span class="muted" style="font-size:.85rem">움직임</span>${[[0, '멈춤'], [.5, '느리게'], [1, '보통'], [2, '빠르게']].map(([v, n]) => `<button class="sm ${spOf(selItem) === v ? 'primary' : ''}" aria-pressed="${spOf(selItem) === v}" onclick="itemSpeed('${selItem.id}',${v})">${n}</button>`).join('')}<button class="sm" title="방에 있는 움직이는 가구를 모두 이 빠르기로" onclick="itemSpeedAll(${spOf(selItem)})">모두 이렇게</button></span>` : ''}<button class="sm" onclick="roomStore()">📦 보관함으로</button>${RAS ? `<button class="sm danger" onclick="roomAsDel('${selItem.id}')">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;render()">선택 해제</button></div>`
       : selInv ? `<p style="margin:6px 0"><b>${FURN[selInv.k].name}</b> — 놓을 칸을 눌러요. ${FURN[selInv.k].wall ? '(벽 장식은 위쪽 벽에)' : ''}</p><div class="row" style="flex-wrap:wrap;gap:6px">${FURN[selInv.k].dirs ? `<button class="sm" onclick="rotateItem('${selInv.id}',true)">↻ 돌리기 (${DIRN[selInv.dir || 0]})</button>` : ''}${Object.keys(FURN[selInv.k].parts || {}).length ? `<button class="sm" onclick="recolorItem('${selInv.id}',true)">${recolorLabel(selInv.rc || 0, room.dye)}</button>` : ''}${RAS ? `<button class="sm danger" onclick="roomAsDel('${selInv.id}',true)">🗑 없애기</button>` : ''}<button class="sm" onclick="RM.sel=null;RM.hover=null;render()">취소</button></div>`
       : '<p class="muted" style="margin:6px 0">가구를 눌러 고르고, 원하는 칸을 누르거나 끌어서 옮겨요.</p>'}
      <h4 style="margin:10px 0 4px">📦 보관함 <span class="muted">${room.invc.length}</span></h4>
@@ -2340,13 +2340,13 @@ function rmPuff() { const q = RM.pt; RM.pt = null; if (q && Date.now() - q.t < 5
 function placeInv(x, s) {
   const room = myRoom(), f = FURN[x.k]; if (!s) return;
   if (!fits(room, x.k, s.c, s.r, null, x.dir, s.wy)) { sfx('bad'); toast('거기엔 이미 무언가 있어요'); return; }
-  room.invc = room.invc.filter(y => y !== x); const it = { id: rmId(), k: x.k, c: s.c, r: s.r }; if (s.wy != null) it.wy = s.wy; if (x.col) it.col = x.col; if (x.rc) it.rc = x.rc; if (x.dir) it.dir = x.dir; if (x.img) it.img = x.img; if (x.imgMs) it.imgMs = x.imgMs; room.items.push(it);
+  room.invc = room.invc.filter(y => y !== x); const it = { id: rmId(), k: x.k, c: s.c, r: s.r }; if (s.wy != null) it.wy = s.wy; if (x.col) it.col = x.col; if (x.rc) it.rc = x.rc; if (x.dir) it.dir = x.dir; if (x.sp != null) it.sp = x.sp; if (x.img) it.img = x.img; if (x.imgMs) it.imgMs = x.imgMs; room.items.push(it);
   const next = room.invc.find(y => y.k === x.k); RM.sel = next ? 'inv:' + next.id : null; RM.hover = null; sfx('place'); saveP(); render(); rmPuff();
   if (f.eff && f.max && roomCnt(x.k) > f.max) toast(`효과는 ${f.max}개까지만 적용돼요`);
 }
 function roomStore() {
   const room = myRoom(), it = room.items.find(i => 'id:' + i.id === RM.sel); if (!it) return;
-  room.items = room.items.filter(i => i !== it); const sv = { id: rmId(), k: it.k, col: it.col || null, rc: it.rc || 0, dir: it.dir || 0 }; if (it.img) sv.img = it.img; if (it.imgMs) sv.imgMs = it.imgMs; room.invc.push(sv); RM.sel = null; sfx('tap'); saveP(); render();
+  room.items = room.items.filter(i => i !== it); const sv = { id: rmId(), k: it.k, col: it.col || null, rc: it.rc || 0, dir: it.dir || 0 }; if (it.sp != null) sv.sp = it.sp; if (it.img) sv.img = it.img; if (it.imgMs) sv.imgMs = it.imgMs; room.invc.push(sv); RM.sel = null; sfx('tap'); saveP(); render();
 }
 const DIRN = ['앞', '왼쪽', '뒤', '오른쪽'];
 function zItem(id, d) { const it = myRoom().items.find(i => i.id === id); if (!it) return; const z = Math.max(-3, Math.min(3, (it.z || 0) + d)); if (z === (it.z || 0)) { toast(d > 0 ? '더 앞으로는 못 가요' : '더 뒤로는 못 가요'); return; } it.z = z; if (!it.z) delete it.z; sfx('tap'); saveP(); render(); }
@@ -2393,6 +2393,7 @@ function roomTips() {
     <li><b>새 가구 놓기</b> — 아래 📦 보관함에서 골라 칸을 눌러요. 벽 장식은 위쪽 벽에 걸려요.</li>
     <li><b>가구 위 소품</b> — 작은 소품을 탁자 · 선반 같은 가구가 있는 칸에 놓으면 그 위에 올라가요. <b>▲ ▼</b>로 높이를 조금씩 맞춰요.</li>
     <li><b>조금씩 옮기기</b> — 화살표 버튼을 누르고 있으면 계속 움직여요. PC는 방향키도 돼요 (Shift를 같이 누르면 크게).</li>
+    <li><b>움직임</b> — 촛불 · 시계처럼 움직이는 가구를 고르면 멈춤 · 느리게 · 보통 · 빠르게를 정할 수 있어요.</li>
     <li><b>벽에 붙이기</b> — 벽 가까이 있는 가구를 고르면 나오는 버튼이에요. 벽에 바짝 붙여 줘요.</li>
     <li><b>겹친 순서</b> — <b>⬆ 앞으로 · ⬇ 뒤로</b>로 어느 쪽이 앞에 보일지 바꿔요.</li>
     <li><b>돌리기 · 색</b> — <b>↻ 돌리기</b>로 방향을, 🎨 염료로 가구 · 벽 · 바닥 · 테두리 색을 바꿔요.</li>
@@ -2592,5 +2593,9 @@ addEventListener('keydown', ev => {
   const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[ev.key]; if (!m || tab !== 'room' || !RM.edit || !RM.sel || !RM.sel.startsWith('id:') || modalOpen()) return;
   const a = document.activeElement; if (a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable)) return; ev.preventDefault(); nudgeItem(RM.sel.slice(3), m[0], m[1], ev.shiftKey);
 });
+/* 움직임 빠르기 */
+const setSp = (i, v) => { if (v === 1) delete i.sp; else i.sp = v; };
+function itemSpeed(id, v) { const it = myRoom().items.find(i => i.id === id); if (!it) return; setSp(it, v); sfx('tap'); saveP(); render(); }
+function itemSpeedAll(v) { const l = myRoom().items.filter(itemMoves); l.forEach(i => setSp(i, v)); sfx('tap'); saveP(); render(); toast(`움직이는 가구 ${l.length}개를 모두 「${{ 0: '멈춤', .5: '느리게', 1: '보통', 2: '빠르게' }[v]}」로 맞췄어요`); }
 /* 벽에 바짝 붙이기 */
 function wallSnap(id) { const it = myRoom().items.find(i => i.id === id); if (it) moveItem(it, { c: it.c, r: rMin(it.k, it.dir) }); }

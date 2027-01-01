@@ -566,7 +566,7 @@ function avTuck(g, a, p, ax) {
   if (ax === 'y' && p.fold != null) g.rect(Math.round((p.px - 20) * S), Math.round(p.fold * S), Math.round(40 * S), Math.round((b.y + b.h + 4 - p.fold) * S));
   else if (ax === 'x' && p.foldX != null) { if (p.rl < 0) g.rect(Math.round(p.foldX * S), Math.round((b.y - 4) * S), Math.round((b.x + b.w + 4 - p.foldX) * S), Math.round((b.h + 8) * S)); else g.rect(Math.round((b.x - 4) * S), Math.round((b.y - 4) * S), Math.round((p.foldX - b.x + 4) * S), Math.round((b.h + 8) * S)); }
   else { g.restore(); return; }
-  g.clip(); drawSprite(g, it.k, b.x, b.y, (typeof RM !== 'undefined' && RM.t) || 0, null, it.col, it.dir, it.img); g.restore();
+  g.clip(); withSp(it, () => drawSprite(g, it.k, b.x, b.y, spT(it, typeof RM !== 'undefined' && RM.t), null, it.col, it.dir, it.img)); g.restore();
 }
 const AV_ROTC = new WeakMap();
 const AV_HUG = { x: 47, y: 4, x2: 46, y2: -9, k: .35, arm: [55, 59, 36, 41] };   // 안은 토끼 위치 (돌린 토큰 그림 왼쪽 기준, 방 좌표) · arm: 돌린 그림에서 앞팔 [x0,x1,y0,y1]
