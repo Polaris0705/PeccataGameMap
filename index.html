@@ -145,6 +145,17 @@ table{width:100%;border-collapse:collapse;font-size:.88rem}td,th{border-bottom:1
 .chatin{border-top:1px solid var(--line);padding:8px}
 .inrow{display:flex;gap:6px;align-items:flex-end;flex-wrap:wrap}
 .spkw{flex:1 1 100%;display:flex;justify-content:space-between;align-items:center;gap:6px}.spkw .spk{flex:1 1 auto;min-width:0}.spkw>button{flex:0 0 auto}
+.bksteps{display:grid;gap:8px}.bkdone{display:flex;align-items:baseline;gap:12px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none;padding:10px 2px;min-height:46px}.bkdone span{flex:0 0 3.4em;color:var(--muted);font-weight:400}.bkdone b{flex:1;min-width:0}.bkdone i{font-style:normal;color:var(--muted);font-size:.86rem;font-weight:400;white-space:nowrap}
+.bkon{padding:10px 0 4px}.bkon h3{margin:0 0 10px;font-size:1.12rem}.bkp{margin:10px 0 6px;font-size:.9rem}.bkdays{flex-wrap:nowrap;overflow-x:auto;margin-bottom:10px;padding-bottom:3px}.bkdays button{flex:0 0 auto}
+.bkslots{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}.bkslots button{display:grid;gap:2px;justify-items:center;padding:13px 6px;min-height:66px}.bkslots b{font-size:1.06rem}.bkslots small{font-weight:400;font-size:.82rem;opacity:.85}.bkslots .on,.bkplaces .on,.bkwho .on{background:var(--pri);border-color:var(--pri);color:var(--prion)!important;transition:none}
+.bkplaces,.bkwho{display:grid;grid-template-columns:repeat(auto-fill,minmax(138px,1fr));gap:8px}.bkplaces button,.bkwho button{display:flex;align-items:center;gap:9px;justify-content:flex-start;text-align:left;padding:11px 12px;min-height:48px}.bkwho button{justify-content:center;text-align:center}.bkplaces i{flex:0 0 11px;height:11px;border-radius:50%}
+.bkmore{margin-top:12px}.bkmore summary{cursor:pointer;color:var(--muted);padding:6px 0}.bkwide{width:100%;margin-top:14px;min-height:48px}.bkall{margin:16px 0 8px}.bkedit{display:flex;justify-content:space-between;align-items:center;color:var(--gold2)}
+.nowinv{display:grid;gap:2px;padding:6px 2px 14px}.nowinv span{color:var(--muted);font-size:.9rem}.nowinv b{font-size:1.5rem;line-height:1.3}.nowinv small{font-size:.92rem;color:var(--muted)}.nowinv button{margin-top:10px;min-height:48px}.nowinv+.gorow{border-top:1px solid var(--line)}
+.invauto{display:flex;gap:10px;align-items:flex-start;margin:4px 0 12px;cursor:pointer}.invauto input{width:auto;margin-top:5px}.invauto small{display:block;color:var(--muted);font-size:.86rem}
+#invBar{flex:0 0 auto;border-bottom:1px solid var(--line);background:var(--panel2)}#invBar:empty{display:none}.invmini{width:100%;display:flex;justify-content:space-between;background:none;border:0;border-radius:0;box-shadow:none;padding:9px 12px;min-height:42px}.invmini i{font-style:normal;font-weight:400;color:var(--muted)}
+.invh{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding:11px 12px 0}.invh span{color:var(--muted);font-size:.86rem}.invh b{display:block;font-size:1.34rem;line-height:1.3}.invt{padding:4px 12px 0;font-size:.92rem;margin:0}.invt em{font-style:normal;color:var(--muted);margin-right:7px}.invt button{margin-left:6px}
+.invr{display:flex;gap:6px;overflow-x:auto;padding:10px 12px 11px}.invr button{flex:0 0 auto;min-height:42px;padding:6px 13px}.invr small{margin-left:5px;font-weight:400;color:var(--muted)}
+body.inv-on #chatHead{display:none}body.inv-on.chat-on.dock-mob #chatDock{height:100dvh;border-radius:0;padding-top:env(safe-area-inset-top)}
 .chmore{display:block;margin:2px auto 12px}
 .vrow{display:flex;align-items:center;gap:5px;border-top:1px solid var(--line)}.vrow .gorow{border-top:0;flex:1;min-width:0}.vrow .sm{flex:0 0 auto}.vfold{border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:8px 0}.vfold summary{cursor:pointer;font-weight:600}.vfold[open] summary{margin-bottom:6px}
 .chatin textarea{width:auto;min-height:40px;max-height:140px;resize:none;flex:1 1 120px;min-width:0;padding:9px 10px;line-height:1.4}
@@ -800,14 +811,14 @@ async function onAuth(u){
     maybeAtt();
     softRender();
   }));
-  sub(B.onDoc('public/main',d=>{PUB=d;setTimeout(()=>{try{tkRefresh()}catch(e){}},60);if(typeof chatInputSoft==='function')chatInputSoft();softRender();}));
+  sub(B.onDoc('public/main',d=>{PUB=d;if(typeof invSyncSoon==='function')invSyncSoon();setTimeout(()=>{try{tkRefresh()}catch(e){}},60);if(typeof chatInputSoft==='function')chatInputSoft();softRender();}));
   sub(B.onDoc('settings/texts',d=>{if(typeof txSetRules==='function')txSetRules((d&&d.rules)||[]);}));
   sub(B.onDoc('settings/theme',d=>{THEME_GLOBAL=d;if(!TF)applyTheme();}));
   sub(B.onDoc('settings/rooms',d=>{ROOMS=Object.assign({rooms:{},gather:null},d||{});softRender();}));
-  sub(B.onDoc('settings/game',d=>{if(typeof ROOM_EXT_PL!=='undefined')ROOM_EXT_PL=!(d&&d.roomExt&&d.roomExt.pl===false);EGG=Object.assign({on:true,mode:'personal',perDay:3,coins:3,salt:''},(d&&d.egg)||{});if(typeof NOTECFG!=='undefined')NOTECFG=Object.assign({on:true,pct:10,perDay:3,hold:3},(d&&d.notes)||{});if(typeof SONGS!=='undefined')SONGS=(d&&d.songs)||[];BK_AT=(d&&d.bkAt)||0;BK_AT_OK=true;SLINKS=((d&&d.links)||[]).filter(l=>l&&l.url);if(typeof BOT_NAMES_KP!=='undefined')BOT_NAMES_KP=(d&&d.botNames)||[];softRender();}));
+  sub(B.onDoc('settings/game',d=>{if(typeof ROOM_EXT_PL!=='undefined')ROOM_EXT_PL=!(d&&d.roomExt&&d.roomExt.pl===false);EGG=Object.assign({on:true,mode:'personal',perDay:3,coins:3,salt:''},(d&&d.egg)||{});if(typeof NOTECFG!=='undefined')NOTECFG=Object.assign({on:true,pct:10,perDay:3,hold:3},(d&&d.notes)||{});if(typeof SONGS!=='undefined')SONGS=(d&&d.songs)||[];BK_AT=(d&&d.bkAt)||0;BK_AT_OK=true;if(typeof invSyncSoon==='function'){INV_TABS=!(d&&d.invTabs===false);invSyncSoon();}SLINKS=((d&&d.links)||[]).filter(l=>l&&l.url);if(typeof BOT_NAMES_KP!=='undefined')BOT_NAMES_KP=(d&&d.botNames)||[];softRender();}));
   sub(B.onCol('users',l=>{USERS_RAW=l;presApply();testFilter();const sg=JSON.stringify(l.map(({seen,off,push,...u})=>u));if(sg===USERS_SIG){if(typeof chatPresence==='function')chatPresence();softRender();return;}USERS_SIG=sg;   // 접속 신호만 바뀌면 접속 표시만
     setTimeout(()=>{try{tkRefresh()}catch(e){}},60);if(tab==='map')setTimeout(drawPlMap,40);if(typeof chatOnUsers==='function')chatOnUsers();softRender();}));
-  sub(B.onCol('bookings',l=>{const prev=BK_PREV;BK_PREV={};l.forEach(b=>BK_PREV[b.id]=b);if(prev)bookingNotify(prev,l);BOOKINGS=l.sort((a,b)=>(b.at||0)-(a.at||0));if(IS_ADMIN){pushPending();refreshBookList();}softRender();}));
+  sub(B.onCol('bookings',l=>{setTimeout(()=>{if(typeof invPaint==='function')invPaint();},0);const prev=BK_PREV;BK_PREV={};l.forEach(b=>BK_PREV[b.id]=b);if(prev)bookingNotify(prev,l);BOOKINGS=l.sort((a,b)=>(b.at||0)-(a.at||0));if(IS_ADMIN){pushPending();refreshBookList();}softRender();}));
   sub(B.onCol('items',l=>{ITEMS=l.sort((a,b)=>(a.at||0)-(b.at||0));softRender();if(MODAL_ITEM)refreshItemModal();}));
   sub(B.onCol('queue',l=>{QUEUE=l.sort((a,b)=>(a.order||0)-(b.order||0));softRender();}));
   sub(B.onCol('notes',l=>{NOTES=l.sort((a,b)=>(b.at||0)-(a.at||0));softRender();}));
@@ -1014,6 +1025,7 @@ function gatherGo(i){if(CALL&&!CALL.ack&&String(CALL.msg||'').startsWith('📣')
 function ackCall(r,min){if(!CALL)return;const now=Date.now(),o={ack:true,reply:r||'ok',ackAt:now,until:0,waitMin:0};
   if(r==='5m'){o.until=now+5*60000;o.waitMin=5;}if(r==='wait'){const m=Math.max(1,Math.min(60,min|0||5));o.until=now+m*60000;o.waitMin=m;}   // 시간이 되면 다시 울림 (알림 서버 · KP 화면)
   B.update('calls/'+ME.uid,o).catch(e=>toast('응답을 보내지 못했어요: '+(e.code||e.message)));
+  if(r==='go'&&typeof invCur==='function'&&invCur()&&!TF)setTimeout(invStart,50);   // 「지금 갈게」 → 바로 조사 화면
   if(o.until)toast(`${o.waitMin}분 뒤에 다시 알려 드릴게요`);}
 function callWaitAsk(){modal(`<h2 style="color:var(--gold2);margin-top:0">⏳ 얼마나 더 기다려 주면 될까요?</h2><p class="muted">고른 시간이 지나면 다시 호출이 울려요.</p>
   <div class="row" style="gap:6px;flex-wrap:wrap">${[5,10,15,20,30].map(m=>`<button onclick="closeModal();ackCall('wait',${m})">${m}분</button>`).join('')}</div>
@@ -1393,7 +1405,7 @@ function nowCard(){
   const wt=r=>(r.w||[]).length?'함께: '+r.w.map(c=>esc(cname(c))).join(', '):'혼자',cur=ck&&sch.find(r=>r.d===ck.day&&r.s===ck.slot),nx=sch.find(r=>!ck||r.d>ck.day||(r.d===ck.day&&r.s>ck.slot));
   const inv=BOOKINGS.filter(b=>b.status==='pending'&&b.uid!==ME.uid&&(b.parts||[]).includes(me)&&!(b.resp||{})[me]).length,pend=BOOKINGS.filter(b=>b.uid===ME.uid&&b.status==='pending').length,nw=ITEMS.filter(i=>i.owner===ME.uid&&!i.seen).length,qi=queueInfo(me);
   if(inv)R.push(goRow(`같이 가자는 신청 ${inv}건`,'눌러서 답하기',"go('book')",1));
-  if(cur)R.push(goRow(`지금 조사: ${esc(cur.p)}`,wt(cur),"go('map')"));
+  if(cur)R.unshift(`<div class="nowinv"><span>지금 조사할 곳</span><b>${esc(cur.p)}</b><small>${wt(cur)}</small><button class="primary" onclick="invStart()">조사 시작</button></div>`);
   if(typeof shHas==='function'&&!shHas(me))R.push(goRow('캐릭터 시트 올리기','조사할 때 판정에 써요 · 붙여 넣으면 끝나요',`sheetOpen('${me}')`,1));
   if(qi)R.push(`<p class="nowq">${qi}</p>`);
   if(nx)R.push(goRow(`다음 조사: ${esc(nx.p)}`,`${esc(dayName(nx.d))} ${slotNm(nx.d,nx.s)} · ${wt(nx)}`,"go('book')"));
@@ -1677,10 +1689,10 @@ function sparkle(cv,ev,txt,dim,tiny){
   el.className='spark'+(tiny?' tiny':'');el.style.left=(ev.clientX-r.left)+'px';el.style.top=(ev.clientY-r.top)+'px';
   el.innerHTML=`<span>${dim&&!tiny?'💨':'✨'}</span>${txt?`<b>${esc(txt)}</b>`:''}`;box.appendChild(el);setTimeout(()=>el.remove(),1450);
 }
-function bookAt(name){BK.place=name;go('book');toast(`"${name}" 조사 예약`);}
+function bookAt(name){BK.place=name;BK.edit=null;BK.st=BK.slots.length?3:1;go('book');}
 
 /* ================= PL: 조사 예약 ================= */
-let BK={day:1,slots:[],place:'',parts:[],note:'',edit:null};
+let BK={day:0,slots:[],place:'',parts:[],note:'',edit:null,st:1,all:false};   // st: 지금 고르는 단계 1 언제 · 2 어디 · 3 누구와 · 4 확인 / all: 모두의 일정 펼침
 /* 예약이 바뀌면 화면 알림 (+ 다른 창을 보고 있으면 브라우저 알림) */
 let BK_PREV=null;
 function bookingNotify(prev,l){
@@ -1752,33 +1764,52 @@ function gridTap(c,d,s){
     BK.parts=BK.parts.filter(x=>x===me||!BK.slots.some(z=>busyOf(x,d,z)));
     render();return;
   }
-  if(BK.day!==d||!BK.slots.includes(s))return toast('먼저 맨 위 내 줄에서 시간을 골라 주세요');
+  if(BK.day!==d||!BK.slots.includes(s))return toast('먼저 내 줄에서 시간을 골라 주세요');
   if(BK.slots.some(z=>busyOf(c,d,z)))return toast('그 캐릭터는 고른 시간에 일정이 있어요');
   BK.parts=BK.parts.includes(c)?BK.parts.filter(x=>x!==c):[...BK.parts,c];render();
+}
+/* ---- 예약: 언제 → 어디 → 누구와 → 확인, 한 번에 하나씩. 끝난 단계는 한 줄로 접히고 눌러서 바꿈 ---- */
+const bkFree=(d,s)=>{const k=cellState(myHo(),d,s).k;return k==='free'||k==='pend';};
+function bkFreeDay(from,days){for(let d=from;d<=days;d++)for(let s=1;s<=slotsOf(d);s++)if(bkFree(d,s))return d;return from;}
+function bkGo(n){BK.st=n;render();const e=$('#view .bkon');if(e)e.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function bkDay(d){if(BK.day===d)return;BK.day=d;BK.slots=[];render();}
+function bkSlot(s){BK.slots=BK.slots.includes(s)?BK.slots.filter(x=>x!==s):[...BK.slots,s].sort((a,b)=>a-b);BK.parts=BK.parts.filter(c=>c===myHo()||!BK.slots.some(z=>busyOf(c,BK.day,z)));render();}
+function bkPlace(i){BK.place=PUB.places[i].name;bkGo(3);}
+const bkNext=()=>bkGo(BK.place?(BK.parts.length>1?4:3):2);   // 지도에서 장소를 고르고 왔으면 장소는 건너뜀
+function bkSteps(me,days,nowD,places){
+  const st=BK.st,solo=BK.parts.length<2,done=(n,t,v)=>`<button class="bkdone" onclick="bkGo(${n})"><span>${t}</span><b>${v}</b><i>바꾸기</i></button>`,on=(t,h)=>`<div class="bkon"><h3>${t}</h3>${h}</div>`;
+  const when=`${esc(dayName(BK.day))} ${slotNms(BK.day,BK.slots)}`,who=solo?'혼자':BK.parts.filter(c=>c!==me).map(c=>esc(cname(c))).join(', ');let h='';
+  if(st===1){const L=[];for(let d=nowD;d<=days;d++)L.push(d);
+    h+=on('언제 갈까요?',`${BK.place?`<p class="muted bkp">장소: <b>${esc(BK.place)}</b></p>`:''}<div class="toggles bkdays">${L.map(d=>`<button class="${BK.day===d?'on':''}" onclick="bkDay(${d})">${esc(dayName(d))}${d===nowD&&PUB.clock?' · 오늘':''}</button>`).join('')}</div>
+     <div class="bkslots">${Array.from({length:slotsOf(BK.day)},(_,i)=>i+1).map(s=>{const c=cellState(me,BK.day,s),off=!bkFree(BK.day,s),nw=PUB.clock&&PUB.clock.day===BK.day&&PUB.clock.slot===s;return `<button class="${BK.slots.includes(s)?'on':''}" ${off?'disabled':''} onclick="bkSlot(${s})"><b>${slotNm(BK.day,s)}</b><small>${c.k==='past'?'지난 시간':c.k==='dep'?'이탈':c.k==='busy'?'일정 있음':c.k==='pend'?'신청해 둠':nw?'지금':'비어 있음'}</small></button>`;}).join('')}</div>
+     <button class="primary bkwide" ${BK.slots.length?'':'disabled'} onclick="bkNext()">${BK.slots.length?'다음':'시간을 골라 주세요'}</button>`);
+  }else h+=done(1,'언제',when);
+  if(st===2){const X=places.map((p,i)=>({p,i})),A=X.filter(({p})=>!p.hi&&(p.hiDays||[]).includes(BK.day)||p.hi),Z=X.filter(x=>!A.includes(x)),btn=({p,i})=>`<button class="${BK.place===p.name?'on':''}" onclick="bkPlace(${i})"><i style="background:${p.color||'#c8954a'}"></i>${esc(p.name)}</button>`;
+    h+=on('어디를 조사할까요?',A.length?`<p class="muted bkp">${esc(dayName(BK.day))}에 조사할 수 있는 곳</p><div class="bkplaces">${A.map(btn).join('')}</div>${Z.length?`<details class="bkmore"><summary>다른 장소 ${Z.length}곳</summary><div class="bkplaces">${Z.map(btn).join('')}</div></details>`:''}`:`<div class="bkplaces">${Z.map(btn).join('')}</div>`);
+  }else if(st>2||BK.place&&st!==1)h+=done(2,'어디',esc(BK.place));
+  if(st===3){const bz=c=>BK.slots.map(s=>busyOf(c,BK.day,s)).find(x=>x),all=ALLC.filter(c=>c!==me),btn=c=>`<button class="${BK.parts.includes(c)?'on':''}" onclick="togBK('parts','${c}')">${esc(cname(c))}</button>`,F=all.filter(c=>!bz(c)),H=F.filter(c=>!NPC_CODES.includes(c)),N=F.filter(c=>NPC_CODES.includes(c)),no=all.filter(bz);
+    h+=on('누구와 갈까요?',`<p class="muted bkp">이 시간에 비어 있는 사람이에요. NPC를 포함해 두 명 이상 함께 가요.</p>${H.length?`<div class="bkwho">${H.map(btn).join('')}</div>`:'<p class="muted bkp">비어 있는 사람이 없어요.</p>'}${N.length?`<p class="muted bkp">NPC</p><div class="bkwho">${N.map(btn).join('')}</div>`:''}${no.length?`<p class="muted bkp bkno">일정이 있어요: ${no.map(c=>esc(cname(c))).join(', ')}</p>`:''}
+     <button class="${solo?'':'primary '}bkwide" onclick="bkGo(4)">${solo?'혼자 갈래요':`${who}와 함께 가기`}</button>`);
+  }else if(st>3)h+=done(3,'누구와',who);
+  if(st===4)h+=on(BK.edit?'이렇게 바꿀까요?':'이렇게 신청할까요?',`<label class="f">하고 싶은 행동 (비워도 돼요)</label><input data-tour="bk-note" maxlength="80" value="${esc(BK.note)}" oninput="BK.note=this.value" placeholder="예: 책장 뒤를 살펴본다">
+     <button class="primary bkwide" onclick="submitBooking()">${BK.edit?'수정 저장':'예약 신청'}</button>`);
+  return `<div data-tour="bk-steps" class="bksteps">${BK.edit?'<div class="bkedit"><span>예약을 고치는 중</span><button class="sm" onclick="bookEditStop()">그만두기</button></div>':''}${h}</div>`;
 }
 VIEWS.book=()=>{helpAuto('book');
   if(!PUB)return `<div class="panel"><h2>조사 예약 ${helpBtn('book')}</h2><p class="muted">아직 KP가 조사 일정을 열지 않았어요.</p><p class="muted" style="font-size:.85rem">일정이 열리면 여기서 가 보고 싶은 장소와 시간을 골라 예약할 수 있어요. 열리면 알림으로 알려 드려요. 그동안 내 방 꾸미기, 저택 지도의 놀거리, 메모 · 추리 보드를 둘러보세요.</p></div>`;
   const me=myHo();if(!BK.parts.includes(me))BK.parts=[me,...BK.parts.filter(c=>c!==me)];
-  const days=PUB.days||1;if(BK.day>days){BK.day=1;BK.slots=[];}
-  const places=PUB.places||[];
-  if(!places.find(p=>p.name===BK.place))BK.place=places[0]?places[0].name:'';
+  const days=PUB.days||1,places=PUB.places||[],nowD=(PUB.clock&&PUB.clock.day)||1;
+  if(!BK.day||BK.day>days||(BK.day<nowD&&!BK.slots.length)){BK.day=bkFreeDay(nowD,days);BK.slots=[];}
+  if(!places.find(p=>p.name===BK.place))BK.place='';
   BK.slots=BK.slots.filter(s=>s<=slotsOf(BK.day));
-  const partBtns=ALLC.filter(c=>c!==me).map(c=>{const bz=BK.slots.map(s=>busyOf(c,BK.day,s)).find(x=>x);
-    return `<button class="${BK.parts.includes(c)?'on':''}" ${bz&&!BK.parts.includes(c)?'disabled title="'+bz+'"':''} onclick="togBK('parts','${c}')">${esc(cname(c))}${bz?' ·'+bz:''}</button>`;}).join('');
+  if(!BK.slots.length)BK.st=1;else if(!BK.place&&BK.st>2)BK.st=2;
   const mine=BOOKINGS.filter(b=>b.uid===ME.uid||(b.parts||[]).includes(me));
   const qi=queueInfo(me);
-  const when=BK.slots.length?`${esc(dayName(BK.day))} ${slotNms(BK.day,BK.slots)}`:'';
   const inv=BOOKINGS.filter(b=>b.status==='pending'&&b.uid!==ME.uid&&(b.parts||[]).includes(me)&&!(b.resp||{})[me]);
   return `${typeof shNeed==='function'?shNeed():''}${inv.length?`<div class="panel" data-tour="bk-inv" style="border-color:var(--gold)"><h2>🙋 같이 가자는 신청 (${inv.length})</h2>${inv.map(b=>bookingCard(b,{actions:`<button class="sm primary" onclick="bookResp('${b.id}','ok')">같이 감</button><button class="sm danger" onclick="bookResp('${b.id}','no')">못 감</button>`})).join('')}</div>`:''}<div class="panel"><h2>조사 예약 ${helpBtn('book')}</h2>
-   <p class="muted">맨 위 <b>내 줄</b>에서 시간을 누르고, 아래에서 장소와 함께 갈 사람을 고른 뒤 신청해요. 표는 옆으로 밀 수 있어요.</p>
-   <div data-tour="bk-grid">${bookGrid()}</div>
-   <div class="legend"><span><i style="background:var(--wine)"></i>선택</span><span><i style="outline:1.5px dashed var(--gold);outline-offset:-2px"></i>신청 중</span><span><i style="background:repeating-linear-gradient(45deg,var(--depbg),var(--depbg) 2px,var(--panel) 2px,var(--panel) 5px);outline:1px solid var(--line);outline-offset:-1px"></i>일정 있음</span><span><i style="background:var(--depbg)"></i>이탈</span></div>
-   ${!places.length?'<p class="muted" style="margin-top:10px">아직 공개된 장소가 없어요. KP가 장소를 공개하면 신청할 수 있어요.</p>':`
-   <div class="card bkform" style="margin-top:12px;${BK.edit?'border-color:var(--gold2)':''}">${BK.edit?'<div style="color:var(--gold2);margin-bottom:4px">✏ 예약을 고치는 중</div>':''}<b>${when||'<span class="muted">먼저 위 표에서 시간을 눌러 주세요</span>'}</b>
-   <label class="f">장소</label><select data-tour="bk-place" onchange="BK.place=this.value">${places.map(p=>`<option ${p.name===BK.place?'selected':''}>${esc(p.name)}</option>`).join('')}</select>
-   <label class="f">함께 갈 사람 (NPC 포함 두 명 이상)</label><div class="toggles" data-tour="bk-with"><button class="on" disabled>${esc(cname(me))} (나)</button>${partBtns}</div>
-   <label class="f">하고 싶은 행동 (선택)</label><input data-tour="bk-note" maxlength="80" value="${esc(BK.note)}" oninput="BK.note=this.value" placeholder="예: 책장 뒤를 살펴본다">
-   ${BK.edit?`<div class="row" style="margin-top:12px"><button class="primary" data-tour="bk-send" style="flex:1" onclick="submitBooking()">수정 저장</button><button onclick="bookEditStop()">그만두기</button></div>`:'<button class="primary" data-tour="bk-send" style="width:100%;margin-top:12px" onclick="submitBooking()">예약 신청</button>'}</div>`}</div>
+   ${!places.length?'<p class="muted">아직 공개된 장소가 없어요. KP가 장소를 공개하면 신청할 수 있어요.</p>':bkSteps(me,days,nowD,places)}
+   <button class="sm bkall" data-tour="bk-grid" onclick="BK.all=!BK.all;BG_X=null;render()">${BK.all?'모두의 일정 접기':'모두의 일정 보기'}</button>
+   ${BK.all?`<div>${bookGrid()}</div><div class="legend"><span><i style="background:var(--wine)"></i>선택</span><span><i style="outline:1.5px dashed var(--gold);outline-offset:-2px"></i>신청 중</span><span><i style="background:repeating-linear-gradient(45deg,var(--depbg),var(--depbg) 2px,var(--panel) 2px,var(--panel) 5px);outline:1px solid var(--line);outline-offset:-1px"></i>일정 있음</span><span><i style="background:var(--depbg)"></i>이탈</span></div>`:''}</div>
    <div class="panel" data-tour="bk-mine"><h2>내 조사 일정</h2>${qi?`<p>${qi}</p>`:''}${mySchHtml()}
    ${(()=>{const hide=P.bkHide||[],old=mine.filter(b=>bkOld(b)&&!hide.includes(b.id));const act=mine.filter(b=>!bkOld(b));return (act.length?act.map(b=>bookingCard(b,{actions:b.uid!==ME.uid?'':b.status==='pending'?`<button class="sm" onclick="bookEdit('${b.id}')">✏ 고치기</button><button class="sm danger" onclick="cancelBooking('${b.id}')">취소</button>`:b.status==='approved'?(b.cancelReq?`<button class="sm" onclick="cancelReqUndo('${b.id}')">요청 철회</button>`:`<button class="sm danger" onclick="cancelReqAsk('${b.id}')">취소 요청</button>`):''})).join(''):'<p class="muted">다가오는 예약이 없어요.</p>')
      +(old.length?`<details style="margin-top:8px"><summary class="muted">지난 예약 (${old.length})</summary>${old.map(b=>bookingCard(b,{actions:`<button class="sm" onclick="bkHide('${b.id}')">✕ 지우기</button>`})).join('')}<button class="sm" style="margin-top:6px" onclick="bkHideAll()">🧹 지난 예약 모두 지우기</button></details>`:'');})()}</div>`;
@@ -1794,21 +1825,21 @@ function mySchHtml(){
 function togBK(k,v){BK[k]=BK[k].includes(v)?BK[k].filter(x=>x!==v):[...BK[k],v];if(k==='slots')BK.parts=BK.parts.filter(c=>c===myHo()||!BK.slots.some(s=>busyOf(c,BK.day,s)));render();}
 async function submitBooking(){
   if(!BK.place)return toast('장소를 골라 주세요');
-  if(!BK.slots.length)return toast('위 표의 내 줄에서 시간을 골라 주세요');
+  if(!BK.slots.length)return toast('시간을 골라 주세요');
   if((BK.parts||[]).filter(c=>c!==myHo()).length<1&&!confirm('조사는 NPC를 포함해 두 명 이상이 함께 가는 게 원칙이에요.\n그래도 혼자 신청할까요?'))return;
   if(BK.edit){const id=BK.edit,o=BOOKINGS.find(b=>b.id===id);if(!o||o.status!=='pending'){BK.edit=null;render();return toast('이미 처리된 예약이라 고칠 수 없어요');}
     try{await B.update('bookings/'+id,clean({day:BK.day,slots:BK.slots.slice().sort(),place:BK.place,parts:BK.parts,note:BK.note.trim(),editedAt:Date.now()}));}catch(e){return toast('수정 실패: '+(e.code||e.message));}
-    BK={day:BK.day,slots:[],place:BK.place,parts:[myHo()],note:'',edit:null};toast('예약을 수정했어요');return render();}
+    BK={day:BK.day,slots:[],place:'',parts:[myHo()],note:'',edit:null,st:1,all:BK.all};toast('예약을 수정했어요');return render();}
   const dup=BOOKINGS.find(b=>b.status==='pending'&&b.day===BK.day&&(b.parts||[]).some(c=>BK.parts.includes(c))&&(b.slots||[]).some(s=>BK.slots.includes(s)));
   await B.add('bookings',clean({uid:ME.uid,name:PROF.name,ho:myHo(),day:BK.day,slots:BK.slots.slice().sort(),place:BK.place,parts:BK.parts,note:BK.note.trim(),status:'pending',at:Date.now()}));
-  BK.slots=[];BK.note='';BK.parts=[myHo()];
+  BK.slots=[];BK.note='';BK.place='';BK.st=1;BK.parts=[myHo()];
   toast(dup?'신청했어요 (같은 슬롯에 다른 신청이 있어 KP가 조율할 수 있어요)':'예약 신청 완료');render();
 }
 async function bookResp(id,r){const me=myHo(),b=BOOKINGS.find(x=>x.id===id);try{await B.update('bookings/'+id,{resp:Object.assign({},b&&b.resp,{[me]:r})});}catch(e){return toast('실패: '+(e.code||e.message));}toast(r==='ok'?'같이 간다고 알림':'못 간다고 알림');}
 function cancelBooking(id){if(!confirm('이 예약 신청을 취소할까요?'))return;if(BK.edit===id)BK.edit=null;B.update('bookings/'+id,{status:'cancelled'});}
 /* PL: 대기 중 예약 고치기 · 승인된 예약 취소 요청 */
-function bookEdit(id){const b=BOOKINGS.find(x=>x.id===id);if(!b)return;BK={day:b.day,slots:(b.slots||[]).slice(),place:b.place,parts:(b.parts||[]).slice(),note:b.note||'',edit:id};render();window.scrollTo({top:0,behavior:'smooth'});toast('위에서 바꾼 뒤 "수정 저장"을 눌러 주세요');}
-function bookEditStop(){BK={day:BK.day,slots:[],place:BK.place,parts:[myHo()],note:'',edit:null};render();}
+function bookEdit(id){const b=BOOKINGS.find(x=>x.id===id);if(!b)return;BK={day:b.day,slots:(b.slots||[]).slice(),place:b.place,parts:(b.parts||[]).slice(),note:b.note||'',edit:id,st:4,all:BK.all};render();window.scrollTo({top:0,behavior:'smooth'});toast('바꿀 줄을 누른 뒤 「수정 저장」을 눌러 주세요');}
+function bookEditStop(){BK={day:BK.day,slots:[],place:'',parts:[myHo()],note:'',edit:null,st:1,all:BK.all};render();}
 function cancelReqAsk(id){const b=BOOKINGS.find(x=>x.id===id);if(!b)return;modal(`<h2 style="color:var(--gold2);margin-top:0">예약 취소 요청</h2>${bookingCard(b)}<label class="f">이유 (선택)</label><input id="crNote" maxlength="80" placeholder="예: 그 시간에 다른 곳을 가고 싶어요"><p class="muted">KP가 수락하면 일정표에서도 지워져요.</p>
   <div class="row"><button onclick="closeModal()">그만두기</button><button class="primary" onclick="cancelReqSend('${id}')">요청 보내기</button></div>`);}
 async function cancelReqSend(id){try{await B.update('bookings/'+id,{cancelReq:true,cancelNote:$('#crNote').value.trim(),cancelAt:Date.now()});}catch(e){return toast('실패: '+(e.code||e.message));}closeModal();toast('KP에게 취소 요청했어요');}
@@ -2054,11 +2085,8 @@ const PAGE_TOURS={
   {fr:1,sel:'#settingsWrap .settings-section:nth-child(2)',t:'색상 · 폰트 · 헤더',d:'끄면 스케줄러 색 · 글꼴 · 제목을<br>따로 정할 수 있어요.'}],
  book:[
   {sel:'[data-tour="bk-inv"]',opt:1,t:'🙋 같이 가자는 신청',d:'다른 PL이 같이 가자고 하면<br>여기서 「같이 감」 / 「못 감」을 골라요.'},
-  {sel:'[data-tour="bk-grid"]',t:'시간 고르기',d:'갈 시간(Day · 아침/점심/밤)을 골라요.<br>하루에 세 번까지 조사할 수 있어요.'},
-  {sel:'[data-tour="bk-place"]',t:'장소',d:'조사할 장소를 골라요.<br>저택 지도에서 장소를 눌러도 여기로 와요.'},
-  {sel:'[data-tour="bk-with"]',t:'함께 갈 사람',d:'NPC를 포함해 두 명 이상 함께 가요.<br>고른 PL에게는 같이 가자는 신청이 가요.'},
-  {sel:'[data-tour="bk-note"]',t:'하고 싶은 행동',d:'미리 적어 두면 KP가 참고해요.<br>비워도 돼요.'},
-  {sel:'[data-tour="bk-send"]',t:'예약 신청',d:'누르면 신청돼요.<br>KP가 확인하기 전까지는 점선으로 보여요.'},
+  {sel:'[data-tour="bk-steps"]',t:'순서대로 고르기',d:'언제 · 어디 · 누구와를 하나씩 고르면 돼요.<br>고른 줄을 누르면 다시 바꿀 수 있어요.'},
+  {sel:'[data-tour="bk-grid"]',t:'모두의 일정 보기',d:'다른 사람 일정이 궁금하면 펼쳐요.<br>표에서 바로 시간과 사람을 골라도 돼요.'},
   {sel:'[data-tour="bk-mine"]',t:'내 조사 일정',d:'확인된 일정이 여기 모여요.<br>✏ 고치기와 취소도 여기서 해요.'}],
  sched:[
   {fr:1,sel:'.sch-nowbar button.pri',t:'▶ 다음 칸으로',d:'진행을 다음 칸으로 넘겨요.<br>끝난 칸의 📦 지급 대기와 이탈 공개도 함께 처리돼요.'},
@@ -2378,6 +2406,7 @@ setInterval(()=>{if(ME&&P&&(tab==='garden'||tab==='lobby')&&!modalOpen())softRen
 <script src="itemdot.js"></script>
 <script src="tour.js"></script>
 <script src="stand.js"></script>
+<script src="invest.js"></script>
 <script src="layout.js"></script>
 </body>
 </html>

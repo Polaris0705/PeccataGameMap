@@ -7,7 +7,7 @@ const CHAT_MORE = 150;
 const CH = {};
 let PORTRAITS = { portraits: {}, tokens: {} };
 function chatReset() {
-  Object.assign(CH, { cur: 'rp', msgs: {}, meta: {}, subs: {}, metaSubs: {}, draft: {}, kind: 'ic', speaker: 'narr',
+  Object.assign(CH, { metaOk: false, inv: false, cur: 'rp', msgs: {}, meta: {}, subs: {}, metaSubs: {}, draft: {}, kind: 'ic', speaker: 'narr',
     edit: null, sel: null, stick: true, atBottom: true, scroll: 0, idx: [], idxHo: null, idxUnsub: null,
     pendingImg: '', diceOpen: false, lastLock: null, defaultsDone: false, sheetOpen: false });
   try { CH.dockOpen = localStorage.getItem('peccata_dock') !== '0'; } catch (e) { CH.dockOpen = true; }
@@ -38,21 +38,21 @@ function chatOnAuth(u) {
   JNL = []; if (IS_ADMIN) jnSub();
   if (IS_ADMIN) {
     unsubs.push(B.onCol('channels', l => {
-      Object.keys(CH.meta).forEach(k => { if (!l.find(c => c.id === k)) delete CH.meta[k]; });
-      l.forEach(c => { CH.meta[c.id] = c; if (c.type === 'secret' && !c.arch) chanSub(c.id); });
+      Object.keys(CH.meta).forEach(k => { if (!l.find(c => c.id === k)) chanDrop(k); });
+      l.forEach(c => { const was = CH.meta[c.id]; CH.meta[c.id] = c; invMoved(c.id, was, c); if (c.type === 'secret' && !c.arch) chanSub(c.id); });
       if (!CH.defaultsDone) {
         CH.defaultsDone = true;
         if (!l.find(c => c.id === 'rp')) B.set('channels/rp', { name: '메인', type: 'public', locked: false, at: Date.now() });
         if (!l.find(c => c.id === 'ooc')) B.set('channels/ooc', { name: '잡담', type: 'ooc', locked: false, at: Date.now() });
         if (!l.find(c => c.id === 'meet')) B.set('channels/meet', { name: '회의실', type: 'public', locked: false, at: Date.now() });
       }
-      chatData();
+      CH.metaOk = true; invSyncSoon(); chatData();
     }));
   }
   chatOnUsers(); chatOnProf();
 }
 function chatOnUsers() { if (!ME) return; renderChatParts(); }   // 1:1 대화는 보관함에서 열 때만 불러옴
-function chatInputSoft() { const a = document.activeElement; if (a && a.closest && a.closest('#chatIn')) return; const el = $('#chatIn'); if (el && el._h === chatInputHtml()) return; refreshInput(); }
+function chatInputSoft() { if (typeof invPaint === 'function') invPaint(); const a = document.activeElement; if (a && a.closest && a.closest('#chatIn')) return; const el = $('#chatIn'); if (el && el._h === chatInputHtml()) return; refreshInput(); }
 function chatOnProf() {
   if (ME && PROF) chatInputSoft();
   if (!ME || IS_ADMIN || !PROF) return;
@@ -62,12 +62,14 @@ function chatOnProf() {
   if (CH.idxUnsub) { CH.idxUnsub(); CH.idxUnsub = null; }
   CH.idx = [];
   if (!ho) return;
-  CH.idxUnsub = B.onDoc('chatIndex/' + ho, d => { CH.idx = (d && d.ids) || []; CH.idx.forEach(metaSub); chatData(); });
+  CH.idxUnsub = B.onDoc('chatIndex/' + ho, d => { const ids = (d && d.ids) || []; CH.idx.filter(id => !ids.includes(id)).forEach(id => { chanDrop(id); delete CH.metaSubs[id]; }); CH.idx = ids; CH.idx.forEach(metaSub); chatData(); });
   unsubs.push(() => { if (CH.idxUnsub) CH.idxUnsub(); });
 }
+/* 지워졌거나 더는 내가 없는 탭 */
+function chanDrop(id) { if (!CH.meta[id]) return; delete CH.meta[id]; if (CH.off1 && CH.off1[id]) { CH.off1[id](); delete CH.off1[id]; } delete CH.subs[id]; delete CH.msgs[id]; if (CH.cur === id) setTimeout(() => { if (CH.cur === id) openChan('rp'); }, 60); }
 function metaSub(id) {
   if (CH.metaSubs[id]) return; CH.metaSubs[id] = 1;
-  unsubs.push(B.onDoc('channels/' + id, d => { if (d) { CH.meta[id] = { id, ...d }; if (!d.arch) chanSub(id); } else if (!IS_ADMIN) delete CH.meta[id]; chatData(); vaultSoft(); }));
+  unsubs.push(B.onDoc('channels/' + id, d => { if (d) { const was = CH.meta[id]; CH.meta[id] = { id, ...d }; if (!d.arch) chanSub(id); if (!IS_ADMIN) invMoved(id, was, d); } else if (!IS_ADMIN) chanDrop(id); chatData(); vaultSoft(); }));
 }
 function chanSub(id) {
   if (CH.subs[id]) return; CH.subs[id] = 1;
@@ -177,7 +179,7 @@ function mountChatDock() {
   if ($('#chatDock')) return;
   const d = document.createElement('div'); d.id = 'chatDock';
   d.innerHTML = `<div class="dockhead"><b>💬 채팅</b><button class="sm" onclick="closeDock()" title="접기">✕</button></div>
-    <div class="chanrow" id="chanList"></div><div class="chathead" id="chatHead"></div><div id="chatLog"></div><div class="chatin" id="chatIn"></div>`;
+    <div id="invBar"></div><div class="chanrow" id="chanList"></div><div class="chathead" id="chatHead"></div><div id="chatLog"></div><div class="chatin" id="chatIn"></div>`;
   document.body.appendChild(d);
   const f = document.createElement('button'); f.id = 'chatFab'; f.onclick = openDock; document.body.appendChild(f);
   const t = document.createElement('button'); t.id = 'dockTab'; t.onclick = openDock; document.body.appendChild(t);
@@ -185,7 +187,7 @@ function mountChatDock() {
 }
 function unmountChatDock() {
   ['chatDock', 'chatFab', 'dockTab'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
-  document.body.classList.remove('chat-on', 'dock-open', 'sheet-open');
+  document.body.classList.remove('inv-on', 'chat-on', 'dock-open', 'sheet-open');
 }
 function openDock() {
   if (isDesk()) { CH.dockOpen = true; try { localStorage.setItem('peccata_dock', '1'); } catch (e) {} }
@@ -198,7 +200,7 @@ function closeDock() {
   layoutDock();
 }
 function renderChatParts() {
-  if (!$('#chatDock')) return;
+  if (!$('#chatDock')) return; if (typeof invPaint === 'function') invPaint();
   const cl = $('#chanList'); if (cl) setHtml(cl, chanListHtml(chanList()));
   const hd = $('#chatHead'); if (hd) setHtml(hd, chatHeadHtml());
   renderChatLog();
@@ -513,7 +515,7 @@ function vaultOpen(soft) {
   const row = id => `<div class="vrow"><button class="gorow" onclick="closeModal();openChan('${id}');if(!chatVisible())openDock()"><span><b>${esc(chanTitle(id))}</b></span><i>›</i></button>${IS_ADMIN && !isDm(id) ? `<button class="sm" onclick="chanArchAsk('${id}')">폴더</button><button class="sm" onclick="chanUnarch('${id}')">꺼내기</button>` : ''}</div>`;
   const fold = (f, l) => `<details class="vfold" data-f="${esc(f)}" ${first || open.has(f) ? 'open' : ''}><summary>📁 ${esc(f)} <span class="muted">${l.length}</span></summary>${l.map(row).join('')}</details>`;
   const h = Object.keys(G).sort().map(f => fold(f, G[f])).join('') + (dms.length ? fold('지난 1:1 대화', dms) : '');
-  modal(`<div id="vaultBox"><h2>보관함</h2><p class="muted" style="margin:0 0 8px">지난 탭을 폴더별로 모아 둔 곳이에요. 읽기만 할 수 있어요.${IS_ADMIN ? ' 탭을 연 뒤 위쪽 「보관」을 누르면 여기로 들어와요.' : ''}</p>${h || '<p class="muted">아직 보관한 탭이 없어요.</p>'}<button style="width:100%;margin-top:12px" onclick="closeModal()">닫기</button></div>`);
+  modal(`<div id="vaultBox"><h2>보관함</h2><p class="muted" style="margin:0 0 8px">지난 탭을 폴더별로 모아 둔 곳이에요. 읽기만 할 수 있어요.${IS_ADMIN ? ' 탭을 연 뒤 위쪽 「보관」을 누르면 여기로 들어와요.' : ''}</p>${IS_ADMIN ? `<label class="invauto"><input type="checkbox" ${INV_TABS ? 'checked' : ''} onchange="invTabsSet(this.checked)"><span>조사 시간마다 탭 만들기<small>칸을 넘기면 함께 조사하는 사람끼리 탭이 생기고, 끝나면 보관함에 들어가요.</small></span></label>` : ''}${h || '<p class="muted">아직 보관한 탭이 없어요.</p>'}<button style="width:100%;margin-top:12px" onclick="closeModal()">닫기</button></div>`);
 }
 function chanArchAsk(id) {
   const F = archFolders(), cur = chanArch(id);
@@ -560,7 +562,7 @@ async function chanSave() {
   if (!CE.id) { CH.meta[id] = CH.meta[id] || { id, name, type: 'secret', members: CE.members, locked: CE.locked, at: Date.now() }; chanSub(id); openChan(id); }
 }
 async function chanDelete() {
-  if (!confirm('이 탭을 삭제할까요? 참여자 목록에서 사라져요.')) return;
+  if (!confirm('이 탭을 삭제할까요? 참여자 목록에서 사라져요.')) return; invSkip(CE.id);
   await B.del('channels/' + CE.id); await syncChatIndex();
   closeModal(); if (CH.cur === CE.id) openChan('rp');
 }
