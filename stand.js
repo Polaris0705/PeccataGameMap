@@ -19,7 +19,7 @@ function standOnAuth(sub) {
   sub(B.onDoc('meet/state', d => { MEET.npcs = (d && d.npcs) || []; meetPaint(); }));
   sub(B.onCol('meetp', l => { MEET.ps = l; meetPaint(); }));
   sub(B.onDoc('meet/show', d => { MEET.show = d && d.name ? d : null; meetPaint(); }));
-  sub(B.onCol('sheet', l => { const o = {}; l.forEach(d => o[d.id] = d); SHEETS = o; if (SHEET.open) sheetPaint(); }));
+  sub(B.onCol('sheet', l => { const o = {}; l.forEach(d => o[d.id] = d); SHEETS = o; if (SHEET.open) sheetPaint(); else if (tab === 'lobby') softRender(); }));
 }
 
 /* ---------- 그림 · 얼굴 ---------- */
@@ -63,7 +63,7 @@ function standRefresh() {
 /* ---------- 채팅: 표정 고르기 ---------- */
 const ST_EX = {};   // 말하는 캐릭터마다 고른 표정
 function stSpeakCode() {
-  if (IS_ADMIN) return CH.speaker && !['narr', 'ooc'].includes(CH.speaker) ? CH.speaker : '';
+  if (IS_ADMIN) return CH.speaker && !['narr', 'ooc'].includes(CH.speaker) && !CH.speaker.startsWith('j:') ? CH.speaker : '';
   return CH.kind === 'ic' ? myHo() : '';
 }
 function stBtnHtml(where) {
@@ -223,7 +223,7 @@ function meetStageHtml() {
   const spk = last && last.kind === 'ic' ? last.code : '';
   const figs = meetFig(S2.L, 'l', S2.L === spk, S2.ex) + meetFig(S2.R, 'r', S2.R === spk, S2.ex);
   const say = last ? String(last.text || '') + (last.dice ? `${last.text ? '\n' : ''}🎲 ${last.dice.expr} → ${last.dice.total}${last.dice.res ? ' ' + last.dice.res : ''}` : '') + (!last.text && !last.dice && last.img ? '🖼 그림' : '') : '';
-  const who = last ? (last.kind === 'narr' ? '' : last.kind === 'ic' ? cname(last.code) : (last.pname || '')) : '';
+  const who = last ? (last.jn ? last.jn : last.kind === 'narr' ? '' : last.kind === 'ic' ? cname(last.code) : (last.pname || '')) : '';
   const side = spk && spk === S2.R ? ' r' : '';
   const vn = last && say ? `<div class="mvn${last.kind === 'narr' ? ' narr' : ''}${side}">${who ? `<div class="mvnname">${esc(who)}</div>` : ''}<div class="mvntxt">${esc(say).replace(/\n/g, '<br>')}</div></div>` : '';
   const sh = MEET.show, show = sh ? `<div class="mshow"><div class="mshowh"><b>📦 ${esc(sh.name)}</b><span class="muted" style="font-size:.75rem">${esc(sh.byName || '')}</span>${IS_ADMIN || sh.by === (ME && ME.uid) ? `<button class="sm" onclick="meetShowClear()">내리기</button>` : ''}</div>${sh.img && typeof itemPic === 'function' ? `<div style="text-align:center">${itemPic(sh, { w: 240, h: 170 })}</div>` : ''}<div class="mshowb">${typeof hoBody === 'function' ? hoBody(sh) : esc(sh.desc || '')}</div></div>` : '';
@@ -263,21 +263,18 @@ function sheetVars(sh) { const v = {}; (sh.status || []).forEach(x => { v[String
 function sheetPaint(force) {
   if (!SHEET.open) return; if (!force && !document.querySelector('#modal .sheetm')) { SHEET.open = false; return; }   // 시트 창을 닫았으면 다시 열지 않음
   const c = SHEET.code, sh = SHEETS[c] || {}, me = shCanEdit(c);
-  const a = document.activeElement; if (a && a.closest && a.closest('#shEditBox')) return;   // 고치는 중엔 다시 그리지 않음
+  const a = document.activeElement; if (a && a.closest && a.closest('#shEditBox,.shdrop textarea') && !force) return;   // 고치는 중엔 다시 그리지 않음
   const ex = ST_EX[c], src = stImg(c, ex), exprs = stHas(c) ? STAND[c].exprs : [];
   const pal = String(sh.palette || '').split('\n').map(l => l.trim()).filter(Boolean);
   const pick = IS_ADMIN ? `<select style="width:auto;flex:0 1 auto" onchange="SHEET.code=this.value;SHEET.edit=false;sheetPaint(true)">${sheetCodes().map(x => `<option value="${x}" ${x === c ? 'selected' : ''}>${esc(cname(x))}</option>`).join('')}</select>` : `<b>${esc(cname(c))}</b>`;
   const body = SHEET.edit ? `<div id="shEditBox">
-     <label class="muted" style="font-size:.8rem">코코포리아에서 가져오기 — 「캐릭터 복사」 내용이나 채팅 팔레트를 그대로 붙여 넣어요</label>
-     <textarea id="shImport" rows="3" placeholder='{"kind":"character",…} 또는 CCB<=65 【관찰력】'></textarea>
-     <div style="text-align:right;margin:4px 0 10px"><button class="sm" onclick="sheetImport()">붙여 넣은 내용으로 채우기</button></div>
      <label class="muted" style="font-size:.8rem">스테이터스 (한 줄에 하나 · 예: HP 10/12)</label><textarea id="shStatus" rows="3">${esc((sh.status || []).map(x => `${x.label} ${x.value}${x.max != null && x.max !== '' ? '/' + x.max : ''}`).join('\n'))}</textarea>
      <label class="muted" style="font-size:.8rem">능력치 (예: STR 60)</label><textarea id="shParams" rows="3">${esc((sh.params || []).map(x => `${x.label} ${x.value}`).join('\n'))}</textarea>
      <label class="muted" style="font-size:.8rem">채팅 팔레트 (한 줄 = 버튼 하나 · {SAN}처럼 쓰면 시트 값이 들어가요)</label><textarea id="shPal" rows="6">${esc(sh.palette || '')}</textarea>
      <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button onclick="SHEET.edit=false;sheetPaint()">취소</button><button class="primary" onclick="sheetSave()">저장</button></div></div>`
-   : `${(sh.status || []).length ? `<div class="shstat">${sh.status.map((x, i) => `<div class="shs"><span>${esc(x.label)}</span><b>${esc(String(x.value))}${x.max != null && x.max !== '' ? `<small>/${esc(String(x.max))}</small>` : ''}</b>${me ? `<span class="row" style="gap:2px;flex-wrap:nowrap"><button class="sm" onclick="sheetStat(${i},-1)">−</button><button class="sm" onclick="sheetStat(${i},1)">＋</button></span>` : ''}</div>`).join('')}</div>` : ''}
+   : `${me ? shDropHtml(c, !(pal.length || (sh.status || []).length)) : ''}${(sh.status || []).length ? `<div class="shstat">${sh.status.map((x, i) => `<div class="shs"><span>${esc(x.label)}</span><b>${esc(String(x.value))}${x.max != null && x.max !== '' ? `<small>/${esc(String(x.max))}</small>` : ''}</b>${me ? `<span class="row" style="gap:2px;flex-wrap:nowrap"><button class="sm" onclick="sheetStat(${i},-1)">−</button><button class="sm" onclick="sheetStat(${i},1)">＋</button></span>` : ''}</div>`).join('')}</div>` : ''}
      ${(sh.params || []).length ? `<div class="shpar">${sh.params.map(x => `<div><span>${esc(x.label)}</span><b>${esc(String(x.value))}</b></div>`).join('')}</div>` : ''}
-     ${pal.length ? `<div class="shpal">${pal.map((l, i) => `<button ${me ? `onclick="sheetRoll(${i})"` : 'disabled'} title="${esc(l)}">${esc(l)}</button>`).join('')}</div>` : `<p class="muted" style="font-size:.85rem">${me ? '「✏ 고치기」에서 코코포리아 팔레트를 붙여 넣으면 판정 버튼이 생겨요.' : '아직 비어 있어요.'}</p>`}
+     ${pal.length ? `<div class="shpal">${pal.map((l, i) => `<button ${me ? `onclick="sheetRoll(${i})"` : 'disabled'} title="${esc(l)}">${esc(l)}</button>`).join('')}</div>` : `<p class="muted" style="font-size:.85rem">${me ? '채팅 팔레트를 붙여 넣으면 판정 버튼이 생겨요.' : '아직 비어 있어요.'}</p>`}
      ${pal.length && me ? '<p class="muted" style="font-size:.76rem;margin:4px 0 0">버튼을 누르면 회의실 채팅에 굴린 결과가 올라가요.</p>' : ''}`;
   modal(`<div class="sheetm"><div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap"><h2 style="margin:0;display:flex;gap:6px;align-items:center">📜 ${pick}</h2>
      <div class="row" style="gap:6px;flex-wrap:nowrap">${me && !SHEET.edit ? '<button class="sm" onclick="SHEET.edit=true;sheetPaint()">✏ 고치기</button>' : ''}<button class="sm" onclick="sheetClose()">닫기</button></div></div>
@@ -291,16 +288,44 @@ async function sheetSave() {
   const c = SHEET.code, d = { status: shLines($('#shStatus').value, true), params: shLines($('#shParams').value, false), palette: $('#shPal').value.replace(/\r/g, '') };
   try { await B.set('sheet/' + c, d); SHEETS[c] = d; SHEET.edit = false; document.activeElement && document.activeElement.blur(); sheetPaint(); toast('시트를 저장했어요'); } catch (e) { toast('저장 실패: ' + (e.code || e.message)); }
 }
-function sheetImport() {
-  const t = $('#shImport').value.trim(); if (!t) return;
-  let j = null; try { j = JSON.parse(t); } catch (e) {}
-  if (j && (j.data || j.kind)) {
-    const d = j.data || j;
-    if (Array.isArray(d.status)) $('#shStatus').value = d.status.map(x => `${x.label} ${x.value ?? ''}${x.max != null ? '/' + x.max : ''}`).join('\n');
-    if (Array.isArray(d.params)) $('#shParams').value = d.params.map(x => `${x.label} ${x.value ?? ''}`).join('\n');
-    if (d.commands) $('#shPal').value = String(d.commands).replace(/\r/g, '');
-    toast('코코포리아 캐릭터 내용을 넣었어요. 저장을 눌러 주세요');
-  } else { $('#shPal').value = t.replace(/\r/g, ''); toast('채팅 팔레트를 넣었어요. 저장을 눌러 주세요'); }
+/* 붙여 넣으면 바로 저장: 코코포리아 「캐릭터 복사」 내용(JSON) 또는 채팅 팔레트 */
+function shDropHtml(c, open) {
+  return `<details class="shdrop" ${open ? 'open' : ''}><summary>코코포리아에서 시트 올리기</summary>
+   <p class="muted" style="font-size:.82rem;margin:4px 0 6px">코코포리아에서 캐릭터를 복사한 뒤 아래에 붙여 넣으면 바로 저장돼요. 채팅 팔레트만 붙여 넣어도 돼요.</p>
+   <textarea class="shpaste" rows="2" placeholder="여기에 붙여 넣기" oninput="shPasteIn(this,'${c}')"></textarea>
+   <div class="row" style="gap:6px;margin-top:6px"><button class="sm primary" onclick="shClip(this,'${c}')">복사한 내용 붙여 넣기</button>${SHPREV[c] ? `<button class="sm" onclick="shUndo('${c}')">올리기 전으로 되돌리기</button>` : ''}</div></details>`;
+}
+const SHPREV = {};
+function shParse(t) {   // → {status?,params?,palette?,name?} 또는 null
+  t = String(t || '').trim(); if (!t) return null; let j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (j && typeof j === 'object') {
+    const d = j.data || j, o = {}, row = (x, mx) => { const r = { label: String(x.label || ''), value: shNum(x.value ?? '') }; if (mx && x.max != null && x.max !== '') r.max = shNum(x.max); return r; };
+    if (Array.isArray(d.status)) o.status = d.status.filter(x => x && x.label).map(x => row(x, true)); if (Array.isArray(d.params)) o.params = d.params.filter(x => x && x.label).map(x => row(x)); if (d.commands) o.palette = String(d.commands).replace(/\r/g, '');
+    return o.status || o.params || o.palette ? Object.assign(o, d.name ? { name: String(d.name) } : {}) : null;
+  }
+  if (/^\s*[{[]/.test(t)) return null;
+  return t.split('\n').some(l => /(^|\s)S?(CCB?|RESB?|CBRB?)\b|\d*d\d+|<=|\{[^}]+\}/i.test(l)) ? { palette: t.replace(/\r/g, '') } : null;
+}
+async function shApply(t, c) {
+  const o = shParse(t); if (!o) { toast('시트 내용이 아닌 것 같아요. 코코포리아에서 캐릭터를 다시 복사해 주세요'); return false; }
+  if (!shCanEdit(c)) { toast('내 캐릭터 시트만 올릴 수 있어요'); return false; }
+  const old = SHEETS[c] || {}, d = { status: o.status || old.status || [], params: o.params || old.params || [], palette: o.palette != null ? o.palette : old.palette || '' };
+  try { await B.set('sheet/' + c, d); } catch (e) { toast('저장하지 못했어요: ' + (e.code || e.message)); return false; }
+  SHPREV[c] = JSON.parse(JSON.stringify({ status: old.status || [], params: old.params || [], palette: old.palette || '' })); SHEETS[c] = d;
+  toast(`${cname(c)} 시트를 저장했어요 · 상태 ${d.status.length} · 능력치 ${d.params.length} · 판정 ${d.palette.split('\n').filter(x => x.trim()).length}`);
+  if (document.activeElement) document.activeElement.blur(); if (SHEET.open) { SHEET.edit = false; sheetPaint(true); } else if (tab === 'lobby') render(); return true;
+}
+let shPT = null;
+function shPasteIn(el, c) { clearTimeout(shPT); shPT = setTimeout(async () => { if (!el.value.trim()) return; if (shParse(el.value)) { const v = el.value; el.value = ''; if (!await shApply(v, c)) el.value = v; } else toast('시트 내용이 아닌 것 같아요. 코코포리아에서 캐릭터를 다시 복사해 주세요'); }, 250); }
+async function shClip(b, c) {
+  let t = ''; try { t = await navigator.clipboard.readText(); } catch (e) { const a = b.closest('.shdrop').querySelector('.shpaste'); a.focus(); return toast('브라우저가 막았어요. 위 칸을 길게 눌러 붙여 넣어 주세요'); }
+  if (!t.trim()) return toast('복사한 내용이 없어요'); await shApply(t, c);
+}
+async function shUndo(c) { const d = SHPREV[c]; if (!d) return; try { await B.set('sheet/' + c, d); } catch (e) { return toast('실패: ' + (e.code || e.message)); } SHEETS[c] = d; delete SHPREV[c]; toast('올리기 전 시트로 되돌렸어요'); if (SHEET.open) sheetPaint(true); else if (tab === 'lobby') render(); }
+/* 내 정보 화면의 시트 칸 */
+function shLobby() {
+  const c = myHo(); if (!c) return ''; const s = SHEETS[c] || {}, n = String(s.palette || '').split('\n').filter(x => x.trim()).length, has = n || (s.status || []).length || (s.params || []).length;
+  return `<div class="panel"><h2>캐릭터 시트</h2><p class="muted">${has ? `상태 ${(s.status || []).length} · 능력치 ${(s.params || []).length} · 판정 ${n}개가 있어요.` : '아직 시트를 올리지 않았어요.'}</p>${has ? `<button style="margin-bottom:8px" onclick="sheetOpen('${c}')">시트 보기</button>` : ''}${shDropHtml(c, !has)}</div>`;
 }
 async function sheetStat(i, d) {
   const c = SHEET.code, sh = JSON.parse(JSON.stringify(SHEETS[c] || {})), x = (sh.status || [])[i]; if (!x) return;

@@ -194,7 +194,9 @@ function tkScan(root) {
   const tw = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); const l = []; while (tw.nextNode()) l.push(tw.currentNode); l.forEach(tkNode);
 }
 /* HO 주인이나 캐릭터 이름이 바뀌면 다시 계산 */
+let TK_SIG = null;
 function tkRefresh() {
+  { const k = JSON.stringify([(typeof PUB !== 'undefined' && PUB && PUB.names) || 0, (typeof USERS !== 'undefined' ? USERS : []).map(u => [u.ho, u.name]), (typeof HOS !== 'undefined' ? HOS : []).map(h => h.name)]); if (k === TK_SIG) return; TK_SIG = k; }
   TKRE = null; const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); const l = []; while (tw.nextNode()) l.push(tw.currentNode);
   l.forEach(n => { if (TKORIG.has(n) && TKOUT.get(n) === n.nodeValue) { const o = TKORIG.get(n), out = tkStr(o); if (out !== n.nodeValue) { TKOUT.set(n, out); n.nodeValue = out; } } else tkNode(n); });
 }

@@ -30,6 +30,7 @@ function chatOnAuth(u) {
   mountChatDock();
   unsubs.push(B.onDoc('assets/portraits', d => { PORTRAITS = d || { portraits: {}, tokens: {} }; chatData(); }));
   ['rp', 'ooc', 'meet'].forEach(id => { metaSub(id); chanSub(id); });
+  JNL = []; if (IS_ADMIN) jnSub();
   if (IS_ADMIN) {
     unsubs.push(B.onCol('channels', l => {
       Object.keys(CH.meta).forEach(k => { if (!l.find(c => c.id === k)) delete CH.meta[k]; });
@@ -46,7 +47,7 @@ function chatOnAuth(u) {
   chatOnUsers(); chatOnProf();
 }
 function chatOnUsers() { if (!ME) return; USERS.filter(u => u.id !== ME.uid).forEach(u => chanSub(dmId(ME.uid, u.id))); renderChatParts(); }
-function chatInputSoft() { const a = document.activeElement; if (a && a.closest && a.closest('#chatIn')) return; refreshInput(); }
+function chatInputSoft() { const a = document.activeElement; if (a && a.closest && a.closest('#chatIn')) return; const el = $('#chatIn'); if (el && el._h === chatInputHtml()) return; refreshInput(); }
 function chatOnProf() {
   if (ME && PROF) chatInputSoft();
   if (!ME || IS_ADMIN || !PROF) return;
@@ -80,6 +81,18 @@ function newMsgCheck(id, prev, l) {
   });
 }
 function chatData() { renderChatParts(); }
+/* 접속 신호만 바뀌었을 때: 위 참여자 줄 · 초록 점만 */
+function chatPresence() { const hd = $('#chatHead'); if (hd) setHtml(hd, chatHeadHtml()); chatDots(); }
+function chatDots() { document.querySelectorAll('#chatLog [data-ou]').forEach(e => { const on = isOnline(USERS.find(u => u.id === e.dataset.ou)); if (e.hidden === on) e.hidden = !on; }); }
+function setHtml(el, h) { if (el._h === h && el.firstChild) return; el._h = h; el.innerHTML = h; }
+/* 서버 시각과의 차이: 기기 시계가 빠르면 내 말이 맨 아래에 붙어 있다가 나중에야 올라가고, 느리면 남의 말 위로 끼어들어서 맞춰 줌 */
+let CLK = 0;
+async function clkSync() {
+  try { const a = Date.now(), r = await fetch('manifest.json?clk=' + a, { method: 'HEAD', cache: 'no-store' }), b = Date.now(), d = Date.parse(r.headers.get('date') || ''); if (!d || b - a > 4000) return; const off = d + 500 - (a + b) / 2; CLK = Math.abs(off) < 1500 ? 0 : Math.round(off); } catch (e) {}
+}
+clkSync(); setInterval(() => { if (!document.hidden) clkSync(); }, 600000);
+const srvNow = () => Date.now() + CLK;
+function msgAt(ch) { const l = CH.msgs[ch] || [], n = srvNow(), last = l.length ? l[l.length - 1].at || 0 : 0; return last >= n && last - n < 864e5 ? last + 1 : n; }   // 늘 지금 보이는 마지막 말 다음에
 
 /* ---------- 채널 목록 ---------- */
 function chanList() {
@@ -146,8 +159,8 @@ function layoutDock() {
   b.classList.toggle('dock-open', ready && desk && CH.dockOpen);
   b.classList.toggle('sheet-open', ready && !desk && CH.sheetOpen);
   const dot = ready && anyUnread() ? '<span class="dot"></span>' : '';
-  const f = $('#chatFab'); if (f) f.innerHTML = '💬' + dot;
-  const t = $('#dockTab'); if (t) t.innerHTML = '💬<br>채<br>팅' + dot;
+  const f = $('#chatFab'); if (f) setHtml(f, '💬' + dot);
+  const t = $('#dockTab'); if (t) setHtml(t, '💬<br>채<br>팅' + dot);
 }
 window.addEventListener('resize', () => { if (ME) { layoutDock(); if (chatVisible()) renderChatLog(); } });
 function mountChatDock() {
@@ -176,8 +189,8 @@ function closeDock() {
 }
 function renderChatParts() {
   if (!$('#chatDock')) return;
-  const cl = $('#chanList'); if (cl) cl.innerHTML = chanListHtml(chanList());
-  const hd = $('#chatHead'); if (hd) hd.innerHTML = chatHeadHtml();
+  const cl = $('#chanList'); if (cl) setHtml(cl, chanListHtml(chanList()));
+  const hd = $('#chatHead'); if (hd) setHtml(hd, chatHeadHtml());
   renderChatLog();
   const lk = isLocked(); if (CH.lastLock !== lk) { CH.lastLock = lk; refreshInput(); }
   layoutDock();
@@ -204,6 +217,7 @@ function fmtText(t) {
   return h.replace(/\n/g, '<br>');
 }
 function speakerOf(m) {
+  if (m.jn) return { name: m.jn, sub: '' };   // 저널 화자
   if (m.kind === 'narr') return { name: 'KP', sub: '나레이션' };
   if (m.kind === 'ooc') return { name: m.pname || '?', sub: '' };   // OOC 표기 없음 (인장으로 구분)
   return { name: cname(m.code), sub: m.pname || '' };
@@ -217,8 +231,8 @@ function charImgOf(code, ex) {
   const u = USERS.find(x => x.ho === code && x.charImg);
   return (u && u.charImg) || (PORTRAITS.tokens || {})[code] || (PORTRAITS.portraits || {})[code] || '';
 }
-function avatarHtml(code, name, uid, ex) {
-  const src = code ? charImgOf(code, ex) : (uid && (userOf(uid) || {}).avatar) || '';
+function avatarHtml(code, name, uid, ex, pic) {
+  const src = pic || (code ? charImgOf(code, ex) : (uid && (userOf(uid) || {}).avatar) || '');
   const gray = code && charGone(code) && !((typeof standDeadId === 'function' && standDeadId(code)) || (PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']);
   return src ? `<img src="${src}" alt=""${gray ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : esc((name || '?').slice(0, 1));
 }
@@ -234,21 +248,31 @@ function msgHtml(m, prev) {
   const acts = sel && (mine || IS_ADMIN) ? `<div class="macts">${mine && m.text && !m.dice ? `<button class="sm" onclick="event.stopPropagation();editMsg('${m.id}')">수정</button>` : ''}<button class="sm danger" onclick="event.stopPropagation();delMsg('${m.id}')">삭제</button></div>` : '';
   const time = `<span class="mt">${ymdhm(m.at)}${m.edited ? ' · 수정됨' : ''}</span>`;
   const tome = (m.mentions || []).includes(ME.uid) ? ' tome' : '';
-  if (m.kind === 'narr') return `<div class="msg narr${tome}" onclick="selMsg('${m.id}')"><div class="nb">${body}<div>${time}</div>${acts}</div></div>`;
-  const grouped = prev && !prev.deleted && prev.kind !== 'narr' && prev.uid === m.uid && prev.code === m.code && prev.kind === m.kind && (prev.ex || '') === (m.ex || '') && m.at - prev.at < 180000;
-  const mname = m.kind === 'ic' ? cname(m.code) : (m.pname || '');
+  if (m.kind === 'narr') return `<div class="msg narr${tome}" onclick="selMsg('${m.id}')"><div class="nb">${body}${sel ? `<div>${time}</div>` : ''}${acts}</div></div>`;
+  const grouped = prev && !prev.deleted && prev.kind !== 'narr' && prev.uid === m.uid && prev.code === m.code && (prev.jn || '') === (m.jn || '') && prev.kind === m.kind && (prev.ex || '') === (m.ex || '') && m.at - prev.at < 180000;
+  const mname = m.jn ? m.jn : m.kind === 'ic' ? cname(m.code) : (m.pname || '');
   return `<div class="msg ${m.kind}${mine ? ' mine' : ''}${grouped ? ' grp' : ''}${tome}" onclick="selMsg('${m.id}')">
-    <div class="av">${grouped ? '' : avatarHtml(m.kind === 'ic' ? m.code : '', sp.name, m.kind === 'ooc' ? m.uid : '', m.ex)}</div>
-    <div class="mb">${grouped ? '' : `<div class="nm"><span onclick="event.stopPropagation();mentionInsert(${JSON.stringify(mname).replace(/"/g, '&quot;')})">${esc(sp.name)}</span>${typeof onlineDot === 'function' ? onlineDot(m.uid) : ''} <small>${esc(sp.sub)}</small> ${time}</div>`}${body}${grouped && (m.edited || sel) ? time : ''}${acts}</div></div>`;
+    <div class="av">${grouped ? '' : avatarHtml(m.kind === 'ic' ? m.code : '', sp.name, m.kind === 'ooc' ? m.uid : '', m.ex, m.ja)}</div>
+    <div class="mb">${grouped ? '' : `<div class="nm"><span onclick="event.stopPropagation();mentionInsert(${JSON.stringify(mname).replace(/"/g, '&quot;')})">${esc(sp.name)}</span>${m.jn ? '' : `<span class="odot" data-ou="${m.uid}" title="접속 중" hidden></span>`} <small>${esc(sp.sub)}</small> ${time}</div>`}${body}${grouped && (m.edited || sel) ? time : ''}${acts}</div></div>`;
 }
 function renderChatLog() {
   const el = $('#chatLog'); if (!el) return;
   const l = (CH.msgs[CH.cur] || []).filter(m => !m.deleted);   // 삭제 표시는 안 보여 줌
   const fresh = !el.dataset.init; el.dataset.init = '1';
   const wasBottom = fresh ? CH.atBottom !== false : (el.scrollHeight - el.scrollTop - el.clientHeight < 80);
-  el.innerHTML = l.length ? l.map((m, i) => msgHtml(m, l[i - 1])).join('') : '<p class="muted" style="text-align:center;margin-top:30px">아직 대화가 없어요.</p>';
+  const H = l.map((m, i) => msgHtml(m, l[i - 1])), old = el._n || new Map(), N = new Map(), add = [];
+  if (fresh || !l.length || !old.size) {   // 처음 · 채널을 옮겼을 때만 통째로
+    el.innerHTML = l.length ? H.join('') : '<p class="muted" style="text-align:center;margin-top:30px">아직 대화가 없어요.</p>';
+    const k = el.children; l.forEach((m, i) => { N.set(m.id, { h: H[i], n: k[i] }); add.push(k[i]); });
+  } else {   // 그 뒤로는 새 말 · 바뀐 말만 (그림이 다시 깜빡이지 않게)
+    let cur = el.firstElementChild;
+    l.forEach((m, i) => { const o = old.get(m.id); let n; if (o && o.h === H[i] && o.n.parentElement === el) n = o.n; else { const t = document.createElement('template'); t.innerHTML = H[i]; n = t.content.firstElementChild; add.push(n); if (o && o.n.parentElement === el) { if (cur === o.n) cur = cur.nextElementSibling; o.n.remove(); } }
+      if (n === cur) cur = cur.nextElementSibling; else el.insertBefore(n, cur); N.set(m.id, { h: H[i], n }); });
+    while (cur) { const x = cur.nextElementSibling; cur.remove(); cur = x; }
+  }
+  el._n = N; chatDots();
   const toBottom = () => { el.scrollTop = el.scrollHeight; };
-  if (wasBottom || CH.stick) { toBottom(); el.querySelectorAll('img').forEach(i => i.addEventListener('load', () => { if (CH.atBottom) toBottom(); }, { once: true })); }
+  if (wasBottom || CH.stick) { toBottom(); add.flatMap(x => [...x.querySelectorAll('img')]).forEach(i => i.addEventListener('load', () => { if (CH.atBottom) toBottom(); }, { once: true })); }
   else if (fresh) el.scrollTop = CH.scroll || 0;
   CH.stick = false;
   CH.atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
@@ -264,7 +288,7 @@ function chatInputHtml() {
   if (isLocked() && !IS_ADMIN) return `<p class="muted" style="text-align:center;margin:8px 0">🔒 KP가 이 채널을 잠금</p>`;
   const npcOpts = NPC_CODES.map(c => `<option value="${c}" ${CH.speaker === c ? 'selected' : ''}>${esc(cname(c))}</option>`).join('');
   const speaker = IS_ADMIN
-    ? `<select class="spk" onchange="CH.speaker=this.value;refreshInput()"><option value="narr" ${CH.speaker === 'narr' ? 'selected' : ''}>KP 나레이션</option><option value="ooc" ${CH.speaker === 'ooc' ? 'selected' : ''}>KP (잡담)</option>${myHo() ? `<option value="${myHo()}" ${CH.speaker === myHo() ? 'selected' : ''}>${esc(cname(myHo()))} (HO)</option>` : ''}${npcOpts}</select>`
+    ? `<select class="spk" onchange="if(this.value==='jn+'){this.value=CH.speaker;jnOpen();return}CH.speaker=this.value;refreshInput()"><option value="narr" ${CH.speaker === 'narr' ? 'selected' : ''}>KP 나레이션</option><option value="ooc" ${CH.speaker === 'ooc' ? 'selected' : ''}>KP (잡담)</option>${myHo() ? `<option value="${myHo()}" ${CH.speaker === myHo() ? 'selected' : ''}>${esc(cname(myHo()))} (HO)</option>` : ''}${npcOpts}<optgroup label="저널">${JNL.map(j => `<option value="j:${j.id}" ${CH.speaker === 'j:' + j.id ? 'selected' : ''}>${esc(j.name)}</option>`).join('')}<option value="jn+">＋ 저널 만들기 · 고치기</option></optgroup></select>`
     : `<div class="toggles"><button class="sm ${CH.kind === 'ic' ? 'on' : ''}" onclick="setKind('ic')">${esc(cname(myHo()))}</button><button class="sm ${CH.kind === 'ooc' ? 'on' : ''}" onclick="setKind('ooc')">잡담</button></div>`;
   const dice = CH.diceOpen ? `<div class="dicebar">${['1d100', '1d6', '1d3', '1d4', '1d8', '1d10', '1d20', '2d6', '3d6'].map(e => `<button class="sm" onclick="quickRoll('${e}')">${e}</button>`).join('')}
      <span class="row" style="flex:1 1 180px;gap:4px;flex-wrap:nowrap"><input id="skillIn" inputmode="numeric" placeholder="기능치" style="width:80px;padding:5px 8px" onkeydown="if(event.key==='Enter'){event.preventDefault();skillRoll()}"><button class="sm primary" onclick="skillRoll()">판정</button></span></div>` : '';
@@ -279,7 +303,7 @@ function chatInputHtml() {
     <button class="primary" style="flex:0 0 auto" onclick="chatSend()">${CH.edit ? '수정' : '전송'}</button>
    </div>`;
 }
-function refreshInput() { const ta = $('#chatText'); if (ta) CH.draft[CH.cur] = ta.value; const el = $('#chatIn'); if (el) el.innerHTML = chatInputHtml(); const t = $('#chatText'); if (t) autoGrow(t); }
+function refreshInput() { const ta = $('#chatText'); if (ta) CH.draft[CH.cur] = ta.value; const el = $('#chatIn'); if (el) { el._h = chatInputHtml(); el.innerHTML = el._h; } const t = $('#chatText'); if (t) autoGrow(t); }
 function autoGrow(t) { t.style.height = 'auto'; t.style.height = Math.min(140, t.scrollHeight) + 'px'; }
 function setKind(k) { CH.kind = k; refreshInput(); }
 function chatKey(e) { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); chatSend(); } }
@@ -348,6 +372,7 @@ function skillRoll() { const v = +(($('#skillIn') || {}).value || 0); if (!v || 
 /* ---------- 보내기 ---------- */
 function baseMsg() {
   const kind = IS_ADMIN ? (CH.speaker === 'narr' ? 'narr' : CH.speaker === 'ooc' ? 'ooc' : 'ic') : (CH.kind === 'ooc' ? 'ooc' : 'ic');
+  const jn = IS_ADMIN ? jnCur() : null; if (jn) return Object.assign({ uid: ME.uid, pname: PROF.name, code: '', kind: 'ic', text: '', at: Date.now(), jn: jn.name }, jn.img ? { ja: jn.img } : {});
   const code = IS_ADMIN ? (kind === 'ic' ? CH.speaker : '') : (kind === 'ic' ? myHo() : '');
   const ex = typeof stMsgEx === 'function' && kind === 'ic' ? stMsgEx(code) : '';
   return Object.assign({ uid: ME.uid, pname: PROF.name, code, kind, text: '', at: Date.now() }, ex ? { ex } : {});
@@ -369,14 +394,15 @@ function computeMentions(text, id) {
 async function sendMsg(extra, chArg) {
   const ch = chArg || CH.cur;
   if (isLocked(ch) && !IS_ADMIN) return toast('잠긴 채널');
-  const msg = Object.assign(baseMsg(), extra);
+  const as = extra && extra._as; if (as) { extra = { text: extra.text }; }
+  const msg = Object.assign(baseMsg(), extra, as ? { kind: 'ic', code: '', jn: as.name, ja: as.img || undefined } : {}); if (as) { delete msg.ex; if (!as.img) delete msg.ja; } msg.at = msgAt(ch); if (extra && (extra.code || extra.kind)) { delete msg.jn; delete msg.ja; }
   if (CH.pendingImg) { msg.img = CH.pendingImg; CH.pendingImg = ''; }
   if (!msg.text && !msg.img && !msg.dice) return;
   msg.mentions = computeMentions(msg.text, ch);
   CH.stick = true;
-  try { await B.add(`channels/${ch}/msgs`, clean(msg)); }
-  catch (e) { toast('전송 실패: ' + (e.code || e.message)); return; }
-  refreshInput();
+  const sent = B.add(`channels/${ch}/msgs`, clean(msg)); refreshInput(); { const el = $('#chatLog'); if (el && ch === CH.cur) el.scrollTop = el.scrollHeight; }   // 서버 답을 기다리지 않고 바로 입력칸을 비움
+  try { await sent; }
+  catch (e) { toast('전송 실패: ' + (e.code || e.message)); if (extra && extra.text && !CH.draft[ch]) { CH.draft[ch] = extra.text; const t = $('#chatText'); if (t && ch === CH.cur && !t.value) { t.value = extra.text; autoGrow(t); } } if (msg.img && !CH.pendingImg) { CH.pendingImg = msg.img; refreshInput(); } return; }
   if (CONFIG.vapidPublicKey) {
     const to = new Set(msg.mentions); if (ch.startsWith('dm_')) to.add(dmOther(ch)); to.delete(ME.uid);
     if (to.size) {
@@ -398,12 +424,46 @@ async function chatSend() {
   let m, extra = { text: t };
   if ((m = t.match(/^\/(?:r|roll|굴림)\s+(\S+)\s*([\s\S]*)$/i))) { const d = rollDice(m[1]); if (!d) return toast('주사위 식을 확인하기 (예: 2d6+1, 1d100<=65)'); extra = { dice: d, text: m[2].trim() }; }
   else if ((m = t.match(/^\/(?:cc|판정)\s+(\d+)\s*([\s\S]*)$/i))) extra = { dice: rollDice('1d100<=' + m[1]), text: m[2].trim() };
+  else if (IS_ADMIN && /^\/as\s/i.test(t)) { const r = t.replace(/^\/as\s+/i, ''), q = r.match(/^["“「]([^"”」]+)["”」]\s*([\s\S]*)$/), j = q ? JNL.find(x => x.name === q[1].trim()) || { name: q[1].trim() } : JNL.slice().sort((a, b) => b.name.length - a.name.length).find(x => r.startsWith(x.name + ' ')), tx = q ? q[2].trim() : j ? r.slice(j.name.length).trim() : ''; if (!j) return toast('저널 이름을 확인해 주세요. 없는 이름은 /as "이름" 할 말 처럼 따옴표로 적어요'); if (!tx) return toast('할 말을 적어 주세요'); extra = { text: tx, _as: j }; }
   else if ((m = t.match(/^\/ooc\s+([\s\S]+)$/i))) extra = { text: m[1].trim(), kind: 'ooc', code: '' };
   if (typeof stPrefix === 'function') extra = stPrefix(extra);
   CH.draft[ch] = ''; if (ta) { ta.value = ''; autoGrow(ta); }
-  await sendMsg(extra);
-  const t2 = $('#chatText'); if (t2) t2.focus();
+  const sending = sendMsg(extra); { const t2 = $('#chatText'); if (t2) t2.focus(); }
+  await sending;
 }
+
+/* ---------- 저널: KP가 다른 이름으로 말하는 화자 (목록은 KP만 · sched/journals) ---------- */
+let JNL = [], JNF = null;
+const jnCur = () => (CH.speaker || '').startsWith('j:') ? JNL.find(j => 'j:' + j.id === CH.speaker) || null : null;
+function jnSub() { unsubs.push(B.onDoc('sched/journals', d => { JNL = (d && d.list) || []; if ((CH.speaker || '').startsWith('j:') && !jnCur()) CH.speaker = 'narr'; chatInputSoft(); if (document.querySelector('.jnbox') && !JNF) jnOpen(); })); }
+async function jnSaveAll(l) { try { await B.set('sched/journals', { list: clean(l) }); JNL = l; return true; } catch (e) { toast('저장하지 못했어요: ' + (e.code || e.message)); return false; } }
+function jnOpen() {
+  JNF = null;
+  modal(`<div class="jnbox"><h2>저널</h2><p class="muted" style="margin:0 0 8px">다른 이름으로 말할 때 써요. 이 목록은 KP만 보고, PL에게는 말한 이름과 그림만 보여요.</p>
+   ${JNL.map((j, i) => `<div class="item"><div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center;min-width:0"><span class="jnav">${j.img ? `<img src="${j.img}" alt="">` : esc((j.name || '?').slice(0, 1))}</span><b style="overflow:hidden;text-overflow:ellipsis">${esc(j.name)}</b></div>
+     <div class="row" style="gap:4px;flex-wrap:nowrap;flex:0 0 auto"><button class="sm primary" onclick="jnUse('${j.id}')">말하기</button><button class="sm" onclick="jnEdit('${j.id}')">수정</button>${i ? `<button class="sm" title="위로" onclick="jnUp(${i})">▲</button>` : ''}</div></div>`).join('') || '<p class="muted">아직 만든 저널이 없어요.</p>'}
+   <p class="muted" style="font-size:.8rem;margin:10px 0 0">채팅에 <b>/as 이름 할 말</b>로도 바로 말할 수 있어요. 목록에 없는 이름은 <b>/as "이름" 할 말</b>처럼 따옴표로 적어요.</p>
+   <div class="row" style="margin-top:10px;gap:6px"><button class="primary" onclick="jnEdit()">＋ 저널 만들기</button><button onclick="closeModal()">닫기</button></div></div>`);
+}
+function jnUse(id) { CH.speaker = 'j:' + id; closeModal(); refreshInput(); const t = $('#chatText'); if (t) t.focus(); }
+async function jnUp(i) { const l = JNL.slice(); [l[i - 1], l[i]] = [l[i], l[i - 1]]; if (await jnSaveAll(l)) jnOpen(); }
+function jnEdit(id) { const j = JNL.find(x => x.id === id); JNF = j ? Object.assign({}, j) : { id: '', name: '', img: '' }; jnForm(); }
+function jnForm() {
+  modal(`<div class="jnbox"><h2>${JNF.id ? '저널 수정' : '저널 만들기'}</h2><label class="f">이름</label><input id="jnName" maxlength="30" value="${esc(JNF.name)}" placeholder="예: 집사, ???, 안내 방송" oninput="JNF.name=this.value">
+   <label class="f">그림 (선택)</label><div class="row" style="gap:10px;align-items:center"><span class="jnav big">${JNF.img ? `<img src="${JNF.img}" alt="">` : esc((JNF.name || '?').slice(0, 1))}</span><label class="btnlike">그림 고르기<input type="file" accept="image/*" style="display:none" onchange="jnPic(this)"></label>${JNF.img ? '<button class="sm" onclick="JNF.img=\'\';jnForm()">그림 빼기</button>' : ''}</div>
+   <div class="row" style="margin-top:14px;gap:6px"><button class="primary" onclick="jnSave()">저장</button><button onclick="jnOpen()">취소</button>${JNF.id ? '<button class="danger" style="margin-left:auto" onclick="jnDel()">삭제</button>' : ''}</div></div>`);
+}
+async function jnPic(inp) {
+  const f = inp.files[0]; if (!f) return; const im = new Image(); im.src = await readFile(f); try { await im.decode(); } catch (e) { return toast('그림을 읽지 못했어요'); }
+  const c = document.createElement('canvas'), s = Math.min(im.width, im.height); c.width = c.height = 96; const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, (im.width - s) / 2, Math.max(0, (im.height - s) * .15), s, s, 0, 0, 96, 96);   // 얼굴이 보통 위쪽에 있어서 조금 위를 자름
+  let d = c.toDataURL('image/webp', .82); if (!d.startsWith('data:image/webp')) d = c.toDataURL('image/jpeg', .82); JNF.img = d; jnForm();
+}
+async function jnSave() {
+  const n = (JNF.name || '').trim(); if (!n) return toast('이름을 입력해 주세요'); if (JNL.some(x => x.id !== JNF.id && x.name === n)) return toast('같은 이름의 저널이 있어요');
+  const isNew = !JNF.id, j = { id: JNF.id || Math.random().toString(36).slice(2, 10), name: n, img: JNF.img || '' }, l = isNew ? [...JNL, j] : JNL.map(x => x.id === j.id ? j : x);
+  if (!await jnSaveAll(l)) return; if (isNew) { jnUse(j.id); toast(`이제 「${n}」로 말해요`); } else { refreshInput(); jnOpen(); }
+}
+async function jnDel() { if (!confirm(`「${JNF.name}」 저널을 지울까요? 이미 한 말은 그대로 남아요.`)) return; const id = JNF.id; if (await jnSaveAll(JNL.filter(x => x.id !== id))) { if (CH.speaker === 'j:' + id) CH.speaker = 'narr'; refreshInput(); jnOpen(); } }
 
 /* ---------- 로그 ---------- */
 async function exportLog() {

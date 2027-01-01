@@ -165,6 +165,9 @@ html.px #sidenav .sbtn .cnt{border-radius:0}
     if (w <= 560) { ['sidenav'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); }); document.body.classList.remove('lay-d'); mobile(items); }
     else if (w >= 1000) { ['botbar', 'moresheet'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); }); document.body.classList.remove('lay-m'); desktop(items); }
     else clear();
+    emptyBox();
+  }
+  function emptyBox() {
     // 빈 화면 안내: "…없어요." 같은 짧은 문장에 아이콘 · 점선 상자
     document.querySelectorAll('#view p.muted').forEach(p => {
       const t = p.textContent.trim();
@@ -174,6 +177,6 @@ html.px #sidenav .sbtn .cnt{border-radius:0}
   window.layMore = v => { MORE = !!v; layout(); };
   window.layout = layout;
   const _render = render;
-  render = function () { const r = _render.apply(this, arguments); try { layout(); } catch (e) { console.error('layout', e); } return r; };
+  render = function () { const r = _render.apply(this, arguments); try { if (typeof NAV_KEEP !== 'undefined' && NAV_KEEP) emptyBox(); else layout(); } catch (e) { console.error('layout', e); } return r; };
   let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { try { layout(); } catch (e) {} }, 120); });
 })();

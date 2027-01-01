@@ -163,7 +163,7 @@ function dropMount() {
   cv.onpointermove = e => { D.aim = px(e); };
   cv.onpointerup = e => { D.aim = px(e); if (D.down) dropDrop(); D.down = false; };
   let raf = 0, last = performance.now(), G = null;
-  const loop = now => { if (GAME !== G) return; const dt = Math.min(.034, (now - last) / 1000); last = now; if (!D.paused && !D.over) dropStep(dt); dropDraw(); raf = requestAnimationFrame(loop); };
+  const loop = now => { if (GAME !== G) return; const dt = Math.min(.034, (now - last) / 1000); last = now; raf = requestAnimationFrame(loop); if (!D.paused && !D.over) dropStep(dt); if (GAME === G) cookieDraw(); };   // 한 장면에서 오류가 나도 게임은 계속
   G = lockGame(() => cancelAnimationFrame(raf)); raf = requestAnimationFrame(loop);
 }
 function dropQuit() { if (!DROP) return; if (DROP.score > 0 && !confirm('그만둘까요? 지금 점수로 끝나요.')) return; dropEnd(true); }
@@ -219,11 +219,12 @@ function dropMerge(a, b) {
   if (t >= 6) { D.shake = .25; buzz(25); }
   sfx(D.combo > 2 ? 'coin' : 'pop');
 }
-function dropDraw() {
+const dimOk = im => !!(im && im.complete && im.naturalWidth);   // 못 불러온 그림이면 코드로 그린 그림을 씀
+function cookieDraw() {
   const D = DROP, g = D && D.g; if (!g || !document.body.contains(D.cv)) return; const S = D.S, now = D.t;
   g.setTransform(S, 0, 0, S, 0, 0); if (D.shake > 0) g.translate((Math.random() - .5) * 5 * D.shake * 2, (Math.random() - .5) * 5 * D.shake * 2);
   const fev = D.fever > now;
-  if (DIMG.d_bg) { g.fillStyle = '#2a1a10'; g.fillRect(-6, -6, DRW + 12, DRH + 12); g.drawImage(DIMG.d_bg, 0, 0, DRW, DRH); if (fev) { g.fillStyle = 'rgba(255,200,200,.12)'; g.fillRect(DL, DDANGER - 18, DR - DL, DF - DDANGER + 18); } } else {
+  if (dimOk(DIMG.d_bg)) { g.fillStyle = '#2a1a10'; g.fillRect(-6, -6, DRW + 12, DRH + 12); g.drawImage(DIMG.d_bg, 0, 0, DRW, DRH); if (fev) { g.fillStyle = 'rgba(255,200,200,.12)'; g.fillRect(DL, DDANGER - 18, DR - DL, DF - DDANGER + 18); } } else {
   g.fillStyle = '#e6e8ee'; g.fillRect(-6, -6, DRW + 12, DRH + 12);
   for (let x = 0; x < DRW; x += 12) { g.fillStyle = (x / 12) % 2 ? '#d8dbe3' : '#e2e4ea'; g.fillRect(x, 0, 12, DRH); }
   // 상자
@@ -258,7 +259,7 @@ function dropBall(g, x, y, t, r, gold, ov, mini) {
   const T = DROP_T[t], col = gold ? '#e8c048' : T[3];
   x = Math.round(x * 2) / 2; y = Math.round(y * 2) / 2; r = Math.round(r * 2) / 2;
   const im = DIMG['d' + t];
-  if (im) {   // 도트 다과 (둥근 접시째 굴러감)
+  if (dimOk(im)) {   // 도트 다과 (둥근 접시째 굴러감)
     if (!mini) { g.globalAlpha = .25; dropDisc(g, x + .5, y + 1, r, '#000'); g.globalAlpha = 1; }
     dropDisc(g, x, y, r + .5, gold ? '#8a6010' : '#2a160c'); g.drawImage(im, x - r, y - r, r * 2, r * 2);
     if (gold) { g.globalAlpha = .35; dropDisc(g, x, y, r, '#ffd84a'); g.globalAlpha = 1; }
