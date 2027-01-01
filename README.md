@@ -16,6 +16,7 @@ GitHub Pages(화면) + Firebase(로그인·데이터) + Railway(푸시 알림 �
 | `index.html` | 메인 앱. 로그인 후 KP 화면과 PL 화면이 나뉘어요 |
 | `scheduler.html` | KP 스케줄러 (일정표 · 맵/장소 · 예약 목록). KP 화면 안에 들어가요 |
 | `room.js` · `furnq.js` · `furnmgr.js` · `dotedit.js` | 내 방 · 새 그림체 가구 · 가구 관리/직접 만든 가구/경매 · 도트 편집기 |
+| `skin.css` | 전체 모양새 (클래식 · 도트 공통, 색은 테마에서) |
 | `invest.js` | 조사 화면 · 조사 탭 자동 만들기와 보관 |
 | `chat.js` | 채팅 (메인 · 잡담 · 회의실 · 만든 탭 · 보관함) |
 | `stand.js` | 스탠딩 · 표정 (얼굴 위치 → 채팅 인장 · 스케줄러 초상화) · 회의실 · 캐릭터 시트 |

@@ -32,7 +32,8 @@ function invHtml() {
 function invPaint() {
   const e = $('#invBar'); if (!e) return; const h = invHtml(), x = (e.querySelector('.invr') || {}).scrollLeft || 0, on = !!(h && CH.inv);
   if (e._h !== h) { e._h = h; e.innerHTML = h; const r = e.querySelector('.invr'); if (r) r.scrollLeft = x; }
-  document.body.classList.toggle('inv-on', on);
+  const was = document.body.classList.contains('inv-on'); document.body.classList.toggle('inv-on', on);
+  if (was !== on && isDesk()) setTimeout(() => { if (tab === 'map') drawPlMap(); }, 60);   // 채팅 폭이 바뀌면 지도도 다시 맞춤
 }
 function invOpen(v) { CH.inv = v; invPaint(); if (v && CH.atBottom) { const l = $('#chatLog'); if (l) l.scrollTop = l.scrollHeight; } }
 /* 지금 조사의 탭: 자동으로 만든 것 → 장소 이름이 든 탭 */

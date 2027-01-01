@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" class="re">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<script>try{const t=JSON.parse(localStorage.getItem('peccata_theme')||'null')||{bg:'#f3f1ee',panel:'#ffffff',text:'#1f1a1a',ui:'classic'};if(t&&t.bg){const r=document.documentElement;if(t.ui&&t.ui!=='classic')r.classList.add('px');r.style.setProperty('--bg',t.bg);if(t.panel)r.style.setProperty('--panel',t.panel);if(t.text)r.style.setProperty('--text',t.text);r.style.background=t.bg;document.querySelector('meta[name=theme-color]').content=t.bg;}}catch(e){}</script>
+<script>try{const t=JSON.parse(localStorage.getItem('peccata_theme')||'null')||{bg:'#ffffff',panel:'#ffffff',text:'#1d1418',ui:'classic'};if(t&&t.bg){const r=document.documentElement;if(t.ui&&t.ui!=='classic')r.classList.add('px');r.style.setProperty('--bg',t.bg);if(t.panel)r.style.setProperty('--panel',t.panel);if(t.text)r.style.setProperty('--text',t.text);r.style.background=t.bg;document.querySelector('meta[name=theme-color]').content=t.bg;}}catch(e){}</script>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -501,6 +501,7 @@ html.px .puff{border-radius:0}
 /* 움직임 줄이기 */
 html.calm *,html.calm *::before,html.calm *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;animation-delay:0s!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
 </style>
+<link rel="stylesheet" href="skin.css">
 </head>
 <body>
 <div id="callBar"><div class="in"><div>🔔 <b id="callMsg"></b><div class="muted" style="color:#f3d6d9" id="callSub"></div></div><span id="callBtns" class="row" style="flex:0 0 auto;gap:6px"></span></div></div>
@@ -1133,7 +1134,7 @@ function openAppModal(){modal(appPanel()+'<button style="width:100%" onclick="cl
 /* ================= 테마 · 글꼴 ================= */
 const FONTS={
   pixel:{n:'갈무리11 (도트 · 기본)',f:"'Galmuri11',monospace"},
-  serif:{n:'본명조',f:"'Noto Serif KR',serif"},
+  serif:{n:'본명조 + 본고딕 (기본)',f:"'Noto Serif KR',serif"},
   sans:{n:'본고딕',f:"'Noto Sans KR',sans-serif",g:'Noto+Sans+KR:wght@400;600;800'},
   nanum:{n:'나눔명조',f:"'Nanum Myeongjo',serif",g:'Nanum+Myeongjo:wght@400;700;800'},
   gowun:{n:'고운바탕',f:"'Gowun Batang',serif",g:'Gowun+Batang:wght@400;700'},
@@ -1142,10 +1143,10 @@ const FONTS={
   gaegu:{n:'개구 (손글씨)',f:"'Gaegu',cursive",g:'Gaegu:wght@400;700',scale:1.1},
   pen:{n:'나눔손글씨 펜',f:"'Nanum Pen Script',cursive",g:'Nanum+Pen+Script',scale:1.28}
 };
-const THEME_DEF={bg:'#f3f1ee',panel:'#ffffff',text:'#1f1a1a',accent:'#8a6a3a',point:'#910c0d',pb:'point',font:'serif',scale:.9,ui:'classic',frame:'#1c1c1c',tcol:'#780001',tfont:'',tfx:'none'};   // 기본: 하얀 저택
+const THEME_DEF={bg:'#ffffff',panel:'#ffffff',text:'#1d1418',accent:'#8a6a3a',point:'#8a1022',pb:'point',font:'serif',scale:.9,ui:'classic',frame:'#1c1c1c',tcol:'',tfont:'',tfx:'none'};   // 기본: 하얀 저택
 const LOGIN_DEF=Object.assign({},THEME_DEF);   // 처음 여는 기기의 로그인 화면 (테마가 안 닿는 곳은 흰 바탕)
 const PRESETS={
-  white:{name:'하얀 저택 (기본)',bg:'#f3f1ee',panel:'#ffffff',text:'#1f1a1a',accent:'#8a6a3a',point:'#910c0d',pb:'point',font:'serif',scale:.9,ui:'classic',frame:'#1c1c1c',tcol:'#780001',tfont:'',tfx:'none'},
+  white:{name:'하얀 저택 (기본)',bg:'#ffffff',panel:'#ffffff',text:'#1d1418',accent:'#8a6a3a',point:'#8a1022',pb:'point',font:'serif',scale:.9,ui:'classic',frame:'#1c1c1c',tcol:'',tfont:'',tfx:'none'},
   candle:{name:'촛불 저택',bg:'#151113',panel:'#221b1d',text:'#efe6dc',accent:'#d3ab6b',point:'#9b1c26',pb:'point',font:'serif',ui:'classic',tcol:'#d9b36c',tfx:'none'},
   invite:{name:'초대장',bg:'#e8dfcd',panel:'#fbf6ea',text:'#2d2118',accent:'#8f6a35',point:'#7d1420',pb:'point',font:'serif',ui:'classic',tcol:'#7d1420',tfx:'none'},
   gray:{name:'회색 저택 (예전 기본)',bg:'#ffffff',panel:'#d9dce3',text:'#1c1c1c',accent:'#8b8b93',point:'#910c0d',frame:'#1c1c1c',ui:'classic',font:'serif',scale:.9,tcol:'#780001',tfont:'',tfx:'shadow'},
@@ -1170,18 +1171,27 @@ const contrast=(a,b)=>{const x=lin(a),y=lin(b);return (Math.max(x,y)+.05)/(Math.
 const readable=(c,bg,to,k)=>{for(let i=0;i<=20;i++){const x=mix(c,to,i/20);if(contrast(x,bg)>=k)return x;}return to;};
 const loadedFonts=new Set(['serif','pixel']);
 const oldTheme=o=>{if(!o||'ui' in o)return o;const r=Object.assign({},o);delete r.font;return r;};
-const thIn=o=>o?Object.assign({},oldTheme(o),{pb:o.pb||''}):{};   // pb(버튼을 포인트색으로)는 그 테마에 적힌 것만 — 예전에 저장한 테마의 버튼 색이 안 바뀌게
+/* 예전 기본(하얀 저택)을 저장해 둔 사람은 새 기본 색으로 */
+const newWhite=o=>o&&o.bg==='#f3f1ee'&&o.panel==='#ffffff'&&o.point==='#910c0d'?Object.assign({},o,{bg:'#ffffff',text:'#1d1418',point:'#8a1022',tcol:o.tcol==='#780001'?'':o.tcol}):o;
+const thIn=o=>o?Object.assign({},newWhite(oldTheme(o)),{pb:o.pb||''}):{};   // pb(버튼을 포인트색으로)는 그 테마에 적힌 것만 — 예전에 저장한 테마의 버튼 색이 안 바뀌게
 function effTheme(){const g=Object.assign({},THEME_DEF,thIn(THEME_GLOBAL));const m=P&&P.theme;return (m&&m.on)?Object.assign({},g,thIn(m)):g;}
 const lastTheme=()=>{try{return JSON.parse(localStorage.getItem('peccata_theme')||'null');}catch(e){return null;}};
 function applyTheme(t){
   const eff=!t;t=t||effTheme();if(eff&&P&&ME)try{localStorage.setItem('peccata_theme',JSON.stringify(t));}catch(e){}const r=document.documentElement.style,dark=lum(t.bg)<.5,set=(k,v)=>r.setProperty('--'+k,v);   // 로그인 화면용으로 기억 (미리보기는 빼고)
-  set('bg',t.bg);set('panel',t.panel);set('panel2',mix(t.panel,t.text,.07));set('line',mix(t.panel,t.text,.22));
+  set('bg',t.bg);set('panel',t.panel);set('panel2',dark?mix(t.panel,t.text,.07):mix(t.panel,mix(t.text,t.point,.25),.055));set('line',mix(t.panel,t.text,.22));
   set('text',t.text);set('muted',readable(mix(t.text,t.bg,.38),mix(t.panel,t.text,.07),t.text,6));set('text2',mix(t.text,t.bg,.12));set('paren',mix(t.text,t.bg,.5));
   set('gold',t.accent);{const p2=mix(t.panel,t.text,.07);set('gold2',readable(mix(t.accent,dark?'#ffffff':'#000000',.3),p2,t.text,6));set('goldt',readable(t.accent,p2,t.text,4.6));}set('ontext',lum(t.accent)>.5?'#1a140e':'#ffffff');
   set('wine',t.point);set('wine2',mix(t.point,dark?'#ffffff':'#000000',.22));
   { const sat=h=>{const c=[1,3,5].map(i=>parseInt(String(h).substr(i,2),16)/255);return Math.max(...c)-Math.min(...c);}, pri=t.pb==='point'||sat(t.accent)<.12?t.point:t.accent;   // 강조색이 회색이면 주 버튼은 포인트색으로 (회색 버튼은 꺼진 것처럼 보임)
     set('pri',pri);set('pri2',mix(pri,dark?'#ffffff':'#000000',.22));set('prion',lum(pri)>.5?'#1a140e':'#ffffff'); }set('inbg',mix(t.bg,dark?'#000000':'#ffffff',dark?.28:.55));
+  { /* 모양새(skin.css)용: 벽은 포인트색을 어둡게, 벽 위 글자는 늘 읽히게 */
+    const pr=document.documentElement.style.getPropertyValue('--pri')||t.point,wall=mix(t.point,'#0a0406',.62),wt=mix(t.point,'#ffffff',.93);
+    set('wall',wall);set('wall2',mix(wall,'#ffffff',.1));set('wallt',wt);set('wallm',readable(mix(wall,wt,.62),wall,wt,5));set('walld',readable(mix(t.point,'#ffffff',.45),wall,'#ffffff',5));
+    set('tcolw',readable(t.tcol||wt,wall,'#ffffff',7));set('prit',readable(pr,t.bg,t.text,4.8));set('rule',mix(t.bg,t.text,.15));set('edge',mix(t.bg,t.text,.42));
+    set('text0',t.text);set('panel0',t.panel);set('soft0',mix(t.panel,t.text,.07));set('rule0',mix(t.bg,t.text,.15));set('muted0',document.documentElement.style.getPropertyValue('--muted')); }
   const F=FONTS[t.font]||FONTS.serif;
+  /* 기본 글꼴은 제목 · 장소 · 대사는 명조, 버튼 · 안내는 고딕. 글꼴을 따로 고르면 그 글꼴 하나로 */
+  if(F===FONTS.serif){set('ser',"'Noto Serif KR','Noto Serif CJK KR',serif");set('ui',"'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif");if(!loadedFonts.has('sans')){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+FONTS.sans.g+'&display=swap';document.head.appendChild(l);loadedFonts.add('sans');}}else{set('ser',F.f);set('ui',F.f);}
   if(F.g&&!loadedFonts.has(t.font)){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+F.g+'&display=swap';document.head.appendChild(l);loadedFonts.add(t.font);}
   {const TF2=FONTS[t.tfont];if(TF2&&TF2.g&&!loadedFonts.has(t.tfont)){const l=document.createElement('link');l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family='+TF2.g+'&display=swap';document.head.appendChild(l);loadedFonts.add(t.tfont);}}
   if(t.tcol)set('tcol',t.tcol);else r.removeProperty('--tcol');if(FONTS[t.tfont])set('tfont',FONTS[t.tfont].f);else r.removeProperty('--tfont');
@@ -1191,7 +1201,7 @@ function applyTheme(t){
   if(typeof PXI_URL!=='undefined')set('coinimg',PXI_URL.coin);
   const px=t.ui!=='classic';if(document.documentElement.classList.contains('px')!==px){document.documentElement.classList.toggle('px',px);if(typeof pxRefresh==='function')pxRefresh();}
   document.documentElement.classList.toggle('th-light',!dark);
-  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.bg;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=ME?mix(t.point,'#0a0406',.62):t.bg;
 }
 function openTheme(){const mine=!!(P.theme&&P.theme.on);TF=Object.assign({},effTheme(),{mode:mine?'mine':'kp'});themeModal();}
 function themeModal(){
@@ -1418,20 +1428,28 @@ function lobbyFold(){const box=document.getElementById('lobbyFold');if(!box)retu
 
 /* ---- 지금: 첫 화면 맨 위, 내가 볼 것만 ---- */
 function goRow(t,d,act,dot){return `<button class="gorow" onclick="${act}"><span><b>${t}</b>${dot?'<span class="dot"></span>':''}<small>${d}</small></span><i>›</i></button>`;}
+function dayStrip(){   // 내 방 맨 위: 오늘 아침 · 점심 · 밤에 어디로 가는지
+  const ck=PUB&&PUB.clock;if(!ck)return '';const me=myHo(),n=slotsOf(ck.day),sc=(PUB.sch||{})[me]||{},can=(PUB.places||[]).length>0;
+  const C=Array.from({length:n},(_,i)=>{const s=i+1,r=sc['d'+ck.day+'s'+s],now=s===ck.slot,past=s<ck.slot,pd=!r&&BOOKINGS.find(b=>b.status==='pending'&&(b.parts||[]).includes(me)&&b.day===ck.day&&(b.slots||[]).includes(s)),open=!r&&!pd&&!past&&!now&&can&&bkFree(ck.day,s);
+    const w=r?((r.w||[]).length?'함께: '+r.w.map(c=>cname(c)).join(', '):'혼자'):pd?'승인을 기다려요':open?'눌러서 예약하기':'';
+    return `<button class="ds${now?' now':''}${past?' past':''}${r||pd?'':' free'}" onclick="${now&&r?'invStart()':open?`bookSlot(${ck.day},${s})`:"go('book')"}"><span>${slotNm(ck.day,s)}${now?', 지금':''}</span><b>${esc(r?r.p:pd?pd.place:past?'지나갔어요':'비어 있어요')}</b>${w?`<small>${esc(w)}</small>`:''}${now&&r?'<em>조사 시작</em>':''}</button>`;});
+  return `<section class="daystrip"><div class="dshead"><b>${esc(ck.dayName||dayName(ck.day))}</b><span>오늘 내 일정</span></div><div class="dsrow" style="--n:${n};--cols:${Array.from({length:n},(_,i)=>`minmax(0,${i+1===ck.slot&&n>1?1.9:1}fr)`).join(' ')}">${C.join('')}</div></section>`;
+}
+function bookSlot(d,s){BK.edit=null;BK.day=d;BK.slots=[s];BK.place='';BK.st=2;go('book');}
 function nowCard(){
   if(!PROF||!PROF.ho||(typeof RAS!=='undefined'&&RAS))return '';const me=myHo(),ck=PUB&&PUB.clock,R=[];
   const sch=Object.entries((PUB&&PUB.sch&&PUB.sch[me])||{}).map(([k,v])=>{const x=k.match(/^d(\d+)s(\d+)$/);return x?{d:+x[1],s:+x[2],...v}:null;}).filter(Boolean).sort((a,b)=>a.d-b.d||a.s-b.s);
   const wt=r=>(r.w||[]).length?'함께: '+r.w.map(c=>esc(cname(c))).join(', '):'혼자',cur=ck&&sch.find(r=>r.d===ck.day&&r.s===ck.slot),nx=sch.find(r=>!ck||r.d>ck.day||(r.d===ck.day&&r.s>ck.slot));
   const inv=BOOKINGS.filter(b=>b.status==='pending'&&b.uid!==ME.uid&&(b.parts||[]).includes(me)&&!(b.resp||{})[me]).length,pend=BOOKINGS.filter(b=>b.uid===ME.uid&&b.status==='pending').length,nw=ITEMS.filter(i=>i.owner===ME.uid&&!i.seen).length,qi=queueInfo(me);
   if(inv)R.push(goRow(`같이 가자는 신청 ${inv}건`,'눌러서 답하기',"go('book')",1));
-  if(cur)R.unshift(`<div class="nowinv"><span>지금 조사할 곳</span><b>${esc(cur.p)}</b><small>${wt(cur)}</small><button class="primary" onclick="invStart()">조사 시작</button></div>`);
   if(typeof shHas==='function'&&!shHas(me))R.push(goRow('캐릭터 시트 올리기','조사할 때 판정에 써요 · 붙여 넣으면 끝나요',`sheetOpen('${me}')`,1));
   if(qi)R.push(`<p class="nowq">${qi}</p>`);
   if(nx)R.push(goRow(`다음 조사: ${esc(nx.p)}`,`${esc(dayName(nx.d))} ${slotNm(nx.d,nx.s)} · ${wt(nx)}`,"go('book')"));
   if(pend)R.push(goRow(`승인을 기다리는 예약 ${pend}건`,'KP가 확인하면 알려 드려요',"go('book')"));
   if(!nx&&!pend&&PUB&&(PUB.places||[]).length)R.push(goRow('조사 예약하기','아직 다음 조사가 없어요',"go('book')"));
   if(nw)R.push(goRow(`새 물건 ${nw}개`,'눌러서 살펴보기',"go('items')",1));
-  return `<div class="panel nowp"><h2>${ck?`지금은 ${esc(ck.dayName||dayName(ck.day))} ${slotNm(ck.day,ck.slot)}`:'지금'}</h2>${R.join('')||'<p class="muted" style="margin:0">아직 조사가 시작되지 않았어요. 시작하면 여기에 할 일이 나와요.</p>'}</div>`;
+  const ds=dayStrip();if(ds)return ds+(R.length?`<div class="panel nowp">${R.join('')}</div>`:'');
+  return `<div class="panel nowp"><h2>지금</h2>${R.join('')||'<p class="muted" style="margin:0">아직 조사가 시작되지 않았어요. 시작하면 여기에 할 일이 나와요.</p>'}</div>`;
 }
 /* ---- 진행 시간대 ---- */
 const TOD_NAME={morning:'아침',day:'점심',evening:'저녁',night:'밤'},TOD_EMO={morning:'🌅',day:'☀️',evening:'🌇',night:'🌙'};
