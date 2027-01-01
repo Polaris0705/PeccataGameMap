@@ -315,6 +315,7 @@ const HOLE_FIX = new Set(['hatstand_0', 'chandefloor_0', 'clawtub_0', 'ctable_0'
 function ovHoles(k, url, pk, im) { const kd = k + '_' + pk; if (!HOLE_FIX.has(kd) || url === baseUrl(k, pk) || !maskFor(k, pk, url)) return im; const id = kd + url.length + url.slice(-60); if (HOLED[id]) return HOLED[id];
   const b = cfImg(baseUrl(k, pk)); if (!b) return im; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 0, c.width, c.height); const q = g.getImageData(0, 0, c.width, c.height).data;
   g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] && !q[i + 3]) { const lo = Math.min(p[i], p[i + 1], p[i + 2]), hi = Math.max(p[i], p[i + 1], p[i + 2]); if (lo >= 140 && hi - lo <= 48) p[i + 3] = 0; }
+  const fb = { piano_1: [18, 0, 25, 17] }[kd]; if (fb) { const S = c.width / 64; for (let y = fb[1] * S; y < fb[3] * S; y++) for (let x = fb[0] * S; x < fb[2] * S; x++) { const i = (y * c.width + x) * 4; for (let j = 0; j < 4; j++) p[i + j] = q[i + j]; } }   // 반쯤 깨져 있던 초를 온전한 초로
   g.putImageData(d, 0, 0); return HOLED[id] = c; }
 function ovRecolored(k, url, col, pk) {
   const im = cfImg(url); if (!im) return null; const defNow = defCol(k), defs = Object.assign({}, defNow, FURN_DEF0[k] || {}), cur = Object.assign({}, defNow, col || {}), map = {};
