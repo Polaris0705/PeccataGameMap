@@ -18,6 +18,7 @@ const dmOther = id => id.split('_').slice(1).find(x => x !== ME.uid);
 const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const ymdhm = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getFullYear() % 100)}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${hhmm(t)}`; };   // 채팅 시간: yy/mm/dd hh:mm
+const dayLb = t => { const d = new Date(t); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
 const fullTime = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()} ${hhmm(t)}`; };
 function readMap() { try { return JSON.parse(localStorage.getItem('peccata_read_' + (ME && ME.uid)) || '{}'); } catch (e) { return {}; } }
 function setRead(ch, t) { const m = readMap(); if ((m[ch] || 0) >= t) return; m[ch] = t; try { localStorage.setItem('peccata_read_' + ME.uid, JSON.stringify(m)); } catch (e) {} }
@@ -137,8 +138,8 @@ function chatHeadHtml() {
   else if (id === 'meet') info = '회의실 대화 · 저택의 회의실 화면에서 스탠딩과 함께 보여요';
   else info = '메인 룸';
   const mem = typeof isOnline === 'function' ? chanMemberUids(id).map(u => USERS.find(x => x.id === u)).filter(u => u && (u.ho || isAdminEmail(u.email))).sort((a, b) => isOnline(b) - isOnline(a)) : [];
-  const who = mem.length ? `<div style="font-size:.74rem;margin-top:2px">${mem.map(u => `<span style="margin-right:6px;${isOnline(u) ? '' : 'opacity:.5'}"><span class="odot${isOnline(u) ? '' : ' off'}"></span>${esc(u.ho ? cname(u.ho) : uname(u))}</span>`).join('')}</div>` : '';
-  return `<div><b>${esc(chanTitle(id))}</b>${isLocked() ? ' <span class="badge rejected">🔒 잠김</span>' : ''}<div class="muted" style="font-size:.78rem">${esc(info)}</div>${who}</div>
+  const who = mem.length ? `<div style="font-size:.8rem;margin-top:2px">${mem.map(u => `<span style="margin-right:6px;${isOnline(u) ? '' : 'opacity:.5'}"><span class="odot${isOnline(u) ? '' : ' off'}"></span>${esc(u.ho ? cname(u.ho) : uname(u))}</span>`).join('')}</div>` : '';
+  return `<div><b>${esc(chanTitle(id))}</b>${isLocked() ? ' <span class="badge rejected">🔒 잠김</span>' : ''}<div class="muted" style="font-size:.84rem">${esc(info)}</div>${who}</div>
    <div class="row" style="flex:0 0 auto;gap:5px">${IS_ADMIN && !id.startsWith('dm_') ? `<button class="sm" onclick="toggleLock('${id}')">${isLocked() ? '🔓 잠금 해제' : '🔒 잠그기'}</button>` : ''}
    ${IS_ADMIN && m && m.type === 'secret' ? `<button class="sm" onclick="chanEdit('${id}')">⚙</button>` : ''}${IS_ADMIN && ['rp', 'ooc', 'meet'].includes(id) ? `<button class="sm" title="PL 채팅 탭에 보이기 · 숨기기" onclick="chanOffToggle('${id}')">${chanOff(id) ? '🙈 숨김' : '👁 보임'}</button>` : ''}${IS_ADMIN && (CH.msgs[id] || []).some(x => x.deleted) ? `<button class="sm" title="예전에 남은 '삭제된 메시지' 기록을 모두 지워요" onclick="purgeDeleted('${id}')">🧹 삭제 기록</button>` : ''}<button class="sm" onclick="exportLog()">로그</button></div>`;
 }
@@ -238,15 +239,15 @@ function avatarHtml(code, name, uid, ex, pic) {
 }
 function diceHtml(d) {
   const det = (d.terms || []).map(x => x.rolls ? `${esc(x.t)}[${x.rolls.join(',')}]` : esc(x.t)).join(' ');
-  return `<div class="dice ${d.cls || ''}"><div class="muted" style="font-size:.78rem">🎲 ${esc(d.expr)}${d.skill != null ? ` · 기능치 ${d.skill}` : ''}</div>
-    <div><b class="dtot">${d.total}</b> <span class="muted" style="font-size:.8rem">${det}</span>${d.res ? ` <span class="dres">${esc(d.res)}</span>` : ''}</div></div>`;
+  return `<div class="dice ${d.cls || ''}"><div class="muted" style="font-size:.84rem">🎲 ${esc(d.expr)}${d.skill != null ? ` · 기능치 ${d.skill}` : ''}</div>
+    <div><b class="dtot">${d.total}</b> <span class="muted" style="font-size:.85rem">${det}</span>${d.res ? ` <span class="dres">${esc(d.res)}</span>` : ''}</div></div>`;
 }
 function msgHtml(m, prev) {
-  if (m.deleted) return `<div class="msg sys"><span class="muted" style="font-size:.8rem">삭제된 메시지 · ${hhmm(m.at)}</span></div>`;
+  if (m.deleted) return `<div class="msg sys"><span class="muted" style="font-size:.85rem">삭제된 메시지 · ${hhmm(m.at)}</span></div>`;
   const sp = speakerOf(m), mine = m.uid === ME.uid, sel = CH.sel === m.id;
   const body = `${m.text ? `<div class="tx">${fmtText(m.text)}</div>` : ''}${m.img ? `<img class="mimg" src="${m.img}" alt="" onclick="event.stopPropagation();viewImg('${m.id}')">` : ''}${m.dice ? diceHtml(m.dice) : ''}`;
   const acts = sel && (mine || IS_ADMIN) ? `<div class="macts">${mine && m.text && !m.dice ? `<button class="sm" onclick="event.stopPropagation();editMsg('${m.id}')">수정</button>` : ''}<button class="sm danger" onclick="event.stopPropagation();delMsg('${m.id}')">삭제</button></div>` : '';
-  const time = `<span class="mt">${ymdhm(m.at)}${m.edited ? ' · 수정됨' : ''}</span>`;
+  const time = `<span class="mt" title="${ymdhm(m.at)}">${hhmm(m.at)}${m.edited ? ' · 수정됨' : ''}</span>`;
   const tome = (m.mentions || []).includes(ME.uid) ? ' tome' : '';
   if (m.kind === 'narr') return `<div class="msg narr${tome}" onclick="selMsg('${m.id}')"><div class="nb">${body}${sel ? `<div>${time}</div>` : ''}${acts}</div></div>`;
   const grouped = prev && !prev.deleted && prev.kind !== 'narr' && prev.uid === m.uid && prev.code === m.code && (prev.jn || '') === (m.jn || '') && prev.kind === m.kind && (prev.ex || '') === (m.ex || '') && m.at - prev.at < 180000;
@@ -260,7 +261,7 @@ function renderChatLog() {
   const l = (CH.msgs[CH.cur] || []).filter(m => !m.deleted);   // 삭제 표시는 안 보여 줌
   const fresh = !el.dataset.init; el.dataset.init = '1';
   const wasBottom = fresh ? CH.atBottom !== false : (el.scrollHeight - el.scrollTop - el.clientHeight < 80);
-  const H = l.map((m, i) => msgHtml(m, l[i - 1])), old = el._n || new Map(), N = new Map(), add = [];
+  const H = l.map((m, i) => { const d = dayLb(m.at), p = l[i - 1], nd = !p || dayLb(p.at) !== d, h = msgHtml(m, nd ? null : p); return nd ? h.replace('<div class="msg', `<div data-day="${d}" class="msg`) : h; }) /* 날짜는 날이 바뀔 때 한 번만 */, old = el._n || new Map(), N = new Map(), add = [];
   if (fresh || !l.length || !old.size) {   // 처음 · 채널을 옮겼을 때만 통째로
     el.innerHTML = l.length ? H.join('') : '<p class="muted" style="text-align:center;margin-top:30px">아직 대화가 없어요.</p>';
     const k = el.children; l.forEach((m, i) => { N.set(m.id, { h: H[i], n: k[i] }); add.push(k[i]); });
@@ -442,7 +443,7 @@ function jnOpen() {
   modal(`<div class="jnbox"><h2>저널</h2><p class="muted" style="margin:0 0 8px">다른 이름으로 말할 때 써요. 이 목록은 KP만 보고, PL에게는 말한 이름과 그림만 보여요.</p>
    ${JNL.map((j, i) => `<div class="item"><div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center;min-width:0"><span class="jnav">${j.img ? `<img src="${j.img}" alt="">` : esc((j.name || '?').slice(0, 1))}</span><b style="overflow:hidden;text-overflow:ellipsis">${esc(j.name)}</b></div>
      <div class="row" style="gap:4px;flex-wrap:nowrap;flex:0 0 auto"><button class="sm primary" onclick="jnUse('${j.id}')">말하기</button><button class="sm" onclick="jnEdit('${j.id}')">수정</button>${i ? `<button class="sm" title="위로" onclick="jnUp(${i})">▲</button>` : ''}</div></div>`).join('') || '<p class="muted">아직 만든 저널이 없어요.</p>'}
-   <p class="muted" style="font-size:.8rem;margin:10px 0 0">채팅에 <b>/as 이름 할 말</b>로도 바로 말할 수 있어요. 목록에 없는 이름은 <b>/as "이름" 할 말</b>처럼 따옴표로 적어요.</p>
+   <p class="muted" style="font-size:.85rem;margin:10px 0 0">채팅에 <b>/as 이름 할 말</b>로도 바로 말할 수 있어요. 목록에 없는 이름은 <b>/as "이름" 할 말</b>처럼 따옴표로 적어요.</p>
    <div class="row" style="margin-top:10px;gap:6px"><button class="primary" onclick="jnEdit()">＋ 저널 만들기</button><button onclick="closeModal()">닫기</button></div></div>`);
 }
 function jnUse(id) { CH.speaker = 'j:' + id; closeModal(); refreshInput(); const t = $('#chatText'); if (t) t.focus(); }
@@ -479,7 +480,7 @@ async function exportLog() {
   window._logTxt = `# ${chanTitle(id)} 로그 (${new Date().toLocaleString()})\n\n` + lines.join('\n');
   window._logName = chanTitle(id).replace(/[\\/:*?"<>|\s]+/g, '_') + '_log.txt';
   modal(`<h2 style="color:var(--gold2);margin-top:0">로그 내보내기</h2><p class="muted">${lines.length}개 메시지</p>
-   <textarea readonly style="min-height:260px;font-size:.8rem">${esc(window._logTxt)}</textarea>
+   <textarea readonly style="min-height:260px;font-size:.85rem">${esc(window._logTxt)}</textarea>
    <div class="row" style="margin-top:8px"><button onclick="copyLog()">복사</button><button onclick="saveLog()">파일로 저장</button><button onclick="closeModal()">닫기</button></div>`);
 }
 function copyLog() { try { navigator.clipboard.writeText(window._logTxt).then(() => toast('복사했어요'), () => toast('복사가 막혀 있음. 위 글을 길게 눌러 복사해 주세요')); } catch (e) { toast('복사가 막혀 있음'); } }

@@ -26,7 +26,7 @@ function botDel() {
 function botBar(r) {
   if (!r || r.host !== ME.uid || r.status !== 'lobby' || !BOT_TYPES.includes(r.type)) return '';
   const n = botsOf(r).length;
-  return `<div class="row" style="gap:6px;margin:6px 0"><button class="sm" onclick="botAdd()" ${n >= BOT_NAMES.length ? 'disabled' : ''}>🤖 봇 추가</button>${n ? `<button class="sm" onclick="botDel()">봇 빼기</button>` : ''}<span class="muted" style="font-size:.8rem">봇 ${n}명 · 방장 화면이 대신 움직여요</span></div>`;
+  return `<div class="row" style="gap:6px;margin:6px 0"><button class="sm" onclick="botAdd()" ${n >= BOT_NAMES.length ? 'disabled' : ''}>🤖 봇 추가</button>${n ? `<button class="sm" onclick="botDel()">봇 빼기</button>` : ''}<span class="muted" style="font-size:.85rem">봇 ${n}명 · 방장 화면이 대신 움직여요</span></div>`;
 }
 const BOT = { t: {}, said: {} };   // 봇별 다음 행동 시각
 const botWait = (key, a, b) => { const now = Date.now(); if (!BOT.t[key]) BOT.t[key] = now + a + Math.random() * (b - a); return now >= BOT.t[key]; };

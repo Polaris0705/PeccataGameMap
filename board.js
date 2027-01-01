@@ -82,13 +82,13 @@ VIEWS.board = () => {
     ${ed ? `<button class="sm" onclick="bdNew('memo')">＋ 메모</button><button class="sm" onclick="bdNew('photo')">📷 사진</button><button class="sm" onclick="bdNew('person')">👤 인물</button><button class="sm" onclick="bdNew('item')">🎒 소지품</button>
     <button class="sm ${BD.link ? 'primary' : ''}" onclick="bdLinkMode()">🧵 실 잇기</button>` : `<span class="muted" style="font-size:.85rem">👀 보기만</span>`}
     <span style="flex:1"></span>
-    <button class="sm" onclick="bdZoom(-1)">－</button><span class="muted" style="font-size:.8rem;min-width:2.6em;text-align:center">${Math.round(z * 100)}%</span><button class="sm" onclick="bdZoom(1)">＋</button>
+    <button class="sm" onclick="bdZoom(-1)">－</button><span class="muted" style="font-size:.85rem;min-width:2.6em;text-align:center">${Math.round(z * 100)}%</span><button class="sm" onclick="bdZoom(1)">＋</button>
     <button class="sm" onclick="bdFull()">${BD.full ? '✕ 닫기' : '⤢ 크게'}</button>
     ${own && !IS_ADMIN ? `<button class="sm" onclick="bdShare()">👥 같이 쓰기${who.length ? ' ' + who.length : ''}</button>` : ''}
   </div>
   ${BD.link ? `<div class="bdhint">${BD.la ? '🧵 이을 다음 카드를 누르기 (같은 카드 = 취소)' : '🧵 실을 이을 첫 카드를 누르기'}</div>` : ''}
-  ${own && who.length ? `<div class="muted" style="font-size:.8rem;margin-bottom:4px">같이 쓰는 사람: ${who.map(u => esc(bdOwnName(u))).join(', ')}</div>` : ''}
-  ${!own && d.who ? `<div class="muted" style="font-size:.8rem;margin-bottom:4px">${esc(bdOwnName(uid))}의 보드${ed ? ' · 같이 쓰는 중' : ''}</div>` : ''}
+  ${own && who.length ? `<div class="muted" style="font-size:.85rem;margin-bottom:4px">같이 쓰는 사람: ${who.map(u => esc(bdOwnName(u))).join(', ')}</div>` : ''}
+  ${!own && d.who ? `<div class="muted" style="font-size:.85rem;margin-bottom:4px">${esc(bdOwnName(uid))}의 보드${ed ? ' · 같이 쓰는 중' : ''}</div>` : ''}
   <div class="bdwrap" id="bdWrap" onscroll="BD.sx=this.scrollLeft;BD.sy=this.scrollTop" onclick="bdBgTap(event)">
     <div class="bdsz" style="width:${Math.round(BW * z)}px;height:${Math.round(BH * z)}px"><div class="bds" id="bdS" style="transform:scale(${z})">
       ${cards.map((c, i) => bdCardHtml(c, i + 1, uid)).join('')}

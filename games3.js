@@ -90,7 +90,7 @@ function msPanel() {
   const done = d.list.filter(m => m.ok).length;
   return `<div class="panel"><div class="row" style="justify-content:space-between;align-items:baseline"><h2 style="margin:0">📋 오늘의 미션</h2><span class="muted">${done}/${d.list.length}${d.streak ? ` · 연속 완주 ${d.streak}일` : ''}</span></div>
    <p class="muted" style="margin:4px 0 8px">하나당 +5, 모두 +10 · 연속 완주하면 비밀 칭호</p>
-   ${d.list.map((m, i) => `<div class="item" style="margin:5px 0;gap:8px"><div style="flex:1"><div>${msText(m)}</div><div style="height:6px;background:var(--track);border-radius:3px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.round(m.p / m.n * 100)}%;background:${m.done ? 'var(--gold2)' : 'var(--gold)'}"></div></div><div class="muted" style="font-size:.78rem">${m.p}/${m.n}</div></div>
+   ${d.list.map((m, i) => `<div class="item" style="margin:5px 0;gap:8px"><div style="flex:1"><div>${msText(m)}</div><div style="height:6px;background:var(--track);border-radius:3px;margin-top:4px;overflow:hidden"><div style="height:100%;width:${Math.round(m.p / m.n * 100)}%;background:${m.done ? 'var(--gold2)' : 'var(--gold)'}"></div></div><div class="muted" style="font-size:.84rem">${m.p}/${m.n}</div></div>
      ${m.ok ? '<button disabled>받음</button>' : m.done ? `<button class="primary" onclick="msClaim(${i})">+5 받기</button>` : '<button disabled>진행 중</button>'}</div>`).join('')}</div>`;
 }
 
@@ -138,7 +138,7 @@ VIEWS.sins = () => {
   return `<div class="panel"><h2>🍵 쿠키 게임</h2>
    <div class="item" style="margin:6px 0 10px;border-color:var(--gold)"><div><b>오늘의 죄 · ${SIN_EMB[s]} ${sinName(s)}</b><div class="muted" style="font-size:.85rem">${SIN_RULE[s]}${mine ? ' · <b style="color:var(--gold2)">내 죄의 날! 은화 ×1.5</b>' : ''}</div></div></div>
    <p class="muted">같은 다과끼리 합쳐요. 연달아 합치면 <b>콤보</b>, 6콤보는 <b>피버</b>(2배). 🎂 둘은 +500! 빨간 선을 넘으면 끝나요.</p>
-   <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:1.25rem;margin:6px 0">${DROP_T.map((t, i) => dPic(i, 22)).join('<span class="muted" style="font-size:.7rem">›</span>')}<span class="muted" style="font-size:.7rem">›</span>💥</div>
+   <div style="display:flex;flex-wrap:wrap;gap:2px;align-items:center;font-size:1.25rem;margin:6px 0">${DROP_T.map((t, i) => dPic(i, 22)).join('<span class="muted" style="font-size:.78rem">›</span>')}<span class="muted" style="font-size:.78rem">›</span>💥</div>
    <div class="row" style="flex-wrap:wrap;gap:10px;margin:6px 0"><span>최고 점수 <b style="color:var(--gold2)">${(P.best || {}).sins || 0}</b></span><span class="muted">${capTxt('sins')}</span></div>
    <div id="gbox"><button class="primary" style="width:100%;font-size:1.15rem;padding:14px" onclick="dropStart()">▶ 시작</button></div>
 </div>`;
@@ -337,13 +337,13 @@ function kmSkip(i) { const K = kmLv(); K.o[i] = kmOrder(); saveP(); sfx('tap'); 
 function kmInner(pop) {
   const K = kmLv(), L = tyLv(), avatar = ho => { const im = ho && typeof charImgOf === 'function' ? charImgOf(ho) : ''; return im ? `<img src="${im}" style="width:28px;height:28px;border-radius:50%;object-fit:cover">` : '<span style="font-size:1.4rem">🧑‍🎩</span>'; };
   const orders = K.o.map((o, i) => { const ok = kmHas(o.need), b = K.b.slice();
-    return `<div class="item" style="display:block;padding:6px;text-align:center;${ok ? 'border-color:var(--gold2)' : ''}"><div class="row" style="justify-content:center;gap:4px;align-items:center">${avatar(o.ho)}<span class="muted" style="font-size:.75rem">${esc(o.ho ? cname(o.ho) : '손님')}</span></div>
+    return `<div class="item" style="display:block;padding:6px;text-align:center;${ok ? 'border-color:var(--gold2)' : ''}"><div class="row" style="justify-content:center;gap:4px;align-items:center">${avatar(o.ho)}<span class="muted" style="font-size:.82rem">${esc(o.ho ? cname(o.ho) : '손님')}</span></div>
      <div style="font-size:1.5rem;margin:2px 0">${o.need.map(k => { const j = b.indexOf(k), has = j >= 0; if (has) b[j] = 0; return `<span style="${has ? '' : 'opacity:.4'}">${kmItem(k).e}</span>`; }).join('')}</div>
-     <div class="muted" style="font-size:.72rem">£${o.cash} · 은화 ${o.silver}</div>
+     <div class="muted" style="font-size:.8rem">£${o.cash} · 은화 ${o.silver}</div>
      <div class="row" style="justify-content:center;gap:4px;margin-top:4px"><button class="sm ${ok ? 'primary' : ''}" ${ok ? '' : 'disabled'} onclick="kmServe(${i})">내기</button><button class="sm" onclick="kmSkip(${i})" title="다른 주문">🔄</button></div></div>`; }).join('');
   const cells = K.b.map((k, i) => { const it = kmItem(k);
     return `<div data-i="${i}" class="kmc${KM_SEL === i ? ' sel' : ''}${pop === i ? ' pop' : ''}">${it ? `<span>${it.e}</span><i>${'•'.repeat(it.t + 1)}</i>` : ''}</div>`; }).join('');
-  const dex = Object.keys(KM_CH).map(ch => `<div style="display:flex;gap:4px;align-items:center;margin:3px 0">${KM_CH[ch].map((x, t) => K.dex.includes(ch + t) ? `<span title="${x[1]}" style="font-size:1.3rem">${x[0]}</span>` : '<span style="font-size:1.3rem;opacity:.25">❔</span>').join('<span class="muted" style="font-size:.7rem">›</span>')}</div>`).join('');
+  const dex = Object.keys(KM_CH).map(ch => `<div style="display:flex;gap:4px;align-items:center;margin:3px 0">${KM_CH[ch].map((x, t) => K.dex.includes(ch + t) ? `<span title="${x[1]}" style="font-size:1.3rem">${x[0]}</span>` : '<span style="font-size:1.3rem;opacity:.25">❔</span>').join('<span class="muted" style="font-size:.78rem">›</span>')}</div>`).join('');
   return `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px"><b>🧺 부엌 Lv.${K.lv}</b><span class="muted" style="font-size:.85rem">경험 ${K.xp}/${K.lv * 12} · 보유 £${L.cash} · ${capTxt('kitchen')}</span></div>
    <div class="grid g3" style="gap:6px;margin-bottom:8px">${orders}</div>
    <div id="kmGrid" class="kmgrid">${cells}</div>

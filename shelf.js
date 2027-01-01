@@ -24,7 +24,7 @@ VIEWS.books = () => {
   const lv = shLv(), C = shCfg(lv), S = P.shelf || {};
   return `<div class="panel"><h2>📚 서재 선반 정리</h2><div id="shsel"><p class="muted">물건을 끌어다 빈자리에 놓아요. 한 칸에 같은 물건 셋이 모이면 정리! 앞줄이 비면 뒤에 있던 물건이 나와요 · ${capTxt('books')}</p>
    <div class="row" style="gap:12px;flex-wrap:wrap;margin:6px 0"><span>지금 <b style="color:var(--gold2)">${lv}단계</b></span><span class="muted">칸 ${C.boxes} · 줄 ${C.layers} · 물건 ${C.triples * 3}개</span><span class="muted">최고 ${S.best || 0}단계</span></div>
-   <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:.8rem" class="muted">↩ 되돌리기 3 · 🔀 섞기 1 · 💡 힌트 2</div></div>
+   <div style="display:flex;gap:6px;flex-wrap:wrap;font-size:.85rem" class="muted">↩ 되돌리기 3 · 🔀 섞기 1 · 💡 힌트 2</div></div>
    <div id="gbox"><button class="primary" style="width:100%;padding:14px;font-size:1.1rem;margin-top:8px" onclick="booksStart()">▶ ${lv}단계 시작</button></div>
    ${lv > 1 ? `<button class="sm" style="margin-top:6px" onclick="if(confirm('1단계부터 다시 할까요?')){P.shelf.lv=1;saveP();render()}">1단계부터 다시</button>` : ''}</div>`;
 };

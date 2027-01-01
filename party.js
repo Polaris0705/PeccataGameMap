@@ -34,11 +34,11 @@ VIEWS.party = () => {
   if (r) return roomView(r);
   const open = PROOMS.filter(x => x.status !== 'closed' && Date.now() - (x.at || 0) < 6 * 36e5);
   return `<div class="panel"><h2>🎉 파티 게임</h2><p class="muted">누구나 방을 열 수 있어요. 연 사람이 방장.</p>
-    <div class="grid g3">${Object.entries(PARTY_TYPES).map(([k, t]) => `<button class="room sindoor" onclick="roomCreate('${k}')"><div class="semb">${t.ic}</div><div class="rn">${t.n} 방 열기</div><div class="muted" style="font-size:.8rem">${t.d} · ${t.min}명 이상</div></button>`).join('')}</div></div>
+    <div class="grid g3">${Object.entries(PARTY_TYPES).map(([k, t]) => `<button class="room sindoor" onclick="roomCreate('${k}')"><div class="semb">${t.ic}</div><div class="rn">${t.n} 방 열기</div><div class="muted" style="font-size:.85rem">${t.d} · ${t.min}명 이상</div></button>`).join('')}</div></div>
    <div class="panel"><h2>열려 있는 방</h2>${open.length ? open.map(x => { const t = PARTY_TYPES[x.type] || {}, n = Object.keys(x.players || {}).length, inRoom = !!(x.players || {})[ME.uid];
      return `<div class="card"><div class="h"><div><b>${t.ic || ''} ${esc(t.n || x.type)}</b> <span class="muted">· 방장 ${esc(x.hostName)} · ${n}명 · ${x.status === 'lobby' ? '모집 중' : x.status === 'play' ? '진행 중' : '끝남'}</span></div>
        <button class="sm ${inRoom ? '' : 'primary'}" onclick="roomJoin('${x.id}')">${inRoom ? '들어가기' : '참가'}</button></div>
-       <div class="muted" style="font-size:.8rem">${Object.values(x.players || {}).map(p => esc(p.name)).join(', ')}</div></div>`; }).join('') : '<p class="muted">열린 방이 없어요. 위에서 하나 열어 보세요!</p>'}</div>`;
+       <div class="muted" style="font-size:.85rem">${Object.values(x.players || {}).map(p => esc(p.name)).join(', ')}</div></div>`; }).join('') : '<p class="muted">열린 방이 없어요. 위에서 하나 열어 보세요!</p>'}</div>`;
 };
 async function roomCreate(type) {
   try {

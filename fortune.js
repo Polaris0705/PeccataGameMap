@@ -96,7 +96,7 @@ VIEWS.tarot = () => {
     return `<div class="panel"><h2>🔮 오늘의 운세</h2><div style="text-align:center;padding:10px 0"><div class="fortflip done">${fortCardHtml(t, 150)}</div>
       <h2 style="margin:10px 0 2px">${esc(fortName(t))}</h2><p class="story" style="margin:6px 12px">${esc(f.msg)}</p>
       <p style="color:${t.rev ? 'var(--wine2)' : 'var(--gold2)'};margin:4px 0">${t.rev ? '⚠' : '✨'} 오늘의 효과: ${esc(f.fx)}</p>${t.bonus ? `<p class="muted">받은 은화 +${t.bonus}</p>` : ''}
-      <p class="muted" style="font-size:.8rem">효과: 오늘 자정까지</p></div></div>`; }
+      <p class="muted" style="font-size:.85rem">효과: 오늘 자정까지</p></div></div>`; }
   return `<style>.fortpick{display:flex;justify-content:center;gap:10px;margin:14px 0}.fortflip{perspective:600px;display:inline-block;cursor:pointer;transition:transform .2s}.fortflip:hover{transform:translateY(-6px)}
     .fortflip.go canvas{animation:fortspin .7s ease-in-out forwards}@keyframes fortspin{0%{transform:rotateY(0)}50%{transform:rotateY(90deg) scale(1.08)}100%{transform:rotateY(0) scale(1.08)}}</style>
    <div class="panel"><h2>🔮 오늘의 운세</h2><p class="muted">칠죄종 카드 7장 중 1장 선택<br>정방향이면 좋은 효과, 역방향이면 조심해야 하지만 위로금이 있어요.</p>

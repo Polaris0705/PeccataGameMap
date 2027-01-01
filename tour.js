@@ -73,7 +73,7 @@ function tourDraw() {
   const txt = wide ? st.d.replace(/([^.>])<br>(?!<br>)/g, '$1 ') : st.d;
   const pushBtn = st.push && typeof PUSH_ON !== 'undefined' && !PUSH_ON && typeof enablePush === 'function' ? '<button class="sm" onclick="enablePush()">🔔 지금 알림 켜기</button>' : '';
   o.innerHTML = hole + `<div style="position:absolute;${hpos};${below ? `top:${r ? r.bottom + 14 : innerHeight * .3}px` : `bottom:${innerHeight - r.top + 14}px`};background:var(--panel,#f4efe6);color:var(--text,#222);border:1px solid #c9a35a;border-radius:12px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.45)">
-    <div style="font-size:.78rem;color:#9a7a3a">${TI + 1} / ${L.length}</div>
+    <div style="font-size:.84rem;color:#9a7a3a">${TI + 1} / ${L.length}</div>
     <div style="font-weight:bold;font-size:1.08rem;margin:2px 0 6px;color:var(--gold2,#7a1010)">${st.t}</div>
     <div style="font-size:.92rem;line-height:1.6;word-break:keep-all">${txt}</div>${pushBtn ? `<div style="margin-top:8px">${pushBtn}</div>` : ''}
     <div style="display:flex;gap:6px;margin-top:12px;justify-content:flex-end">

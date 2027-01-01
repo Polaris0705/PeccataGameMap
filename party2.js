@@ -38,7 +38,7 @@ function wwView(r, host) {
   if (r.status === 'lobby') {
     const n = ps.length, c = WF.mode === 'auto' || !WF.c ? wwAuto(n) : WF.c, ok = wwSum(c) === n && c.wolf >= 1 && c.wolf * 2 < n;
     if (!host) return `<p class="muted">${PARTY_TYPES.werewolf.d}. 이긴 편 +10, 진 편 +2 은화.</p><p class="muted">방장이 시작하기를 기다리는 중…</p>`;
-    const row = k => `<div class="item" style="margin:4px 0"><div>${WW_ROLES[k].ic} <b>${WW_ROLES[k].n}</b> <span class="muted" style="font-size:.8rem">${WW_ROLES[k].team === 'wolf' ? '인랑 편' : '마을 편'}</span></div>
+    const row = k => `<div class="item" style="margin:4px 0"><div>${WW_ROLES[k].ic} <b>${WW_ROLES[k].n}</b> <span class="muted" style="font-size:.85rem">${WW_ROLES[k].team === 'wolf' ? '인랑 편' : '마을 편'}</span></div>
       ${WF.mode === 'auto' ? `<b>${c[k]}</b>` : `<div class="row" style="flex:0 0 auto;gap:4px"><button class="sm" onclick="wwCnt('${k}',-1)">−</button><b style="min-width:1.4em;text-align:center">${c[k]}</b><button class="sm" onclick="wwCnt('${k}',1)">+</button></div>`}</div>`;
     return `<p class="muted">밤: 인랑 습격 · 낮: 투표 처형 · 첫날 밤 습격 없음 · 인랑 전멸 시 마을 승리</p>
      <h3>역할 (${n}명)</h3><div class="toggles"><button class="sm ${WF.mode === 'auto' ? 'on' : ''}" onclick="WF.mode='auto';render()">인원수에 맞춰 자동</button><button class="sm ${WF.mode === 'manual' ? 'on' : ''}" onclick="WF.mode='manual';WF.c=Object.assign({},wwAuto(${n}));render()">직접 고르기</button></div>
@@ -46,13 +46,13 @@ function wwView(r, host) {
      ${WF.mode === 'manual' && wwSum(c) !== n ? `<p style="color:#e88">역할 합계 ${wwSum(c)}명 · 참가자 ${n}명과 같아야 해요</p>` : ''}${c.wolf * 2 >= n && n ? '<p style="color:#e88">인랑이 너무 많아요 (절반 미만)</p>' : ''}
      <h3>시간</h3>${wwTimeRow('day', '☀ 낮 토론', [60, 120, 180, 300])}${wwTimeRow('night', '🌙 밤', [30, 45, 60, 90])}${wwTimeRow('vote', '🗳 투표', [30, 60, 90, 120])}
      ${needMore(r, PARTY_TYPES.werewolf)}<button class="primary" style="margin-top:10px;width:100%" ${n < 4 || !ok ? 'disabled' : ''} onclick="wwStart()">🐺 시작</button>
-     <p class="muted" style="font-size:.8rem">방장이 나가면 그 판은 끝나요.</p>`;
+     <p class="muted" style="font-size:.85rem">방장이 나가면 그 판은 끝나요.</p>`;
   }
   const sec = wwSec(r), alive = S.alive || [], me = alive.includes(ME.uid), left = Math.max(0, Math.ceil(((S.endAt || 0) - Date.now()) / 1000));
   const ph = { night: `🌙 ${S.n}일째 밤`, dawn: `🌅 ${S.n}일째 아침`, day: `☀ ${S.n}일째 낮 · 토론`, vote: `🗳 ${S.n}일째 투표`, exec: `⚖ ${S.n}일째 처형`, end: '🏁 게임 끝' }[S.phase] || '';
   const banner = `<div class="card" style="text-align:center;${S.phase === 'night' ? 'background:#101428' : ''}"><b style="font-size:1.15rem">${ph}</b>${S.phase !== 'end' && r.status === 'play' ? ` <span id="wwT" class="muted">${mmss(left)}</span>` : ''}</div>`;
   const role = sec ? WW_ROLES[sec.role] : null;
-  const card = r.status === 'done' ? '' : role ? `<details class="card" ${S.phase === 'night' ? 'open' : ''}><summary><b>내 역할: ${role.ic} ${role.n}</b> <span class="muted" style="font-size:.8rem">(눌러서 숨기기/보기)</span></summary><p class="muted" style="margin:4px 0">${role.d}</p>
+  const card = r.status === 'done' ? '' : role ? `<details class="card" ${S.phase === 'night' ? 'open' : ''}><summary><b>내 역할: ${role.ic} ${role.n}</b> <span class="muted" style="font-size:.85rem">(눌러서 숨기기/보기)</span></summary><p class="muted" style="margin:4px 0">${role.d}</p>
      ${sec.role === 'wolf' && (sec.mates || []).length ? `<p>🐺 동료: ${sec.mates.map(u => `<b>${wwName(r, u)}</b>`).join(', ')}</p>` : ''}
      ${(sec.res || []).length ? `<div>${sec.res.map(x => `<div>${x.k === 'seer' ? '🔮' : '👻'} ${x.n}일째 · <b>${wwName(r, x.t)}</b> → ${x.wolf ? '<b style="color:#e88">인랑</b>' : '사람'}</div>`).join('')}</div>` : ''}
      ${!me ? '<p style="color:#e88">☠ 죽음. 지켜볼 수만 있어요.</p>' : ''}</details>` : '<p class="muted">역할을 받는 중…</p>';
@@ -67,7 +67,7 @@ function wwView(r, host) {
       : can ? `<h3>${verb[sec.role]}을 골라요</h3><div class="toggles">${cands.map(u => `<button onclick="wwAct('${u}')">${wwName(r, u)}</button>`).join('')}</div>`
       : `<p class="muted" style="text-align:center">${sec && sec.role === 'wolf' ? '첫날 밤은 동료와 얼굴만 확인.' : '밤이 깊었어요. 조용히 잠들어요.'}</p><button class="primary" style="width:100%" onclick="wwAct('')">💤 잠들기</button>`;
   } else if (r.status === 'play' && S.phase === 'day') {
-    act = me ? `<button class="${(S.ready || {})[ME.uid] ? 'on' : ''}" style="width:100%" onclick="wwReady()">${(S.ready || {})[ME.uid] ? '✓ 투표 준비 (취소)' : '🗳 이제 투표하자'}</button><p class="muted" style="font-size:.8rem;text-align:center">모두 누르면 바로 투표</p>` : '';
+    act = me ? `<button class="${(S.ready || {})[ME.uid] ? 'on' : ''}" style="width:100%" onclick="wwReady()">${(S.ready || {})[ME.uid] ? '✓ 투표 준비 (취소)' : '🗳 이제 투표하자'}</button><p class="muted" style="font-size:.85rem;text-align:center">모두 누르면 바로 투표</p>` : '';
     if (host) act += `<button class="sm" style="margin-top:4px" onclick="wwSkipDay()">방장: 토론 끝내기</button>`;
   } else if (r.status === 'play' && S.phase === 'vote' && me) {
     const my = (S.votes || {})[ME.uid];

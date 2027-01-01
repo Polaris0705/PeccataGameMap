@@ -78,7 +78,7 @@ function ktEquip(id) { if (!ktHas(P, id)) return; P.title = 'k_' + id; saveP(); 
 function ktShopHtml() {
   const mine = KT.filter(d => ktHas(P, d.id)), me = meU();
   if (!mine.length && !KT.length) return '';
-  return `<div class="panel"><h2>🎖 특별 칭호</h2>${mine.length ? `<div class="grid" style="gap:6px">${mine.map(d => `<div class="item"><div><b>「${esc(ktName(d.name, me))}」</b><div class="muted" style="font-size:.78rem">${esc(ktCondTxt(d.cond))}${d.limit > 0 ? ` · 한정 ${d.limit}명` : ''}</div></div>${P.title === 'k_' + d.id ? '<button disabled>착용 중</button>' : `<button onclick="ktEquip('${d.id}')">착용</button>`}</div>`).join('')}</div>` : '<p class="muted" style="margin:0">아직 없어요. 특별한 일을 해내면 얻을 수 있어요.</p>'}
+  return `<div class="panel"><h2>🎖 특별 칭호</h2>${mine.length ? `<div class="grid" style="gap:6px">${mine.map(d => `<div class="item"><div><b>「${esc(ktName(d.name, me))}」</b><div class="muted" style="font-size:.84rem">${esc(ktCondTxt(d.cond))}${d.limit > 0 ? ` · 한정 ${d.limit}명` : ''}</div></div>${P.title === 'k_' + d.id ? '<button disabled>착용 중</button>' : `<button onclick="ktEquip('${d.id}')">착용</button>`}</div>`).join('')}</div>` : '<p class="muted" style="margin:0">아직 없어요. 특별한 일을 해내면 얻을 수 있어요.</p>'}
    ${P.title ? `<button class="sm" style="margin-top:8px" onclick="P.title='';saveP();render()">칭호 벗기</button>` : ''}</div>`;
 }
 
@@ -105,7 +105,7 @@ VIEWS.ktitle = () => {
 function ktListHtml() {
   return `<div class="panel"><div class="row" style="justify-content:space-between"><h2 style="margin:0">🎖 특별 칭호</h2><button class="primary" style="flex:0 0 auto" onclick="ktEdit()">+ 새 칭호</button></div>
     <p class="muted" style="margin:6px 0">{죄} {HO} {이름} = 받는 사람 기준 자동 변환</p>
-    ${KT.map(d => { const hs = ktHolders(d.id); return `<div class="card" style="margin:8px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>「${esc(d.name)}」</b><div class="muted" style="font-size:.8rem">${esc(ktCondTxt(d.cond))} · ${d.limit > 0 ? `한정 ${d.limit}명 (${hs.length}/${d.limit})` : `제한 없음 (${hs.length}명)`}</div></div>
+    ${KT.map(d => { const hs = ktHolders(d.id); return `<div class="card" style="margin:8px 0"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>「${esc(d.name)}」</b><div class="muted" style="font-size:.85rem">${esc(ktCondTxt(d.cond))} · ${d.limit > 0 ? `한정 ${d.limit}명 (${hs.length}/${d.limit})` : `제한 없음 (${hs.length}명)`}</div></div>
       <div class="row" style="flex:0 0 auto;gap:4px"><button class="sm" onclick="ktEdit('${d.id}')">편집</button><button class="sm danger" onclick="ktDel('${d.id}')">삭제</button></div></div>
       ${hs.length ? `<div style="margin-top:6px">${hs.map(p => { const u = userOf(p.id) || { id: p.id }; return `<div class="item" style="margin:3px 0"><div>「${esc(ktName(d.name, u))}」 <span class="muted">${esc(uname(u))} · ${p.kt[d.id].by === 'kp' ? '직접 수여' : '자동'}</span></div><button class="sm" onclick="ktRevoke('${d.id}','${p.id}')">회수</button></div>`; }).join('')}</div>` : ''}
       ${ktFull(d) ? '' : `<div class="row" style="margin-top:6px"><select id="ktTo_${d.id}"><option value="">받을 사람</option>${players().filter(u => !ktHas(PROGS.find(p => p.id === u.id), d.id)).map(u => `<option value="${u.id}">${esc(u.ho ? cname(u.ho) + ' · ' : '')}${esc(uname(u))}</option>`).join('')}</select><button class="sm primary" style="flex:0 0 auto" onclick="ktGive('${d.id}')">수여</button></div>`}
@@ -119,13 +119,13 @@ function ktEdit(id) {
   const d = ktDef(id) || { name: '', limit: 1, cond: null };
   modal(`<h2 style="color:var(--gold2);margin-top:0">${id ? '칭호 편집' : '새 칭호'}</h2>
     <label class="f">이름</label><input id="ktN" value="${esc(d.name)}" placeholder="수수께끼를 처음 푼 {죄}" oninput="ktPrev()">
-    <p class="muted" style="margin:4px 0 0;font-size:.8rem">{죄} → 나태 · {HO} → HO3 · {이름} → 캐릭터 이름</p>
+    <p class="muted" style="margin:4px 0 0;font-size:.85rem">{죄} → 나태 · {HO} → HO3 · {이름} → 캐릭터 이름</p>
     <p id="ktP" style="margin:6px 0;color:var(--gold2)"></p>
     <label class="f">받을 수 있는 인원 (0 = 제한 없음)</label><input id="ktL" type="number" min="0" value="${d.limit || 0}">
     <label class="f">자동 지급 조건</label><select id="ktC" onchange="ktPrev()"><option value="">없음 (직접 수여만)</option>${Object.keys(KT_COND).map(k => `<option value="${k}" ${d.cond && d.cond.t === k ? 'selected' : ''}>${KT_COND[k].l}</option>`).join('')}</select>
     <div id="ktNw"><label class="f">기준 (이상)</label><input id="ktV" type="number" min="1" value="${(d.cond && d.cond.n) || 1}"></div>
     ${typeof WEAR !== 'undefined' && WEAR.some(w => w.kind === 'kp') ? `<label class="f">보상 옷 (선택 · 칭호를 가진 동안 입을 수 있어요)</label><select id="ktWear"><option value="">없음</option>${WEAR.filter(w => w.kind === 'kp').map(w => `<option value="${w.id}" ${d.wear === w.id ? 'selected' : ''}>${esc(w.name)}</option>`).join('')}</select>` : ''}
-    <p class="muted" style="font-size:.8rem;margin:6px 0 0">조건 달성 시 자동 지급</p>
+    <p class="muted" style="font-size:.85rem;margin:6px 0 0">조건 달성 시 자동 지급</p>
     <div class="row" style="margin-top:12px"><button onclick="closeModal()">취소</button><button class="primary" onclick="ktSave('${id || ''}')">저장</button></div>`);
   ktPrev();
 }
@@ -191,7 +191,7 @@ function shopItemHtml(it) {
   const nm = isT ? `「${esc(it.name)}」` : `<span class="namecard ${it.cls || ''}" style="display:inline-block;padding:1px 8px;border-radius:6px">${esc(it.name)}</span>`;
   const tags = [shopCostTxt(it), it.hide ? '숨김' : '', it.base ? '' : '새로 만든 것', `${hs.length}명`].filter(Boolean).join(' · ');
   const opts = players().filter(u => !shopHolders(it.id).some(p => p.id === u.id)).map(u => `<option value="${u.id}">${esc(u.ho ? cname(u.ho) + ' · ' : '')}${esc(uname(u))}</option>`).join('');
-  return `<details class="card" style="margin:6px 0" ${KD_OPEN.has(it.id) ? 'open' : ''} ontoggle="KD_OPEN[this.open ? 'add' : 'delete']('${it.id}')"><summary style="cursor:pointer"><b>${nm}</b> <span class="muted" style="font-size:.8rem">${tags}</span></summary>
+  return `<details class="card" style="margin:6px 0" ${KD_OPEN.has(it.id) ? 'open' : ''} ontoggle="KD_OPEN[this.open ? 'add' : 'delete']('${it.id}')"><summary style="cursor:pointer"><b>${nm}</b> <span class="muted" style="font-size:.85rem">${tags}</span></summary>
     <div class="row" style="gap:4px;margin:6px 0"><button class="sm" onclick="shopEdit('${it.id}')">편집</button>${it.base ? (SHOPCFG.over[it.id] ? `<button class="sm" onclick="shopResetItem('${it.id}')">기본값으로</button>` : '') : `<button class="sm danger" onclick="shopDelItem('${it.id}')">삭제</button>`}</div>
     ${hs.map(p => { const u = userOf(p.id) || { id: p.id }, on = (isT ? p.title : p.frame) === it.id; return `<div class="item" style="margin:3px 0"><div>${esc(uname(u))} <span class="muted">${esc(u.ho ? cname(u.ho) : '')}${on ? ' · 착용 중' : ''}</span></div><button class="sm" onclick="shopRevoke('${it.id}','${p.id}')">회수</button></div>`; }).join('')}
     ${opts ? `<div class="row" style="margin-top:6px"><select id="shTo_${it.id}"><option value="">받을 사람</option>${opts}</select><button class="sm primary" style="flex:0 0 auto" onclick="shopGive('${it.id}')">수여</button></div>` : ''}
@@ -213,7 +213,7 @@ function shopEdit(id, kind) {
   const it = SHOP.find(x => x.id === id) || { kind: kind || 'title', name: '', cost: 100 }, isT = it.kind === 'title';
   const secret = it.cost < 0, base = id && it.base ? SHOP_BASE.find(x => x.id === id) : null;
   modal(`<h2 style="color:var(--gold2);margin-top:0">${id ? (isT ? '칭호 편집' : '테두리 편집') : (isT ? '새 칭호' : '새 테두리')}</h2>
-    ${base ? `<p class="muted" style="font-size:.8rem;margin:0">기본: ${esc(base.name)} · ${shopCostTxt(base)}</p>` : ''}
+    ${base ? `<p class="muted" style="font-size:.85rem;margin:0">기본: ${esc(base.name)} · ${shopCostTxt(base)}</p>` : ''}
     <label class="f">이름</label><input id="shN" value="${esc(it.name)}">
     <label class="row" style="margin:8px 0"><input type="checkbox" id="shSec" ${secret ? 'checked' : ''} style="width:auto" onchange="$('#shCw').style.display=this.checked?'none':''"> 비밀 (상점에서 팔지 않아요 · 수여로만)</label>
     <div id="shCw" style="${secret ? 'display:none' : ''}"><label class="f">가격 (은화, 0 = 무료)</label><input id="shC" type="number" min="0" value="${secret ? 100 : it.cost}"></div>

@@ -105,7 +105,7 @@ function standEditPaint() {
   modal(`<h2>🎭 스탠딩 · 표정 — ${esc(cname(code))}</h2>
    <p class="muted" style="font-size:.82rem;margin:0 0 8px">배경이 투명한 PNG를 추천해요. 여러 장을 한꺼번에 고르면 파일 이름이 표정 이름이 돼요.</p>
    <div class="stlist">${l.map(e => { const f = standFace(code, e.id);
-     return `<div class="stitem ${cur && cur.id === e.id ? 'on' : ''}" onclick="STE.sel='${e.id}';standEditPaint()" style="position:relative">${e.face ? '<span title="얼굴 위치를 따로 정한 표정" style="position:absolute;top:3px;right:5px;font-size:.75rem">📍</span>' : ''}${f ? `<img src="${f}" alt="">` : '<span class="stph">…</span>'}
+     return `<div class="stitem ${cur && cur.id === e.id ? 'on' : ''}" onclick="STE.sel='${e.id}';standEditPaint()" style="position:relative">${e.face ? '<span title="얼굴 위치를 따로 정한 표정" style="position:absolute;top:3px;right:5px;font-size:.82rem">📍</span>' : ''}${f ? `<img src="${f}" alt="">` : '<span class="stph">…</span>'}
        <input value="${esc(e.name)}" maxlength="12" title="눌러서 이름 바꾸기" onclick="event.stopPropagation()" onkeydown="if(event.key==='Enter')this.blur()" onchange="stRename('${e.id}',this.value)">
        <div class="row" style="gap:3px;justify-content:center"><button class="sm" title="표정 이름 바꾸기" onclick="event.stopPropagation();stRenameAsk('${e.id}')">✏</button>${s.def === e.id || (!s.def && l[0] === e) ? '<span class="badge">기본</span>' : `<button class="sm" onclick="event.stopPropagation();stDef('${e.id}')">기본</button>`}<button class="sm danger" onclick="event.stopPropagation();stDel('${e.id}')">✕</button></div></div>`; }).join('')}
      <label class="stitem add">＋ 표정 추가<input type="file" accept="image/*" multiple style="display:none" onchange="stAdd(this)"></label></div>
@@ -113,14 +113,14 @@ function standEditPaint() {
      <label style="font-size:.85rem;display:flex;gap:6px;align-items:center;flex:1 1 220px">무대 크기 <input type="range" min="50" max="150" step="5" value="${Math.round((s.scale || 1) * 100)}" oninput="this.nextElementSibling.textContent=this.value+'%';const i=document.getElementById('stPvImg');if(i)i.style.height=Math.round(90*this.value/100)+'%'" onchange="stScale(this.value)" style="flex:1"><b style="min-width:44px">${Math.round((s.scale || 1) * 100)}%</b></label>
      <button class="sm" title="표정 그림을 WebP로 다시 줄여 저장 공간을 아껴요" onclick="stShrinkAll()">🗜 용량 줄이기${(() => { const t = l.reduce((a, e) => a + stKB((STIMG[code + '_' + e.id] || {}).d), 0); return t ? ` · 지금 ${t}KB` : ''; })()}</button></div>
      ${src ? `<div class="stpv" style="${MEET.bg ? `background-image:url('${MEET.bg}')` : ''}"><img id="stPvImg" src="${src}" alt="" style="height:${Math.round(90 * (s.scale || 1))}%"><div class="stpvvn"></div><span>회의실 무대 미리보기</span></div>` : ''}
-     <p class="muted" style="font-size:.76rem;margin:2px 0 0">무대 크기는 회의실에서 이 캐릭터 스탠딩이 서는 크기예요 (캐릭터마다). 새로 올리는 그림은 자동으로 작게 바꿔 저장돼요.</p>` : ''}
+     <p class="muted" style="font-size:.82rem;margin:2px 0 0">무대 크기는 회의실에서 이 캐릭터 스탠딩이 서는 크기예요 (캐릭터마다). 새로 올리는 그림은 자동으로 작게 바꿔 저장돼요.</p>` : ''}
    ${cur ? `<h3 style="margin:12px 0 4px">얼굴 위치 — ${esc(cur.name)}</h3>
-     <p class="muted" style="font-size:.8rem;margin:0 0 6px">네모를 끌어서 얼굴에 맞추고, 아래 막대로 크기를 정해요. 채팅 인장 · 스케줄러 초상화에 쓰여요. 보통은 <b>모든 표정 공통</b>으로 한 번 정하고, 안 맞는 표정만 따로 맞춰요.</p>
-     <label style="display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:.88rem;cursor:pointer"><input type="checkbox" style="width:auto" ${STE.own ? 'checked' : ''} onchange="STE.own=this.checked;if(!this.checked){STE.face=Object.assign({},FACE_DEF,(STAND[STE.code]||{}).face||{});}standEditPaint()"> 이 표정만 따로 맞추기 <span class="muted" style="font-size:.78rem">(끄고 저장하면 공통 위치로 돌아가요)</span></label>
+     <p class="muted" style="font-size:.85rem;margin:0 0 6px">네모를 끌어서 얼굴에 맞추고, 아래 막대로 크기를 정해요. 채팅 인장 · 스케줄러 초상화에 쓰여요. 보통은 <b>모든 표정 공통</b>으로 한 번 정하고, 안 맞는 표정만 따로 맞춰요.</p>
+     <label style="display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:.88rem;cursor:pointer"><input type="checkbox" style="width:auto" ${STE.own ? 'checked' : ''} onchange="STE.own=this.checked;if(!this.checked){STE.face=Object.assign({},FACE_DEF,(STAND[STE.code]||{}).face||{});}standEditPaint()"> 이 표정만 따로 맞추기 <span class="muted" style="font-size:.84rem">(끄고 저장하면 공통 위치로 돌아가요)</span></label>
      <div class="row" style="gap:12px;align-items:flex-start;flex-wrap:wrap">
       <div id="stFaceBox" class="stfacebox">${src ? `<img id="stFaceImg" src="${src}" alt="" draggable="false" onload="stFaceLay()"><div id="stFaceSq"></div>` : '<p class="muted">그림 불러오는 중…</p>'}</div>
       <div style="flex:1;min-width:140px"><div id="stFacePv" class="stfacepv"></div>
-       <label class="muted" style="font-size:.8rem">크기</label><input type="range" min="8" max="100" value="${Math.round(STE.face.s * 100)}" oninput="STE.face.s=this.value/100;stFaceLay()" style="width:100%">
+       <label class="muted" style="font-size:.85rem">크기</label><input type="range" min="8" max="100" value="${Math.round(STE.face.s * 100)}" oninput="STE.face.s=this.value/100;stFaceLay()" style="width:100%">
        <div class="row" style="gap:6px;margin-top:6px"><button class="primary" onclick="stFaceSave()">${STE.own ? '이 표정 얼굴 위치 저장' : '공통 얼굴 위치 저장'}</button>${cur ? `<label class="sm" style="cursor:pointer;display:inline-flex;align-items:center;padding:4px 8px;border:1px solid var(--line);border-radius:6px">🖼 이 표정 그림 바꾸기<input type="file" accept="image/*" style="display:none" onchange="stReplace(this,'${cur.id}')"></label>` : ''}</div></div>
      </div>` : ''}
    <div style="text-align:right;margin-top:12px"><button onclick="STE=null;closeModal()">닫기</button></div>`);
@@ -226,7 +226,7 @@ function meetStageHtml() {
   const who = last ? (last.jn ? last.jn : last.kind === 'narr' ? '' : last.kind === 'ic' ? cname(last.code) : (last.pname || '')) : '';
   const side = spk && spk === S2.R ? ' r' : '';
   const vn = last && say ? `<div class="mvn${last.kind === 'narr' ? ' narr' : ''}${side}">${who ? `<div class="mvnname">${esc(who)}</div>` : ''}<div class="mvntxt">${esc(say).replace(/\n/g, '<br>')}</div></div>` : '';
-  const sh = MEET.show, show = sh ? `<div class="mshow"><div class="mshowh"><b>📦 ${esc(sh.name)}</b><span class="muted" style="font-size:.75rem">${esc(sh.byName || '')}</span>${IS_ADMIN || sh.by === (ME && ME.uid) ? `<button class="sm" onclick="meetShowClear()">내리기</button>` : ''}</div>${sh.img && typeof itemPic === 'function' ? `<div style="text-align:center">${itemPic(sh, { w: 240, h: 170 })}</div>` : ''}<div class="mshowb">${typeof hoBody === 'function' ? hoBody(sh) : esc(sh.desc || '')}</div></div>` : '';
+  const sh = MEET.show, show = sh ? `<div class="mshow"><div class="mshowh"><b>📦 ${esc(sh.name)}</b><span class="muted" style="font-size:.82rem">${esc(sh.byName || '')}</span>${IS_ADMIN || sh.by === (ME && ME.uid) ? `<button class="sm" onclick="meetShowClear()">내리기</button>` : ''}</div>${sh.img && typeof itemPic === 'function' ? `<div style="text-align:center">${itemPic(sh, { w: 240, h: 170 })}</div>` : ''}<div class="mshowb">${typeof hoBody === 'function' ? hoBody(sh) : esc(sh.desc || '')}</div></div>` : '';
   return `<div class="mstage big" style="${MEET.bg ? `background-image:url('${MEET.bg}')` : ''}">${figs || '<p class="mempty">채팅의 「# 회의실」에서 말하면 여기에 나와요</p>'}${show}${vn}</div>`;
 }
 function meetPaint() {
@@ -268,14 +268,14 @@ function sheetPaint(force) {
   const pal = String(sh.palette || '').split('\n').map(l => l.trim()).filter(Boolean);
   const pick = IS_ADMIN ? `<select style="width:auto;flex:0 1 auto" onchange="SHEET.code=this.value;SHEET.edit=false;sheetPaint(true)">${sheetCodes().map(x => `<option value="${x}" ${x === c ? 'selected' : ''}>${esc(cname(x))}</option>`).join('')}</select>` : `<b>${esc(cname(c))}</b>`;
   const body = SHEET.edit ? `<div id="shEditBox">
-     <label class="muted" style="font-size:.8rem">스테이터스 (한 줄에 하나 · 예: HP 10/12)</label><textarea id="shStatus" rows="3">${esc((sh.status || []).map(x => `${x.label} ${x.value}${x.max != null && x.max !== '' ? '/' + x.max : ''}`).join('\n'))}</textarea>
-     <label class="muted" style="font-size:.8rem">능력치 (예: STR 60)</label><textarea id="shParams" rows="3">${esc((sh.params || []).map(x => `${x.label} ${x.value}`).join('\n'))}</textarea>
-     <label class="muted" style="font-size:.8rem">채팅 팔레트 (한 줄 = 버튼 하나 · {SAN}처럼 쓰면 시트 값이 들어가요)</label><textarea id="shPal" rows="6">${esc(sh.palette || '')}</textarea>
+     <label class="muted" style="font-size:.85rem">스테이터스 (한 줄에 하나 · 예: HP 10/12)</label><textarea id="shStatus" rows="3">${esc((sh.status || []).map(x => `${x.label} ${x.value}${x.max != null && x.max !== '' ? '/' + x.max : ''}`).join('\n'))}</textarea>
+     <label class="muted" style="font-size:.85rem">능력치 (예: STR 60)</label><textarea id="shParams" rows="3">${esc((sh.params || []).map(x => `${x.label} ${x.value}`).join('\n'))}</textarea>
+     <label class="muted" style="font-size:.85rem">채팅 팔레트 (한 줄 = 버튼 하나 · {SAN}처럼 쓰면 시트 값이 들어가요)</label><textarea id="shPal" rows="6">${esc(sh.palette || '')}</textarea>
      <div class="row" style="justify-content:flex-end;gap:6px;margin-top:8px"><button onclick="SHEET.edit=false;sheetPaint()">취소</button><button class="primary" onclick="sheetSave()">저장</button></div></div>`
    : `${me ? shDropHtml(c, !(pal.length || (sh.status || []).length)) : ''}${(sh.status || []).length ? `<div class="shstat">${sh.status.map((x, i) => `<div class="shs"><span>${esc(x.label)}</span><b>${esc(String(x.value))}${x.max != null && x.max !== '' ? `<small>/${esc(String(x.max))}</small>` : ''}</b>${me ? `<span class="row" style="gap:2px;flex-wrap:nowrap"><button class="sm" onclick="sheetStat(${i},-1)">−</button><button class="sm" onclick="sheetStat(${i},1)">＋</button></span>` : ''}</div>`).join('')}</div>` : ''}
      ${(sh.params || []).length ? `<div class="shpar">${sh.params.map(x => `<div><span>${esc(x.label)}</span><b>${esc(String(x.value))}</b></div>`).join('')}</div>` : ''}
      ${pal.length ? `<div class="shpal">${pal.map((l, i) => `<button ${me ? `onclick="sheetRoll(${i})"` : 'disabled'} title="${esc(l)}">${esc(l)}</button>`).join('')}</div>` : `<p class="muted" style="font-size:.85rem">${me ? '채팅 팔레트를 붙여 넣으면 판정 버튼이 생겨요.' : '아직 비어 있어요.'}</p>`}
-     ${pal.length && me ? '<p class="muted" style="font-size:.76rem;margin:4px 0 0">버튼을 누르면 회의실 채팅에 굴린 결과가 올라가요.</p>' : ''}`;
+     ${pal.length && me ? '<p class="muted" style="font-size:.82rem;margin:4px 0 0">버튼을 누르면 회의실 채팅에 굴린 결과가 올라가요.</p>' : ''}`;
   modal(`<div class="sheetm"><div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap"><h2 style="margin:0;display:flex;gap:6px;align-items:center">📜 ${pick}</h2>
      <div class="row" style="gap:6px;flex-wrap:nowrap">${me && !SHEET.edit ? '<button class="sm" onclick="SHEET.edit=true;sheetPaint()">✏ 고치기</button>' : ''}<button class="sm" onclick="sheetClose()">닫기</button></div></div>
    <div class="shwrap"><div class="shst">${src ? `<img src="${src}" alt="">` : `<div class="mcard">${typeof charImgOf === 'function' && charImgOf(c) ? `<img src="${charImgOf(c)}" alt="">` : '🎭'}</div>`}

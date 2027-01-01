@@ -133,7 +133,7 @@ async function dropDel(id) { if (!confirm('이 아이템을 방에서 치울까�
 // 방 구경 화면 아래 KP 패널
 function dropPanel(owner) {
   if (!IS_ADMIN) return ''; const L = DROPS.filter(d => d.owner === owner);
-  return `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><button class="${DROP_ON ? 'primary' : ''}" onclick="dropToggle()">📦 아이템 놓기${DROP_ON ? ' (켜짐)' : ''}</button><span class="muted" style="font-size:.8rem">${DROP_ON ? '방에서 놓을 자리를 눌러요. 옷장·금고 같은 가구를 누르면 안에 넣을 수 있어요' : '놓은 아이템은 방에서 눌러 고칠 수 있어요'}</span></div>
+  return `<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap;align-items:center"><button class="${DROP_ON ? 'primary' : ''}" onclick="dropToggle()">📦 아이템 놓기${DROP_ON ? ' (켜짐)' : ''}</button><span class="muted" style="font-size:.85rem">${DROP_ON ? '방에서 놓을 자리를 눌러요. 옷장·금고 같은 가구를 누르면 안에 넣을 수 있어요' : '놓은 아이템은 방에서 눌러 고칠 수 있어요'}</span></div>
    ${L.length ? `<div class="row" style="margin-top:6px;gap:6px;flex-wrap:wrap">${L.map(d => { const f = dropFurn(d), n = USERS.filter(u => dropGot(d, u.id)).length;
      return `<button class="sm" onclick="dropEditModal('${d.id}')" style="display:flex;align-items:center;gap:6px;flex:0 0 auto">${d.img ? itemPic(d, 24, 'image-rendering:pixelated') : '📦'}<span>${esc(d.name || '아이템')}<br><small class="muted">${f && FURN[f.k] ? esc(FURN[f.k].name) + (d.inside ? ' 안' : ' 위') : '바닥'}${d.inside ? '' : d.mode === 'spark' ? ' · ✨' : ''} · 주움 ${n}/${(d.vis || []).length}</small></span></button>`; }).join('')}</div>` : ''}`;
 }

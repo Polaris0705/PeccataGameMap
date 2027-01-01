@@ -146,7 +146,7 @@ function teleView(r, host) {
     const c = S.order[Math.min(TELE.revealIdx, S.order.length - 1)], bk = TELE.books[c];
     const ents = (bk && bk.entries) || [];
     return `<h3>📖 ${esc((ps[c] || {}).name || '?')}의 책 (${Math.min(TELE.revealIdx, S.order.length - 1) + 1}/${S.order.length})</h3>
-      ${ents.map(e => `<div class="card"><div class="muted" style="font-size:.78rem">${esc(e.name)} · ${e.type === 'word' ? '처음 단어' : e.type === 'draw' ? '그림' : '추측'}</div>${e.img ? `<img src="${e.img}" style="width:100%;border-radius:8px;background:#fffdf7">` : `<div style="font-size:1.3rem;font-weight:700">${esc(e.text || '…')}</div>`}</div>`).join('') || '<p class="muted">불러오는 중…</p>'}
+      ${ents.map(e => `<div class="card"><div class="muted" style="font-size:.84rem">${esc(e.name)} · ${e.type === 'word' ? '처음 단어' : e.type === 'draw' ? '그림' : '추측'}</div>${e.img ? `<img src="${e.img}" style="width:100%;border-radius:8px;background:#fffdf7">` : `<div style="font-size:1.3rem;font-weight:700">${esc(e.text || '…')}</div>`}</div>`).join('') || '<p class="muted">불러오는 중…</p>'}
       <div class="row"><button onclick="TELE.revealIdx=Math.max(0,TELE.revealIdx-1);render()">← 이전 책</button><button class="primary" onclick="TELE.revealIdx=Math.min(${S.order.length - 1},TELE.revealIdx+1);render()">다음 책 →</button>${host ? '<button onclick="teleAgain()">한 판 더</button>' : ''}</div>`;
   }
   const step = S.step, kind = teleKind(step), done = (S.sub || {})[ME.uid], total = teleN(S), cnt = Object.keys(S.sub || {}).length;

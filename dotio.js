@@ -127,6 +127,6 @@ function dioOpen() {
     <div class="toggles"><label class="chip ${DIO.furn ? 'on' : ''}"><input type="checkbox" ${DIO.furn ? 'checked' : ''} onchange="DIO.furn=this.checked;this.parentNode.classList.toggle('on',this.checked)" style="display:none">🪑 가구</label>
     ${lab ? `<label class="chip ${DIO.tok ? 'on' : ''}"><input type="checkbox" ${DIO.tok ? 'checked' : ''} onchange="DIO.tok=this.checked;this.parentNode.classList.toggle('on',this.checked)" style="display:none">🎎 토큰</label>` : ''}</div>
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:12px"><button class="primary" onclick="dioExport('zip')">🗜 PNG 묶음(zip)</button><button onclick="dioExport('json')">💾 백업(json)</button></div>
-    <p class="muted" style="font-size:.78rem;margin:4px 0 0">zip = 다른 그림 프로그램에서 고치기 · json = 움직임 설정까지 통째로 백업</p>
+    <p class="muted" style="font-size:.84rem;margin:4px 0 0">zip = 다른 그림 프로그램에서 고치기 · json = 움직임 설정까지 통째로 백업</p>
     <div class="row" style="gap:6px;margin-top:12px"><button onclick="dioPick()">📥 불러오기 (zip · json)</button><span style="flex:1"></span><button onclick="closeModal()">닫기</button></div>`);
 }

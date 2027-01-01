@@ -37,11 +37,11 @@ function sessCard(s, big) {
   const r = s.rsvp || {}, my = r[ME.uid], cnt = k => Object.values(r).filter(v => v === k).length, who = k => Object.entries(r).filter(([, v]) => v === k).map(([u]) => esc(uname(userOf(u)))).join(', ');
   const past = s.at < Date.now() - 3 * 3600e3;
   const w = sessWho(s), mine = sessFor(s);
-  return `<div class="card" style="${big ? 'border-color:var(--gold)' : ''}${w && !mine ? ';opacity:.65' : ''}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:${big ? '1.05rem' : '.95rem'}">📅 ${esc(s.title || '세션')}</b>${w ? `<div style="font-size:.8rem;margin:2px 0"><span class="badge ${mine ? 'approved' : ''}">👥 ${w.map(c => esc(hoName(c))).join(' · ')}</span>${mine ? '' : ' <span class="muted">참가 대상 아님</span>'}</div>` : ''}
+  return `<div class="card" style="${big ? 'border-color:var(--gold)' : ''}${w && !mine ? ';opacity:.65' : ''}"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b style="font-size:${big ? '1.05rem' : '.95rem'}">📅 ${esc(s.title || '세션')}</b>${w ? `<div style="font-size:.85rem;margin:2px 0"><span class="badge ${mine ? 'approved' : ''}">👥 ${w.map(c => esc(hoName(c))).join(' · ')}</span>${mine ? '' : ' <span class="muted">참가 대상 아님</span>'}</div>` : ''}
     <div style="color:var(--gold2)">${dfmt(s.at)} <span class="muted">· ${past ? '지난 세션' : leftTxt(s.at)}</span></div>${s.memo ? `<div class="muted" style="font-size:.85rem;white-space:pre-wrap">${esc(s.memo)}</div>` : ''}</div>
     ${IS_ADMIN ? `<div class="row" style="flex:0 0 auto;gap:4px"><button class="sm" onclick="sessEdit('${s.id}')">✏</button><button class="sm danger" onclick="sessDel('${s.id}')">🗑</button></div>` : ''}</div>
     ${past || (w && !mine && !IS_ADMIN) ? '' : `<div class="row" style="gap:4px;margin-top:6px">${[['y', '👍 가능'], ['q', '🤔 미정'], ['n', '🙅 불가']].map(([k, t]) => `<button class="sm ${my === k ? 'primary' : ''}" onclick="sessRsvp('${s.id}','${k}')">${t}</button>`).join('')}</div>`}
-    <div class="muted" style="font-size:.8rem;margin-top:4px">👍 ${cnt('y')}${cnt('y') ? ` (${who('y')})` : ''} · 🤔 ${cnt('q')}${cnt('q') ? ` (${who('q')})` : ''} · 🙅 ${cnt('n')}${cnt('n') ? ` (${who('n')})` : ''}</div></div>`;
+    <div class="muted" style="font-size:.85rem;margin-top:4px">👍 ${cnt('y')}${cnt('y') ? ` (${who('y')})` : ''} · 🤔 ${cnt('q')}${cnt('q') ? ` (${who('q')})` : ''} · 🙅 ${cnt('n')}${cnt('n') ? ` (${who('n')})` : ''}</div></div>`;
 }
 async function sessRsvp(id, k) { const s = SESS.find(x => x.id === id); if (!s) return; const r = Object.assign({}, s.rsvp || {}); r[ME.uid] = r[ME.uid] === k ? null : k; if (!r[ME.uid]) delete r[ME.uid];
   try { await B.update('sessions/' + id, { rsvp: r }); } catch (e) { toast('실패: ' + (e.code || e.message)); } }
@@ -55,7 +55,7 @@ function sessEdit(id) {
     <div class="row" style="gap:6px"><div style="flex:1"><label class="f">날짜</label><input id="ssD" type="date" value="${dv}"></div><div style="flex:1"><label class="f">시간</label><input id="ssH" type="time" value="${tv}"></div></div>
     <label class="f">메모 (선택)</label><textarea id="ssM" rows="3" placeholder="장소·준비물 등">${esc(s.memo || '')}</textarea>
     <label class="f">참가자 <span class="muted">(안 고르면 모두)</span></label><div class="toggles" id="ssWho">${HO_CODES.filter(c => USERS.some(u => u.ho === c)).map(c => `<span class="chip ${(window._ssWho || []).includes(c) ? 'on' : ''}" onclick="ssWhoTog('${c}',this)">${esc(hoName(c))}</span>`).join('')}<span class="chip" onclick="window._ssWho=[];document.querySelectorAll('#ssWho .chip').forEach(x=>x.classList.remove('on'))">모두</span></div>
-    <p class="muted" style="font-size:.8rem">1시간 전과 시작 시간에 참가자에게 알림이 가요.</p>
+    <p class="muted" style="font-size:.85rem">1시간 전과 시작 시간에 참가자에게 알림이 가요.</p>
     <div class="row" style="margin-top:10px"><button onclick="closeModal()">취소</button><button class="primary" onclick="sessSave('${id || ''}')">저장</button></div>`);
 }
 async function sessSave(id) {
@@ -92,9 +92,9 @@ function avGrid(ym) {
     <tr><th class="avn"></th>${Array.from({ length: days }, (_, i) => { const w = new Date(y, m - 1, i + 1).getDay(); return `<th class="wd${w === 0 ? ' sun' : w === 6 ? ' sat' : ''}">${WD[w]}</th>`; }).join('')}</tr>
     ${rows.map(c => `<tr class="${canEditRow(c) && (c !== 'KP' || !PROF.ho) ? 'mine' : ''}${pick.length && !pick.includes(c) ? ' dim' : ''}"><th class="avn">${esc(hoName(c))}</th>${Array.from({ length: days }, (_, i) => cell(c, i + 1)).join('')}</tr>`).join('')}
     <tr><th class="avn">${pick.length ? '고른 사람' : '모두'}</th>${Array.from({ length: days }, (_, i) => sum(i + 1)).join('')}</tr></table></div>
-    <div class="toggles" style="margin-top:6px;align-items:center"><span class="muted" style="font-size:.8rem">👥 공통 날 볼 사람:</span>${rows.map(c => `<span class="chip ${AV_PICK.includes(c) ? 'on' : ''}" onclick="avPickWho('${c}')">${esc(hoName(c))}</span>`).join('')}${AV_PICK.length ? `<span class="chip" onclick="AV_PICK=[];render()">모두</span>` : ''}${IS_ADMIN && pick.filter(c => c !== 'KP').length ? `<button class="sm primary" onclick="sessEdit()">＋ 이 사람들로 일정</button>` : ''}</div>`;
+    <div class="toggles" style="margin-top:6px;align-items:center"><span class="muted" style="font-size:.85rem">👥 공통 날 볼 사람:</span>${rows.map(c => `<span class="chip ${AV_PICK.includes(c) ? 'on' : ''}" onclick="avPickWho('${c}')">${esc(hoName(c))}</span>`).join('')}${AV_PICK.length ? `<span class="chip" onclick="AV_PICK=[];render()">모두</span>` : ''}${IS_ADMIN && pick.filter(c => c !== 'KP').length ? `<button class="sm primary" onclick="sessEdit()">＋ 이 사람들로 일정</button>` : ''}</div>`;
 }
-const AV_CSS = `<style>.avwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px -4px 0}.avt{border-collapse:collapse;font-size:.78rem}.avt th,.avt td{border:1px solid var(--line);min-width:24px;height:26px;text-align:center;padding:0}
+const AV_CSS = `<style>.avwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px -4px 0}.avt{border-collapse:collapse;font-size:.84rem}.avt th,.avt td{border:1px solid var(--line);min-width:24px;height:26px;text-align:center;padding:0}
   .avt th.avn{position:sticky;left:0;background:var(--panel);z-index:1;min-width:70px;max-width:90px;padding:0 4px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.avt th.today{color:var(--gold2);text-decoration:underline}
   .avt .wd{font-weight:normal;color:var(--muted)}.avt .sun{color:#e07070}.avt .sat{color:#70a0e0}.avt td.me{cursor:pointer;background:#ffffff08}.avt td.x{background:#55505a;color:#ddd}.avt td.q{background:#6a5a2a;color:#ffe08a}
   .avt tr.mine th.avn{color:var(--gold2)}.avt tr.dim td,.avt tr.dim th{opacity:.35}.avt td.avs{font-weight:bold;color:#e07070}.avt td.avs.ok{color:#7ad08a}</style>`;
@@ -154,8 +154,8 @@ function giftOpen(to) { GF = { to, kind: 'coin', amt: 10, inv: '', item: '', msg
 function giftForm() {
   const u = userOf(GF.to), room = myRoom(), myItems = ITEMS.filter(i => i.owner === ME.uid), tab = (k, t) => `<span class="chip ${GF.kind === k ? 'on' : ''}" onclick="giftRead();GF.kind='${k}';giftForm()">${t}</span>`;
   const wears = typeof avOwns === 'function' ? avGiftables() : [];
-  const body = GF.kind === 'wear' ? (wears.length ? `<label class="f">옷</label><div class="toggles">${wears.map(w => `<span class="chip ${GF.wear === w.id ? 'on' : ''}" onclick="giftRead();GF.wear='${w.id}';giftForm()">${esc(w.name)}</span>`).join('')}</div><p class="muted" style="font-size:.78rem">보내면 옷장에서 제외 (직접 만든 옷은 복제품)</p>` : '<p class="muted">보낼 옷 없음 (기본 옷 불가)</p>') : GF.kind === 'coin' ? `<label class="f">은화 (가진 은화 ${P.coins})</label><input id="gfAmt" type="number" min="1" max="${P.coins}" value="${GF.amt}">`
-    : GF.kind === 'furn' ? (room.invc.length ? `<label class="f">보관함 가구</label><div class="toggles" style="max-height:200px;overflow:auto">${room.invc.filter(x => FURN[x.k]).map(x => `<span class="chip ${GF.inv === x.id ? 'on' : ''}" onclick="giftRead();GF.inv='${x.id}';giftForm()">${fprev(x.k, x.col, 0, x.dir)} ${esc(FURN[x.k].name)}</span>`).join('')}</div><p class="muted" style="font-size:.78rem">배치된 가구는 보관함에 넣은 뒤 가능</p>` : '<p class="muted">보관함이 비어 있어요.</p>')
+  const body = GF.kind === 'wear' ? (wears.length ? `<label class="f">옷</label><div class="toggles">${wears.map(w => `<span class="chip ${GF.wear === w.id ? 'on' : ''}" onclick="giftRead();GF.wear='${w.id}';giftForm()">${esc(w.name)}</span>`).join('')}</div><p class="muted" style="font-size:.84rem">보내면 옷장에서 제외 (직접 만든 옷은 복제품)</p>` : '<p class="muted">보낼 옷 없음 (기본 옷 불가)</p>') : GF.kind === 'coin' ? `<label class="f">은화 (가진 은화 ${P.coins})</label><input id="gfAmt" type="number" min="1" max="${P.coins}" value="${GF.amt}">`
+    : GF.kind === 'furn' ? (room.invc.length ? `<label class="f">보관함 가구</label><div class="toggles" style="max-height:200px;overflow:auto">${room.invc.filter(x => FURN[x.k]).map(x => `<span class="chip ${GF.inv === x.id ? 'on' : ''}" onclick="giftRead();GF.inv='${x.id}';giftForm()">${fprev(x.k, x.col, 0, x.dir)} ${esc(FURN[x.k].name)}</span>`).join('')}</div><p class="muted" style="font-size:.84rem">배치된 가구는 보관함에 넣은 뒤 가능</p>` : '<p class="muted">보관함이 비어 있어요.</p>')
     : GF.kind === 'item' ? (myItems.length ? `<label class="f">소지품</label><div class="toggles">${myItems.map(i => `<span class="chip ${GF.item === i.id ? 'on' : ''}" onclick="giftRead();GF.item='${i.id}';giftForm()">${esc(i.name)}</span>`).join('')}</div>` : '<p class="muted">가진 물건이 없어요.</p>') : '';
   modal(`<h2 style="color:var(--gold2);margin-top:0">🎁 ${esc(uname(u))}에게 선물</h2><div class="toggles">${tab('coin', '🪙 은화')}${tab('furn', '🪑 가구')}${tab('item', '🎒 소지품')}${typeof avOn === 'function' && avOn() ? tab('wear', '🧥 옷') : ''}${tab('card', '💌 카드만')}</div>${body}
     <label class="f">메시지 카드 (선택)</label><textarea id="gfMsg" rows="3" maxlength="200" placeholder="한마디 적어 보기">${esc(GF.msg)}</textarea>
@@ -204,10 +204,10 @@ VIEWS.news = () => {
 function newsCard(n) {
   const long = (n.body || '').length > 220 && !NEWS_OPEN[n.id], body = long ? n.body.slice(0, 200) + '…' : n.body || '';
   return `<div class="panel" style="background:linear-gradient(#f4ead2,#e8dcc0);color:#2a1e14;border-color:#8a7050"><div style="border-bottom:2px double #6a5030;padding-bottom:4px;margin-bottom:6px;display:flex;justify-content:space-between;gap:6px;align-items:baseline">
-      <b style="font-size:1.1rem">${esc(n.title)}</b><span style="font-size:.75rem;color:#6a5030;white-space:nowrap">${esc(n.byName || '')} · ${dfmt(n.at)}</span></div>
+      <b style="font-size:1.1rem">${esc(n.title)}</b><span style="font-size:.82rem;color:#6a5030;white-space:nowrap">${esc(n.byName || '')} · ${dfmt(n.at)}</span></div>
     ${n.img ? `<img src="${n.img}" style="max-width:100%;border:1px solid #8a7050;margin-bottom:6px">` : ''}<div style="white-space:pre-wrap;line-height:1.6">${esc(body)}</div>${long ? `<button class="sm" style="margin-top:4px" onclick="NEWS_OPEN['${n.id}']=1;render()">더 보기</button>` : ''}
-    <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:8px">${NEWS_EMO.map(e => { const l = (n.reacts || {})[e] || []; return `<button class="sm ${l.includes(ME.uid) ? 'primary' : ''}" onclick="newsReact('${n.id}','${e}')">${e}${l.length ? ' ' + l.length : ''}</button>`; }).join('')}<span style="font-size:.75rem;color:#6a5030;margin-left:auto">👁 ${(n.reads || []).length}명 읽음</span></div>
-    ${(n.cmts || []).map((c, i) => `<div style="font-size:.85rem;margin-top:4px;border-top:1px dotted #8a7050;padding-top:3px"><b>${esc(c.name)}</b> ${esc(c.t)} <span style="font-size:.7rem;color:#6a5030">${dfmt(c.at)}</span>${c.uid === ME.uid || IS_ADMIN ? ` <a href="#" style="color:#8a3040" onclick="event.preventDefault();newsCmtDel('${n.id}',${i})">✕</a>` : ''}</div>`).join('')}
+    <div class="row" style="gap:4px;flex-wrap:wrap;margin-top:8px">${NEWS_EMO.map(e => { const l = (n.reacts || {})[e] || []; return `<button class="sm ${l.includes(ME.uid) ? 'primary' : ''}" onclick="newsReact('${n.id}','${e}')">${e}${l.length ? ' ' + l.length : ''}</button>`; }).join('')}<span style="font-size:.82rem;color:#6a5030;margin-left:auto">👁 ${(n.reads || []).length}명 읽음</span></div>
+    ${(n.cmts || []).map((c, i) => `<div style="font-size:.85rem;margin-top:4px;border-top:1px dotted #8a7050;padding-top:3px"><b>${esc(c.name)}</b> ${esc(c.t)} <span style="font-size:.78rem;color:#6a5030">${dfmt(c.at)}</span>${c.uid === ME.uid || IS_ADMIN ? ` <a href="#" style="color:#8a3040" onclick="event.preventDefault();newsCmtDel('${n.id}',${i})">✕</a>` : ''}</div>`).join('')}
     <div class="row" style="gap:4px;margin-top:6px"><input id="nc_${n.id}" maxlength="80" placeholder="댓글 (80자)" style="flex:1"><button class="sm" onclick="newsCmt('${n.id}')">달기</button>${IS_ADMIN ? `<button class="sm danger" onclick="newsDel('${n.id}')">🗑</button>` : ''}</div></div>`;
 }
 let NW = null;
@@ -249,7 +249,7 @@ function diaryList() {
   const u = userOf(DYS.uid), mine = DYS.uid === ME.uid, list = DIARIES.filter(d => d.uid === DYS.uid);
   modal(`<div id="diaryBox"><h2 style="color:var(--gold2);margin-top:0">📔 ${esc(u && u.ho ? cname(u.ho) : uname(u))}의 일기장</h2>${mine ? '' : '<p class="muted" style="margin:0 0 6px;font-size:.82rem">몰래 열람 중… 가린 부분은 허락된 사람만</p>'}
     ${mine ? '<button class="primary" style="width:100%;margin-bottom:8px" onclick="diaryEdit()">✍ 새 일기 쓰기</button>' : ''}
-    ${list.map(d => `<div class="item" style="margin:4px 0;cursor:pointer" onclick="diaryRead('${d.id}')"><div><b>${esc(d.title || '무제')}</b><div class="muted" style="font-size:.78rem">${dfmt(d.at)}${(d.segs || []).some(s => s.h != null) ? ' · 🔒 가린 부분 있음' : ''}</div></div><span>›</span></div>`).join('') || '<p class="muted">아직 쓴 일기가 없어요.</p>'}
+    ${list.map(d => `<div class="item" style="margin:4px 0;cursor:pointer" onclick="diaryRead('${d.id}')"><div><b>${esc(d.title || '무제')}</b><div class="muted" style="font-size:.84rem">${dfmt(d.at)}${(d.segs || []).some(s => s.h != null) ? ' · 🔒 가린 부분 있음' : ''}</div></div><span>›</span></div>`).join('') || '<p class="muted">아직 쓴 일기가 없어요.</p>'}
     <button style="width:100%;margin-top:8px" onclick="closeModal()">닫기</button></div>`);
 }
 function diaryListRefresh() { if (DYS.open) return; diaryList(); }
@@ -259,10 +259,10 @@ async function diaryRead(id) {
   const can = sec && (d.uid === ME.uid || IS_ADMIN || (sec.who || []).includes(ME.uid)), mine = d.uid === ME.uid;
   const html = (d.segs || []).map(s => s.h != null ? (can ? `<span style="background:#e8d8a0;color:#4a2a1a;border-bottom:1px dashed #a07030" title="가린 부분">${esc((sec.parts || [])[s.h] || '')}</span>` : `<span style="background:#1a1210;color:#1a1210;border-radius:2px;letter-spacing:-1px" title="가려져 있어요">${'█'.repeat(Math.max(2, Math.min(40, s.n || 6)))}</span>`) : esc(s.t)).join('');
   modal(`<div id="diaryBox"><button class="sm" onclick="DYS.open=null;diaryList()">← 목록</button>
-    <div style="margin-top:8px;background:#f4ead2;color:#2a1e14;padding:12px;border-radius:6px;box-shadow:inset 0 0 0 1px #c8b088"><div style="display:flex;justify-content:space-between;border-bottom:1px solid #c8b088;margin-bottom:8px;padding-bottom:4px"><b>${esc(d.title || '무제')}</b><span style="font-size:.75rem;color:#6a5030">${dfmt(d.at)}</span></div>
+    <div style="margin-top:8px;background:#f4ead2;color:#2a1e14;padding:12px;border-radius:6px;box-shadow:inset 0 0 0 1px #c8b088"><div style="display:flex;justify-content:space-between;border-bottom:1px solid #c8b088;margin-bottom:8px;padding-bottom:4px"><b>${esc(d.title || '무제')}</b><span style="font-size:.82rem;color:#6a5030">${dfmt(d.at)}</span></div>
     <div style="white-space:pre-wrap;line-height:1.8;font-size:.95rem">${html}</div></div>
-    ${mine ? `<p class="muted" style="font-size:.78rem;margin:6px 0">🔒 가린 부분을 볼 수 있는 사람: ${sec && (sec.who || []).length ? sec.who.map(w => esc(uname(userOf(w)))).join(', ') : '나만'}</p><div class="row" style="gap:6px"><button onclick="diaryEdit('${id}')">✏ 고치기</button><button class="danger" onclick="diaryDel('${id}')">🗑 지우기</button></div>`
-      : can && (d.segs || []).some(s => s.h != null) ? '<p class="muted" style="font-size:.78rem;margin:6px 0">🔓 가린 부분을 볼 수 있도록 허락받아요.</p>' : ''}</div>`);
+    ${mine ? `<p class="muted" style="font-size:.84rem;margin:6px 0">🔒 가린 부분을 볼 수 있는 사람: ${sec && (sec.who || []).length ? sec.who.map(w => esc(uname(userOf(w)))).join(', ') : '나만'}</p><div class="row" style="gap:6px"><button onclick="diaryEdit('${id}')">✏ 고치기</button><button class="danger" onclick="diaryDel('${id}')">🗑 지우기</button></div>`
+      : can && (d.segs || []).some(s => s.h != null) ? '<p class="muted" style="font-size:.84rem;margin:6px 0">🔓 가린 부분을 볼 수 있도록 허락받아요.</p>' : ''}</div>`);
 }
 async function diaryEdit(id) {
   const d = id ? DIARIES.find(x => x.id === id) : null; let text = '', who = [];
@@ -272,7 +272,7 @@ async function diaryEdit(id) {
     <label class="f">제목</label><input id="dyT" maxlength="40" value="${esc(d ? d.title : '')}" placeholder="예: 비 오는 밤">
     <label class="f">내용</label><textarea id="dyB" rows="9" maxlength="4000" placeholder="캐릭터의 하루를 적어 보기">${esc(text)}</textarea>
     <div class="row" style="gap:6px;margin-top:4px;flex-wrap:wrap"><button class="sm" onclick="diaryWrap()">🔒 고른 부분 가리기</button><button class="sm" onclick="diaryUnwrap()">🔓 가림 풀기</button><button class="sm" onclick="diaryWrapAll()">📕 전부 가리기</button></div>
-    <p class="muted" style="font-size:.78rem;margin:4px 0">글자 선택 → 「가리기」 · 남에게는 ███</p>
+    <p class="muted" style="font-size:.84rem;margin:4px 0">글자 선택 → 「가리기」 · 남에게는 ███</p>
     <label class="f">가린 부분을 볼 수 있는 사람 <span class="muted">(아무도 안 고르면 나만)</span></label>
     <div class="toggles">${ppl.map(u => `<label class="chip"><input type="checkbox" class="dyW" value="${u.id}" ${who.includes(u.id) ? 'checked' : ''} style="width:auto;margin:0 4px 0 0;vertical-align:middle">${esc(u.ho ? cname(u.ho) : uname(u))}</label>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button onclick="DYS.open=null;diaryList()">취소</button><button class="primary" onclick="diarySave('${id || ''}')">저장</button></div></div>`);

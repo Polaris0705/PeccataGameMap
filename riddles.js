@@ -14,7 +14,7 @@ let RID_TAB = 'list';
 const ridAnsTxt = r => r.type === 'choice' ? `${r.ans + 1}번 · ${(r.choices || [])[r.ans] || ''}` : r.type === 'time' ? ridTimeTxt(r.ans) : r.type === 'text' ? [].concat(r.ans || []).join(' / ') : r.ans + (r.unit || '');
 function ridItemHtml(r, i) {
   const k = 'rid_' + r.id, done = dataPlayers().filter(({ p }) => ((p.riddles || {})[r.id] || {}).solved).length, isBase = RIDDLE_BASE.some(b => b.id === r.id);
-  return `<details class="card" style="margin:6px 0${r.off ? ';opacity:.6' : ''}" ${KD_OPEN.has(k) ? 'open' : ''} ontoggle="KD_OPEN[this.open ? 'add' : 'delete']('${k}')"><summary style="cursor:pointer"><b>${i + 1}. ${esc(r.room)}</b> <span class="muted" style="font-size:.8rem">${[r.off ? '꺼짐' : '', RID_TYPES[r.type] || '', r.reward + ' 은화', done + '명 해결', isBase ? '' : '새로 만든 것'].filter(Boolean).join(' · ')}</span></summary>
+  return `<details class="card" style="margin:6px 0${r.off ? ';opacity:.6' : ''}" ${KD_OPEN.has(k) ? 'open' : ''} ontoggle="KD_OPEN[this.open ? 'add' : 'delete']('${k}')"><summary style="cursor:pointer"><b>${i + 1}. ${esc(r.room)}</b> <span class="muted" style="font-size:.85rem">${[r.off ? '꺼짐' : '', RID_TYPES[r.type] || '', r.reward + ' 은화', done + '명 해결', isBase ? '' : '새로 만든 것'].filter(Boolean).join(' · ')}</span></summary>
     <p style="white-space:pre-wrap;margin:8px 0;font-size:.9rem">${esc(r.q)}</p>
     ${r.type === 'choice' ? `<p class="muted" style="margin:4px 0;font-size:.85rem">${(r.choices || []).map((c, j) => `${j + 1}. ${esc(c)}`).join('<br>')}</p>` : ''}
     <p style="margin:4px 0;font-size:.88rem">정답: <b>${esc(ridAnsTxt(r))}</b></p>
@@ -25,9 +25,9 @@ function ridStatHtml() {
   const ps = dataPlayers().filter(x => x.u.ho); if (!ps.length) return '<p class="muted">HO를 맡은 사람이 없어요.</p>';
   if (!RIDDLE_ALL.length) return '<p class="muted">수수께끼가 없어요.</p>';
   const cell = (r, p) => { const s = (p.riddles || {})[r.id] || {}, held = (p.notes || []).some(n => n.id === r.id), sub = [s.wrong ? `오답 ${s.wrong}` : '', s.hints ? `힌트 ${s.hints}` : ''].filter(Boolean).join('<br>');
-    return `<td style="text-align:center;white-space:nowrap">${s.solved ? '<b style="color:var(--gold2)">✦</b>' : held ? '📜' : '<span class="muted">-</span>'}${sub ? `<div class="muted" style="font-size:.72rem">${sub}</div>` : ''}</td>`; };
+    return `<td style="text-align:center;white-space:nowrap">${s.solved ? '<b style="color:var(--gold2)">✦</b>' : held ? '📜' : '<span class="muted">-</span>'}${sub ? `<div class="muted" style="font-size:.8rem">${sub}</div>` : ''}</td>`; };
   return `<p class="muted" style="margin:0 0 6px">✦ 해결 · 📜 쪽지를 가지고 있어요 · - 아직 못 받았어요</p>
-   <div style="overflow-x:auto"><table><tr><th>수수께끼</th>${ps.map(({ u }) => `<th style="text-align:center;white-space:nowrap">${esc(uname(u))}<div class="muted" style="font-size:.72rem;font-weight:400">${esc(u.ho)}</div></th>`).join('')}</tr>
+   <div style="overflow-x:auto"><table><tr><th>수수께끼</th>${ps.map(({ u }) => `<th style="text-align:center;white-space:nowrap">${esc(uname(u))}<div class="muted" style="font-size:.8rem;font-weight:400">${esc(u.ho)}</div></th>`).join('')}</tr>
    ${RIDDLE_ALL.map((r, i) => `<tr${r.off ? ' style="opacity:.55"' : ''}><td style="white-space:nowrap">${i + 1}. ${esc(r.room)}${r.off ? ' (꺼짐)' : ''}</td>${ps.map(({ p }) => cell(r, p)).join('')}</tr>`).join('')}
    <tr><td><b>해결</b></td>${ps.map(({ p }) => `<td style="text-align:center;white-space:nowrap"><b>${ridSolved(p)}/${RIDDLES.length}</b></td>`).join('')}</tr>
    <tr><td>숨겨진 방</td>${ps.map(({ p }) => `<td style="text-align:center">${p.secret ? '🗝' : '<span class="muted">-</span>'}</td>`).join('')}</tr></table></div>`;
@@ -74,7 +74,7 @@ function ridEdit(id) {
   const r = RIDDLE_ALL.find(x => x.id === id) || { room: '', type: 'choice', q: '', ans: null, choices: [], hints: [], reward: 30 }, is = t => r.type === t;
   const cs = is('choice') ? (r.choices || []).slice() : []; while (cs.length < 4 && (!id || !is('choice'))) cs.push('');
   modal(`<h2 style="color:var(--gold2);margin-top:0">${id ? '수수께끼 편집' : '새 수수께끼'}</h2>
-    ${id ? '<p class="muted" style="font-size:.8rem;margin:0">이미 푼 PL의 해결 기록은 그대로 있어요.</p>' : ''}
+    ${id ? '<p class="muted" style="font-size:.85rem;margin:0">이미 푼 PL의 해결 기록은 그대로 있어요.</p>' : ''}
     <label class="f">장소 (쪽지 이름에 나와요)</label><input id="rdR" maxlength="30" value="${esc(r.room)}" placeholder="예: 서재">
     <label class="f">문제</label><textarea id="rdQ" rows="6" maxlength="2000">${esc(r.q)}</textarea>
     <label class="f">유형</label><select id="rdT" onchange="ridTypeShow()">${Object.entries(RID_TYPES).map(([k, l]) => `<option value="${k}" ${is(k) ? 'selected' : ''}>${l}</option>`).join('')}</select>
@@ -105,7 +105,7 @@ function ridSecretEdit() {
     <label class="f">제목</label><input id="rsT" maxlength="40" value="${esc(RID_SECRET.title)}">
     <label class="f">글</label><textarea id="rsX" rows="8" maxlength="3000">${esc(RID_SECRET.text)}</textarea>
     <label class="f">보상 (은화)</label><input id="rsW" type="number" min="0" max="5000" value="${RID_SECRET.reward}">
-    <p class="muted" style="font-size:.8rem">이미 연 PL은 바뀐 글을 볼 수 있지만 보상을 다시 받지는 않아요.</p>
+    <p class="muted" style="font-size:.85rem">이미 연 PL은 바뀐 글을 볼 수 있지만 보상을 다시 받지는 않아요.</p>
     <div class="row" style="margin-top:12px"><button onclick="ridSecretReset()">기본값 넣기</button><button onclick="closeModal()">취소</button><button class="primary" onclick="ridSecretSave()">저장</button></div>`);
 }
 function ridSecretReset() { $('#rsT').value = RID_SECRET_BASE.title; $('#rsX').value = RID_SECRET_BASE.text; $('#rsW').value = RID_SECRET_BASE.reward; }
@@ -120,7 +120,7 @@ function kdGiveNote(uid) {
   const u = userOf(uid), pool = notePool(progOf(uid)); if (!pool.length) return toast('줄 수 있는 쪽지가 없어요 (모두 풀었거나 이미 가지고 있어요)');
   modal(`<h2 style="color:var(--gold2);margin-top:0">📜 ${esc(uname(u))}에게 쪽지 주기</h2><p class="muted" style="margin:0 0 6px">아직 안 풀었고 가지고 있지 않은 것만 나와요.</p>
     <button class="primary" onclick="ridGive('${uid}','')">🎲 아무거나 주기</button>
-    <div style="max-height:50vh;overflow:auto;margin-top:8px">${pool.map(r => `<div class="item" style="margin:4px 0"><div style="min-width:0"><b>${esc(r.room)}</b> <span class="muted" style="font-size:.78rem">${RID_TYPES[r.type]} · ${r.reward} 은화</span><div class="muted" style="font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.q)}</div></div><button class="sm" style="flex:0 0 auto" onclick="ridGive('${uid}','${r.id}')">주기</button></div>`).join('')}</div>
+    <div style="max-height:50vh;overflow:auto;margin-top:8px">${pool.map(r => `<div class="item" style="margin:4px 0"><div style="min-width:0"><b>${esc(r.room)}</b> <span class="muted" style="font-size:.84rem">${RID_TYPES[r.type]} · ${r.reward} 은화</span><div class="muted" style="font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.q)}</div></div><button class="sm" style="flex:0 0 auto" onclick="ridGive('${uid}','${r.id}')">주기</button></div>`).join('')}</div>
     <button style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 async function ridGive(uid, id) {

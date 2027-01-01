@@ -72,7 +72,7 @@ VIEWS.kart = () => {
   const body = ART_TAB === 'furn' ? artFurnHtml() : ART_TAB === 'item' ? artItemHtml() : ART_TAB === 'pic' ? artPicHtml() : artStaticHtml(ART_TAB);
   return `<style>.artg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}.artc{background:var(--inbg);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;min-width:0}
    .artth{display:inline-block;background:#2a2420 no-repeat center/contain;image-rendering:pixelated;border-radius:4px;vertical-align:middle;color:#888;line-height:64px}
-   .artn{font-size:.82rem;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.artsub{font-size:.72rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+   .artn{font-size:.82rem;font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}.artsub{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
    .artb{display:flex;gap:3px;justify-content:center;flex-wrap:wrap;margin-top:4px}.artb button{padding:2px 6px;min-width:0}</style>
   <div class="panel"><div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px"><h2 style="margin:0">🎨 도트 관리</h2><button class="sm" onclick="go('kdata')">← 데이터 관리</button></div>
    <p class="muted" style="margin:6px 0">🎨 고치기 · ⬇ 받기(PNG) · ⬆ 올리기 · ↺ 원래대로. 바꾼 그림은 모든 사람 화면에 바로 적용돼요.</p>
@@ -88,7 +88,7 @@ function artFurnFront(k) { const f = FURN[k]; if (f.custom) { const d = CFURN.fi
   const o = FOV[k] || {}, p = o.pics || {}, i = [0, 1, 2, 9, 8].find(j => p[j]); return i == null ? [null, 1] : [p[i], (o.picN || {})[i] || 1]; }
 function artFurnHtml() {
   const L = artFurnList();
-  return `<p class="muted" style="font-size:.8rem;margin:0 0 6px">고치기는 가구 그림 창(방향별)으로 열려요. 올리기는 앞모습을 바꿔서 그 창을 열어 줘요 (저장을 눌러야 적용). 여러 가구를 한 번에 받고 올리려면 <a href="javascript:void 0" onclick="dioOpen()" style="color:var(--gold2)">📦 한번에 내보내기 · 불러오기</a>.</p>
+  return `<p class="muted" style="font-size:.85rem;margin:0 0 6px">고치기는 가구 그림 창(방향별)으로 열려요. 올리기는 앞모습을 바꿔서 그 창을 열어 줘요 (저장을 눌러야 적용). 여러 가구를 한 번에 받고 올리려면 <a href="javascript:void 0" onclick="dioOpen()" style="color:var(--gold2)">📦 한번에 내보내기 · 불러오기</a>.</p>
   <div class="artg">${L.map(([k, f]) => { const [u, n] = artFurnFront(k), cus = !!f.custom, changed = !cus && FOV[k] && Object.keys(FOV[k].pics || {}).some(d => typeof isBasePic === 'function' && !isBasePic(k, d, FOV[k].pics[d]));
     return artCard(artThumb(u, n, 64), f.name || k, cus ? '직접 만든 가구' : changed ? '바꾼 그림' : '기본 그림',
       artBtn('🎨', '고치기', cus ? `cfEdit('${k.slice(3)}')` : `OVD=null;ovEdit('${k}')`) + artBtn('⬇', '받기', `artFurnDown('${k}')`) + artBtn('⬆', '올리기', `artFurnUp('${k}')`)); }).join('') || '<p class="muted">찾는 가구가 없어요.</p>'}</div>`;
@@ -110,7 +110,7 @@ function artItemRows() {
 }
 function artItemHtml() {
   const R = artItemRows();
-  return `<p class="muted" style="font-size:.8rem;margin:0 0 6px">아이템 양식을 고쳐도 이미 나눠 준 물건 그림은 그대로예요. 나눠 준 물건은 따로 고쳐 주세요.</p>
+  return `<p class="muted" style="font-size:.85rem;margin:0 0 6px">아이템 양식을 고쳐도 이미 나눠 준 물건 그림은 그대로예요. 나눠 준 물건은 따로 고쳐 주세요.</p>
   <div class="artg">${R.map(({ col, d, sub }) => artCard(typeof itemPic === 'function' && d.img ? `<span class="artth" style="width:64px;height:64px;display:inline-flex;align-items:center;justify-content:center;background:#2a2420">${itemPic(d, 60)}</span>` : artThumb(null, 1, 64), d.name || '(이름 없음)', esc(sub),
     artBtn('🎨', '고치기', `artItemEdit('${col}','${d.id}')`) + artBtn('⬇', '받기', `artItemDown('${col}','${d.id}')`) + artBtn('⬆', '올리기', `artItemUp('${col}','${d.id}')`))).join('') || '<p class="muted">그림이 있는 아이템이 없어요.</p>'}</div>`;
 }
@@ -128,7 +128,7 @@ function artPicRows() { const out = []; (typeof dataPlayers === 'function' ? dat
   (room.items || []).forEach(it => { const f = FURN[it.k]; if (it.img && f && f.pic) out.push({ u, it, f }); }); }); return out.filter(r => artMatch(uname(r.u) + ' ' + (r.f.name || ''))); }
 function artPicHtml() {
   const R = artPicRows();
-  return `<p class="muted" style="font-size:.8rem;margin:0 0 6px">PL이 방 액자에 넣은 그림이에요. 고치면 그 PL 방에 바로 적용돼요.</p>
+  return `<p class="muted" style="font-size:.85rem;margin:0 0 6px">PL이 방 액자에 넣은 그림이에요. 고치면 그 PL 방에 바로 적용돼요.</p>
   <div class="artg">${R.map(({ u, it, f }) => artCard(`<span class="artth" style="width:64px;height:64px;background-image:url('${it.img}');${it.imgMs ? 'background-size:100% auto;background-position:0 0;' : ''}"></span>`, uname(u), esc(f.name) + (it.imgMs ? ' · 움직임' : ''),
     artBtn('🎨', '고치기', `artPicEdit('${u.id}','${it.id}')`) + artBtn('⬇', '받기', `artPicDown('${u.id}','${it.id}')`) + artBtn('⬆', '올리기', `artPicUp('${u.id}','${it.id}')`) + artBtn('🗑', '그림 빼기', `artPicDel('${u.id}','${it.id}')`))).join('') || '<p class="muted">액자에 그림을 넣은 방이 없어요.</p>'}</div>`;
 }
@@ -151,7 +151,7 @@ function artPicDel(uid, id) { if (!confirm('이 액자에서 그림을 뺄까요
 function artStaticHtml(g) {
   const G = ART_STATIC[g]; if (!G) return '';
   const F = G.files.filter(p => artMatch(artName(p) + ' ' + artLabel(g, artName(p))));
-  return `${g === 'fortune' ? '<p class="muted" style="font-size:.8rem;margin:0 0 6px">🔮 운세 카드는 올린 그림을 크게 그대로 써서 <b>카드 전체가 그 그림</b>이 돼요 (숫자 · 죄 이름은 아래에 작게). 원래대로를 누르면 도트 카드로 돌아가요.</p>' : ''}<p class="muted" style="font-size:.8rem;margin:0 0 6px">올린 그림은 원래 크기에 맞춰 줄이거나 가운데에 놓아요. 512칸보다 큰 그림은 도트 편집기로는 못 고치고 받기 · 올리기만 돼요.</p>
+  return `${g === 'fortune' ? '<p class="muted" style="font-size:.85rem;margin:0 0 6px">🔮 운세 카드는 올린 그림을 크게 그대로 써서 <b>카드 전체가 그 그림</b>이 돼요 (숫자 · 죄 이름은 아래에 작게). 원래대로를 누르면 도트 카드로 돌아가요.</p>' : ''}<p class="muted" style="font-size:.85rem;margin:0 0 6px">올린 그림은 원래 크기에 맞춰 줄이거나 가운데에 놓아요. 512칸보다 큰 그림은 도트 편집기로는 못 고치고 받기 · 올리기만 돼요.</p>
   <div class="artg">${F.map(p => { const id = artId(p), ov = ART_OV[id];
     return artCard(artThumb(artUrl(p), ART_FRAMES[p] || 1, 64), artLabel(g, artName(p)), `${artName(p)} · ${ov ? '바꾼 그림' : '기본'}`,
       artBtn('🎨', '고치기', `artStEdit('${AQ(p)}')`) + artBtn('⬇', '받기', `artDown(artUrl('${AQ(p)}'),'${AQ(g + '_' + artName(p))}')`) + artBtn('⬆', '올리기', `artStUp('${AQ(p)}')`) + (ov ? artBtn('↺', '원래대로', `artStReset('${AQ(p)}')`) : '')); }).join('')}</div>`;

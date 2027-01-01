@@ -22,7 +22,7 @@ body.lay-m header.top{flex-wrap:nowrap;padding:4px 0 8px;margin-bottom:10px;gap:
 body.lay-m header.top h1{font-size:1.05rem;letter-spacing:.06em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 body.lay-m .who{flex-wrap:nowrap;gap:6px;font-size:.82rem;margin-left:auto}
 body.lay-m .who>*{white-space:nowrap;flex-shrink:0}
-body.lay-m .who .demo{font-size:.66rem;padding:2px 6px}
+body.lay-m .who .demo{font-size:.78rem;padding:2px 6px}
 body.lay-m header.top h1{flex:1 1 auto}
 body.lay-m .pbtn{padding:2px;border-radius:50%;font-size:0;gap:0}
 body.lay-m .pbtn>span:not(.pav){display:none}
@@ -32,7 +32,7 @@ body.lay-m .panel h2{font-size:1.08rem}
 body.lay-m #view button{min-height:38px}
 body.lay-m #view button.sm{min-height:32px}
 #botbar{position:fixed;left:0;right:0;bottom:0;z-index:25;display:grid;grid-template-columns:repeat(5,1fr);background:var(--panel);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-#botbar button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:10px;color:var(--muted);font-size:.7rem;min-height:52px;position:relative;box-shadow:none}
+#botbar button{border:none;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 4px;border-radius:10px;color:var(--muted);font-size:.78rem;min-height:52px;position:relative;box-shadow:none}
 #botbar button .bi{font-size:1.3rem;line-height:1;filter:grayscale(.6);opacity:.8}
 #botbar button.on{color:var(--wine2);font-weight:700}
 #botbar button.on .bi{filter:none;opacity:1}
@@ -74,12 +74,12 @@ body.lay-d #app>nav,body.lay-d #app>.navlabel{display:none!important}
 #sidenav .pbtn small{display:block}
 #sidenav .pdrop{left:0!important;right:auto!important;min-width:100%}
 #sidenav .coin{font-size:1rem}
-#sidenav .sgrp{font-size:.78rem;color:var(--muted);margin:14px 8px 4px}
+#sidenav .sgrp{font-size:.84rem;color:var(--muted);margin:14px 8px 4px}
 #sidenav .sbtn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:none;background:none;box-shadow:none;padding:9px 10px;border-radius:9px;font-size:.92rem;position:relative;margin:1px 0}
 #sidenav .sbtn .bi{width:1.4em;text-align:center;font-size:1.05rem}
 #sidenav .sbtn:hover:not(.on){background:var(--panel2)}
 #sidenav .sbtn.on{background:var(--wine);color:#fff;font-weight:700}
-#sidenav .sbtn .cnt{margin-left:auto;font-size:.75rem;background:var(--wine2);color:#fff;border-radius:9px;padding:0 7px;line-height:1.5}
+#sidenav .sbtn .cnt{margin-left:auto;font-size:.82rem;background:var(--wine2);color:#fff;border-radius:9px;padding:0 7px;line-height:1.5}
 #sidenav .sbtn.on .cnt{background:#fff;color:var(--wine)}
 #sidenav .sbtn .lay-bd{position:static;margin-left:auto}
 #sidenav .sbtn.on .lay-bd,#moresheet .g button.on .lay-bd{background:#fff}

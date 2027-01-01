@@ -2188,7 +2188,7 @@ VIEWS.room = () => {
   const selItem = RM.sel && RM.sel.startsWith('id:') ? room.items.find(i => 'id:' + i.id === RM.sel) : null;
   const selInv = RM.sel && RM.sel.startsWith('inv:') ? room.invc.find(x => 'inv:' + x.id === RM.sel) : null;
   const group = {}; room.invc.forEach(x => { if (FURN[x.k]) (group[x.k] = group[x.k] || []).push(x); });
-  return `${RAS ? `<div class="panel" style="border-color:var(--gold);padding:8px 12px"><b>🛠 KP 방 관리 중</b> <span class="muted">· ${esc(uname(USERS.find(u => u.id === RAS) || {}))}님의 방이에요. 가구 · 벽지 · 증축 · 염료가 모두 무료예요. 다 고치면 「관리 끝」을 눌러 주세요.</span></div>` : ''}<div class="panel roompanel">
+  return `${RM.edit ? '' : nowCard()}${RAS ? `<div class="panel" style="border-color:var(--gold);padding:8px 12px"><b>🛠 KP 방 관리 중</b> <span class="muted">· ${esc(uname(USERS.find(u => u.id === RAS) || {}))}님의 방이에요. 가구 · 벽지 · 증축 · 염료가 모두 무료예요. 다 고치면 「관리 끝」을 눌러 주세요.</span></div>` : ''}<div class="panel roompanel">
    <div class="row" style="justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
      <h2 style="margin:0">${RAS ? '🛠' : '🏠'} ${esc(roomTitle(RUID()))}</h2>
      <span class="muted">❤ ${likes} · 📖 ${GUESTBOOK.filter(g => g.owner === RUID()).length}${RAS ? '' : ` · 🎨 염료 ${room.dye}`}</span>${typeof fortBadge === 'function' && !RAS ? fortBadge(P, true) : ''}</div>
@@ -2379,8 +2379,8 @@ let CM = null;
 function colorModal(o) { CM = o; cmDraw(); }
 function cmDraw() {
   const o = CM; if (!o) return;
-  const rows = o.parts.map(([s, label]) => `<div style="margin:8px 0"><b>${label}</b> <span class="muted" style="font-size:.8rem">${o.cols[s]}</span>
-     <div class="swrow">${fpalList().map(h => `<button class="sw ${o.cols[s] === h ? 'on' : ''}" style="background:${h}" onclick="CM.cols['${s}']='${h}';(CM.tch=CM.tch||{})['${s}']=1;cmDraw()"></button>`).join('')}<label class="sw swc" title="직접 고르기"><input type="color" value="${o.cols[s]}" oninput="CM.cols['${s}']=this.value;(CM.tch=CM.tch||{})['${s}']=1;cmPrev()" onchange="cmDraw()">＋</label><button class="sm" title="이 색을 내 팔레트에 저장" style="padding:2px 6px;font-size:.75rem;align-self:center" onclick="cmPalAdd('${s}')">저장</button></div></div>`).join('');
+  const rows = o.parts.map(([s, label]) => `<div style="margin:8px 0"><b>${label}</b> <span class="muted" style="font-size:.85rem">${o.cols[s]}</span>
+     <div class="swrow">${fpalList().map(h => `<button class="sw ${o.cols[s] === h ? 'on' : ''}" style="background:${h}" onclick="CM.cols['${s}']='${h}';(CM.tch=CM.tch||{})['${s}']=1;cmDraw()"></button>`).join('')}<label class="sw swc" title="직접 고르기"><input type="color" value="${o.cols[s]}" oninput="CM.cols['${s}']=this.value;(CM.tch=CM.tch||{})['${s}']=1;cmPrev()" onchange="cmDraw()">＋</label><button class="sm" title="이 색을 내 팔레트에 저장" style="padding:2px 6px;font-size:.82rem;align-self:center" onclick="cmPalAdd('${s}')">저장</button></div></div>`).join('');
   modal(`<div class="cmodal"><h2 style="color:var(--gold2);margin-top:0">🎨 ${esc(o.title)}</h2>
    <div style="text-align:center;background:#1a1210;padding:8px;margin-bottom:6px"><canvas id="cmPrev" width="${o.pw * 2}" height="${o.ph * 2}" style="height:${Math.min(150, o.ph * 1.6)}px;image-rendering:pixelated"></canvas></div>
    ${o.pe ? cmPalEditHtml() : rows}<p class="muted" style="margin:6px 0">${o.pe ? '' : o.note || ''}</p>
@@ -2399,10 +2399,10 @@ function cmPalAdd(s) { if (!CM) return; const h = (CM.cols[s] || '').toLowerCase
   if (f.mine.includes(h)) return toast('이미 팔레트에 있는 색이에요'); if (f.mine.length >= 36) return toast('내 색은 36개까지예요'); f.mine.push(h); fpalSet(f); sfx('tap'); toast('팔레트에 저장했어요'); cmDraw(); }
 function cmPalEditHtml() {
   const f = fpal(), sw = (h, on, act, extra) => `<span style="display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:2px"><button class="sw" style="background:${h};${on ? '' : 'opacity:.25;'}" title="${h}" onclick="${act}"></button>${extra || ''}</span>`;
-  return `<div style="margin:6px 0"><b>기본 색</b> <span class="muted" style="font-size:.8rem">누르면 숨기기 / 다시 보이기</span>
+  return `<div style="margin:6px 0"><b>기본 색</b> <span class="muted" style="font-size:.85rem">누르면 숨기기 / 다시 보이기</span>
     <div class="swrow" style="flex-wrap:wrap">${SWATCH.map(h => sw(h, !f.hide.includes(h), `cmPalHide('${h}')`)).join('')}</div></div>
-   <div style="margin:6px 0"><b>내 색</b> <span class="muted" style="font-size:.8rem">${f.mine.length}/36 · 색 고르기 화면의 「저장」으로 추가</span>
-    <div class="swrow" style="flex-wrap:wrap">${f.mine.map((h, i) => sw(h, true, '', `<span style="font-size:.7rem;white-space:nowrap"><a href="javascript:void 0" onclick="cmPalMove(${i},-1)">◀</a> <a href="javascript:void 0" onclick="cmPalDel(${i})">✕</a> <a href="javascript:void 0" onclick="cmPalMove(${i},1)">▶</a></span>`)).join('') || '<span class="muted">아직 없어요</span>'}
+   <div style="margin:6px 0"><b>내 색</b> <span class="muted" style="font-size:.85rem">${f.mine.length}/36 · 색 고르기 화면의 「저장」으로 추가</span>
+    <div class="swrow" style="flex-wrap:wrap">${f.mine.map((h, i) => sw(h, true, '', `<span style="font-size:.78rem;white-space:nowrap"><a href="javascript:void 0" onclick="cmPalMove(${i},-1)">◀</a> <a href="javascript:void 0" onclick="cmPalDel(${i})">✕</a> <a href="javascript:void 0" onclick="cmPalMove(${i},1)">▶</a></span>`)).join('') || '<span class="muted">아직 없어요</span>'}
      <label class="sw swc" title="새 색 추가"><input type="color" value="#888888" onchange="cmPalNew(this.value)">＋</label></div></div>
    <div class="row" style="gap:6px"><button class="sm" onclick="cmPalReset()">처음 팔레트로</button></div>`;
 }
@@ -2471,8 +2471,8 @@ function openFurnShop() {
   } else {
     list = Object.entries(FURN).filter(([k, f]) => f.cat === SHOPTAB && !f.hidden).map(([k, f]) => `<div class="item" style="margin:6px 0">
       <div style="width:84px;text-align:center;flex:0 0 84px">${fprev(k, null, 84)}</div>
-      <div style="flex:1;margin-left:8px"><b>${f.name}</b>${owned(k) ? ` <span class="badge">보유 ${owned(k)}</span>` : ''}<div class="muted" style="font-size:.8rem;line-height:1.3">${f.wall ? f.w + '칸' : fw(k) + '×' + fd(k) + '칸'}${f.dirs ? ' · 4방향' : ''}</div>
-      ${f.eff ? `<div style="color:var(--gold2);font-size:.85rem">✨ ${f.eff}</div>` : ''}${Object.keys(f.parts || {}).length ? `<div class="muted" style="font-size:.78rem">색: ${Object.values(f.parts || {}).map(([n]) => PN[n] || n).join(' · ')}</div>` : f.custom ? '<div class="muted" style="font-size:.78rem">✏ 저택에서 만든 가구</div>' : ''}</div>
+      <div style="flex:1;margin-left:8px"><b>${f.name}</b>${owned(k) ? ` <span class="badge">보유 ${owned(k)}</span>` : ''}<div class="muted" style="font-size:.85rem;line-height:1.3">${f.wall ? f.w + '칸' : fw(k) + '×' + fd(k) + '칸'}${f.dirs ? ' · 4방향' : ''}</div>
+      ${f.eff ? `<div style="color:var(--gold2);font-size:.85rem">✨ ${f.eff}</div>` : ''}${Object.keys(f.parts || {}).length ? `<div class="muted" style="font-size:.84rem">색: ${Object.values(f.parts || {}).map(([n]) => PN[n] || n).join(' · ')}</div>` : f.custom ? '<div class="muted" style="font-size:.84rem">✏ 저택에서 만든 가구</div>' : ''}</div>
       <button onclick="buyFurn('${k}')" ${P.coins < price(f.cost) ? 'disabled' : ''}>${price(f.cost)} 은화</button></div>`).join('');
   }
   modal(`<h2 style="color:var(--gold2);margin-top:0">🛒 저택 가구점</h2><p class="muted" style="margin:0 0 6px">보유 은화 <b>${P.coins}</b> · 염료 ${room.dye}${mySin() === 'envy' ? ' · ' + sinName('envy') + '의 눈썰미로 10% 할인 중' : ''}</p>

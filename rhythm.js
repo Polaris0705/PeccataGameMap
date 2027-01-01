@@ -103,20 +103,20 @@ function rDecor(out, diff, N, key, auto, beat) {
 /* ---------- 고르는 화면 ---------- */
 VIEWS.silver = () => {
   const songs = SONGS.filter(s => s.yt), cur = songs.find(s => s.id === RSEL.song);
-  const sbtn = (id, ic, t, sub) => `<button class="item" style="width:100%;margin:4px 0;text-align:left;${RSEL.song === id ? 'border-color:var(--gold2);background:var(--panel2)' : ''}" onclick="RSEL.song='${id}';rSave();render()"><div><b>${ic} ${esc(t)}</b><div class="muted" style="font-size:.78rem">${sub}</div></div>${RSEL.song === id ? '<b style="color:var(--gold2)">✓</b>' : ''}</button>`;
+  const sbtn = (id, ic, t, sub) => `<button class="item" style="width:100%;margin:4px 0;text-align:left;${RSEL.song === id ? 'border-color:var(--gold2);background:var(--panel2)' : ''}" onclick="RSEL.song='${id}';rSave();render()"><div><b>${ic} ${esc(t)}</b><div class="muted" style="font-size:.84rem">${sub}</div></div>${RSEL.song === id ? '<b style="color:var(--gold2)">✓</b>' : ''}</button>`;
   return `<div class="panel"><h2>🍴 은식기 닦기</h2><div id="rsel"><p class="muted">식기가 놋쇠 봉에 닿을 때 그 줄을 눌러요 (키보드도 돼요) · ${capTxt('silver')}</p>
    <h3>🎵 노래</h3>${sbtn('', '🔔', '노래 없이', '기본 박자 · 40초')}
    ${songs.map(s => sbtn(s.id, s.notes && s.notes.length ? '🎙' : '🎵', s.title || '제목 없음', `${s.notes && s.notes.length ? '녹화한 박자' : 'BPM ' + s.bpm} · ${s.len || 60}초`)).join('')}
-   ${!songs.length ? '<p class="muted" style="font-size:.8rem">아래 🎵 노래 관리에서 노래를 넣으면 여기에 나와요.</p>' : ''}
+   ${!songs.length ? '<p class="muted" style="font-size:.85rem">아래 🎵 노래 관리에서 노래를 넣으면 여기에 나와요.</p>' : ''}
    <h3>난이도</h3><div class="toggles">${Object.entries(RDIFF).map(([k, d]) => `<button class="${RSEL.diff === k ? 'on' : ''}" onclick="RSEL.diff='${k}';rSave();render()">${d.n}</button>`).join('')}</div>
    <h3>특수 노트</h3><div class="toggles"><button class="${RSEL.hold !== false ? 'on' : ''}" onclick="RSEL.hold=RSEL.hold===false;rSave();render()">꾹 누르기</button><button class="${RSEL.slide !== false ? 'on' : ''}" onclick="RSEL.slide=RSEL.slide===false;rSave();render()">밀기</button></div>
-   <p class="muted" style="font-size:.76rem;margin:2px 0">밀기는 보통·어려움에만 나와요 · 키보드로 할 땐 밀기를 끄는 걸 추천해요</p>
+   <p class="muted" style="font-size:.82rem;margin:2px 0">밀기는 보통·어려움에만 나와요 · 키보드로 할 땐 밀기를 끄는 걸 추천해요</p>
    <h3>줄 수</h3><div class="toggles">${[3, 4, 5].map(n => `<button class="${RN() === n ? 'on' : ''}" onclick="RSEL.lanes=${n};rSave();render()">${n}줄</button>`).join('')}</div>
-   <details style="margin:8px 0" ${RKEY_WAIT >= 0 ? 'open' : ''}><summary class="muted">⌨ 키보드 키 바꾸기 (${rKeys().map(keyName).join(' ')})</summary><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${LANE_IC.slice(0, RN()).map((e, i) => `<button style="flex:1" class="${RKEY_WAIT === i ? 'on' : ''}" onclick="rKeySet(${i})">${e} ${RKEY_WAIT === i ? '키를 누름…' : `<b>${esc(keyName(rKeys()[i]))}</b>`}</button>`).join('')}</div><p class="muted" style="font-size:.78rem">버튼을 누른 뒤 쓰고 싶은 키를 눌러요 (Esc는 취소).</p></details>
+   <details style="margin:8px 0" ${RKEY_WAIT >= 0 ? 'open' : ''}><summary class="muted">⌨ 키보드 키 바꾸기 (${rKeys().map(keyName).join(' ')})</summary><div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${LANE_IC.slice(0, RN()).map((e, i) => `<button style="flex:1" class="${RKEY_WAIT === i ? 'on' : ''}" onclick="rKeySet(${i})">${e} ${RKEY_WAIT === i ? '키를 누름…' : `<b>${esc(keyName(rKeys()[i]))}</b>`}</button>`).join('')}</div><p class="muted" style="font-size:.84rem">버튼을 누른 뒤 쓰고 싶은 키를 눌러요 (Esc는 취소).</p></details>
    <details style="margin:8px 0" ${RSEL._latOpen ? 'open' : ''} ontoggle="RSEL._latOpen=this.open"><summary class="muted">🎚 박자 보정 (지금 <b id="latV">${(+RSEL.lat || 0) > 0 ? '+' : ''}${+RSEL.lat || 0}ms</b>)</summary>
      <input type="range" min="-300" max="300" step="1" value="${+RSEL.lat || 0}" style="width:100%;margin-top:6px" oninput="RSEL.lat=+this.value;rSave();document.getElementById('latV').textContent=(this.value>0?'+':'')+this.value+'ms'">
      <div class="row" style="gap:4px;flex-wrap:wrap">${[-10, -1, 1, 10].map(d => `<button class="sm" onclick="rLatAdd(${d})">${d > 0 ? '+' : ''}${d}</button>`).join('')}<button class="sm" onclick="RSEL.lat=0;rSave();render()">0으로</button><button class="sm primary" onclick="rCalib()">🎯 자동 보정</button></div>
-     <p class="muted" style="font-size:.78rem">늦으면 −, 빠르면 + · 자동 보정: 똑딱에 맞춰 두드려요</p></details></div>
+     <p class="muted" style="font-size:.84rem">늦으면 −, 빠르면 + · 자동 보정: 똑딱에 맞춰 두드려요</p></details></div>
    <div id="gbox"><button class="primary" style="width:100%;padding:14px;font-size:1.1rem" onclick="silverStart()">▶ ${cur ? esc(cur.title) : '노래 없이'} · ${RDIFF[RSEL.diff].n}</button></div></div>
    ${`<details id="rsongs" style="margin-top:8px" ${RSEL._songsOpen ? 'open' : ''} ontoggle="RSEL._songsOpen=this.open"><summary class="muted">🎵 노래 관리 · 박자 맞추기 · 녹화</summary>${songsPanel()}</details>`}</div>`;
 };
@@ -132,7 +132,7 @@ async function silverStart() {
    ${song ? `<div class="rgvid"><div id="ytEl"></div></div>` : ''}
    <canvas id="gcv" style="position:relative;width:100%;aspect-ratio:${W}/${H};image-rendering:pixelated;touch-action:none;display:block;background:${song ? 'transparent' : '#1a1010'}"></canvas>
    <div id="rgOver" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.55);border-radius:6px 6px 0 0"><button class="primary" id="rgGo" style="padding:14px 22px;font-size:1.15rem" disabled>${song ? '영상 불러오는 중…' : '▶ 시작'}</button></div></div>
-   <p class="muted" style="text-align:center;font-size:.75rem;margin:4px 0">화면의 줄을 톡 · PC: ${rKeys().map(keyName).join(' · ')} 키</p>`;
+   <p class="muted" style="text-align:center;font-size:.82rem;margin:4px 0">화면의 줄을 톡 · PC: ${rKeys().map(keyName).join(' · ')} 키</p>`;
   const cv = $('#gcv'), cw = cv.clientWidth || 300, S = Math.max(4, 4 * Math.round(cw / W * (window.devicePixelRatio || 1) / 4));   // 4의 배수 → 반 칸 도트 · 접시는 반의 반 칸
   cv.width = W * S; cv.height = H * S; const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
   const hs = S / 2, q = v => Math.round(v * 2) * hs;
@@ -332,7 +332,7 @@ function rTick(strong) { try { R_AC = R_AC || new (window.AudioContext || window
 async function songsSave() { try { await B.set('settings/game', { songs: SONGS }, true); toast('노래 목록을 저장했어요'); } catch (e) { toast(e.code === 'permission-denied' ? '저장 권한 없음 · KP가 firestore.rules를 다시 게시해야 해요' : '저장 실패: ' + (e.code || e.message)); } }
 function songsPanel() {
   return `<div class="panel"><h2>🎵 은식기 닦기 노래</h2><p class="muted">유튜브 주소 + BPM → 박자 생성 · 🎧 BPM 탭 · 직접 녹화 가능</p>
-   ${SONGS.length ? SONGS.map((s, i) => `<div class="item" style="margin:5px 0"><div style="min-width:0"><b>${esc(s.title || '제목 없음')}</b><div class="muted" style="font-size:.78rem">${s.notes && s.notes.length ? `🎙 녹화 ${s.notes.length}개` : `BPM ${s.bpm} · 첫 박 ${s.offset || 0}초`} · ${s.start || 0}초부터 ${s.len || 60}초</div></div>
+   ${SONGS.length ? SONGS.map((s, i) => `<div class="item" style="margin:5px 0"><div style="min-width:0"><b>${esc(s.title || '제목 없음')}</b><div class="muted" style="font-size:.84rem">${s.notes && s.notes.length ? `🎙 녹화 ${s.notes.length}개` : `BPM ${s.bpm} · 첫 박 ${s.offset || 0}초`} · ${s.start || 0}초부터 ${s.len || 60}초</div></div>
      <div class="row" style="flex:0 0 auto;gap:4px"><button class="sm" onclick="songTool(${i})">🎧</button><button class="sm" onclick="songEdit(${i})">✏</button><button class="sm danger" onclick="if(confirm('지울까요?')){SONGS.splice(${i},1);songsSave()}">×</button></div></div>`).join('') : '<p class="muted">아직 노래가 없어요.</p>'}
    <button onclick="songEdit(-1)">+ 노래 추가</button></div>`;
 }
@@ -343,7 +343,7 @@ function songEdit(i) {
    <label class="f">제목</label><input id="sgTi" maxlength="40" value="${esc(s.title)}">
    <div class="row" style="gap:6px"><div style="flex:1"><label class="f">BPM</label><input id="sgBpm" type="number" step="0.5" value="${s.bpm}"></div><div style="flex:1"><label class="f">첫 박 위치(초)</label><input id="sgOff" type="number" step="0.01" value="${s.offset || 0}"></div></div>
    <div class="row" style="gap:6px"><div style="flex:1"><label class="f">시작(초)</label><input id="sgSt" type="number" value="${s.start || 0}"></div><div style="flex:1"><label class="f">길이(초)</label><input id="sgLen" type="number" value="${s.len || 60}"></div></div>
-   <p class="muted" style="font-size:.8rem">BPM·첫 박을 모르면 저장한 뒤 🎧에서 두드려 맞출 수 있어요.</p>
+   <p class="muted" style="font-size:.85rem">BPM·첫 박을 모르면 저장한 뒤 🎧에서 두드려 맞출 수 있어요.</p>
    <div class="row"><button onclick="closeModal()">취소</button><button class="primary" onclick="songEditSave(${i})">저장</button></div>`);
 }
 function songEditSave(i) {
@@ -380,7 +380,7 @@ function stMode(m) {
   else b.innerHTML = `<p class="muted">녹화를 누르면 ${s.start || 0}초부터 ${s.len || 60}초 동안 재생돼요. 얼룩이 나올 자리마다 줄 버튼을 두드려요 (PC는 ${keysFor(3).map(keyName).join(' ')}). <span id="stT"></span></p>
     <div class="row" style="gap:6px"><button class="primary" id="stRecB" onclick="stRecStart()">● 녹화</button><button onclick="stRecStop()">■ 멈춤</button><span class="muted" id="stRecN">${s.notes && s.notes.length ? `저장된 녹화 ${s.notes.length}개` : '녹화 없음 (BPM으로 자동)'}</span></div>
     <div class="row" style="gap:4px;margin-top:8px;flex-wrap:nowrap;touch-action:none">${[0, 1, 2].map(l => `<button class="rgbtn" style="flex:1;height:80px;font-size:1.7rem;touch-action:none" onpointerdown="event.preventDefault();stRecTap(${l});this.classList.add('on');setTimeout(()=>this.classList.remove('on'),110)" onpointerup="stRecUp(${l})" onpointercancel="stRecUp(${l})" onpointerleave="stRecUp(${l})">${lanePic(l, 48)}</button>`).join('')}</div>
-    <p class="muted" style="font-size:.78rem;margin:4px 0 0">꾹 누르면 그 길이만큼 롱 노트 (0.3초 이상)</p>
+    <p class="muted" style="font-size:.84rem;margin:4px 0 0">꾹 누르면 그 길이만큼 롱 노트 (0.3초 이상)</p>
     <div class="row" style="gap:6px;margin-top:8px"><button class="primary" onclick="stRecSave()">녹화 저장</button><button class="danger" onclick="stRecClear()">녹화 지우기 (BPM으로)</button></div>`;
 }
 function stPlay() { try { ST.pl.playVideo(); } catch (e) {} }

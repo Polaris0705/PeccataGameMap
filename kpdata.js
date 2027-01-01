@@ -68,18 +68,18 @@ VIEWS.kdata = () => {
 
   <div class="panel"><h2>👥 플레이어 데이터</h2><p class="muted">은화 조정 · 쪽지 주기/거두기 · 초기화</p>
    <div style="overflow-x:auto"><table><tr><th>이름</th><th>보유</th><th>누적</th><th>오늘</th><th>쪽지</th><th>해결</th><th>마지막 활동</th><th></th></tr>
-   ${rows.map(({ u, p }, i) => { const td = today[i]; return `<tr><td>${esc(uname(u))}<div class="muted" style="font-size:.75rem">${esc(u.ho ? cname(u.ho) : 'HO 없음')}</div></td>
+   ${rows.map(({ u, p }, i) => { const td = today[i]; return `<tr><td>${esc(uname(u))}<div class="muted" style="font-size:.82rem">${esc(u.ho ? cname(u.ho) : 'HO 없음')}</div></td>
     <td>${p.coins || 0}</td><td>${p.earned || 0}</td><td>${td.n ? '+' + td.n : '-'}</td><td>${ridNotes(p).length}</td><td>${ridSolved(p)}/${RIDDLES.length}</td>
-    <td class="muted" style="font-size:.8rem">${td.last ? fmtT(td.last) : '-'}</td>
+    <td class="muted" style="font-size:.85rem">${td.last ? fmtT(td.last) : '-'}</td>
     <td><div class="row" style="gap:4px;flex-wrap:wrap"><button class="sm" onclick="kdCoins('${u.id}')">± 은화</button><button class="sm" onclick="kdGiveNote('${u.id}')">📜 주기</button><button class="sm" onclick="kdTakeNotes('${u.id}')">거두기</button><button class="sm" onclick="kdLog('${u.id}')">기록</button><button class="sm" onclick="kdReset('${u.id}')">초기화</button>${u.id !== ME.uid ? `<button class="sm danger" onclick="kdDelUser('${u.id}')">🗑 삭제</button>` : ''}</div></td></tr>`; }).join('')}
    </table></div></div>
 
   <div class="panel"><h2>📈 사용량 · 기록</h2><p class="muted">오늘 번 은화 합계 <b>${today.reduce((s, x) => s + x.n, 0)}</b> · 오늘 가장 많이 번 사람 ${(() => { const b = today.slice().sort((a, b) => b.n - a.n)[0]; return b && b.n ? `<b>${esc(uname(b.u))}</b> (+${b.n})` : '-'; })()}</p>
-   ${recent.length ? `<div style="max-height:260px;overflow:auto"><table>${recent.map(l => `<tr><td class="muted" style="font-size:.8rem">${fmtT(l.t)}</td><td>${esc(uname(l.u))}</td><td>${esc(LOG_NAME(l.w))}</td><td style="color:${l.n > 0 ? 'var(--gold2)' : '#e88'}">${l.n > 0 ? '+' : ''}${l.n}</td></tr>`).join('')}</table></div>` : '<p class="muted">아직 기록이 없어요. (이번 업데이트부터 쌓여요)</p>'}</div>
+   ${recent.length ? `<div style="max-height:260px;overflow:auto"><table>${recent.map(l => `<tr><td class="muted" style="font-size:.85rem">${fmtT(l.t)}</td><td>${esc(uname(l.u))}</td><td>${esc(LOG_NAME(l.w))}</td><td style="color:${l.n > 0 ? 'var(--gold2)' : '#e88'}">${l.n > 0 ? '+' : ''}${l.n}</td></tr>`).join('')}</table></div>` : '<p class="muted">아직 기록이 없어요. (이번 업데이트부터 쌓여요)</p>'}</div>
 
   <div class="panel" id="kdBk"><h2>💾 백업 · 복원</h2><p class="muted">모든 데이터를 JSON 하나로 받아요. 복원하면 덮어써요.<br>마지막 백업: <b>${BK_AT ? fmtT(BK_AT) : '아직 없음'}</b></p>
    <label class="row" style="margin:6px 0"><input type="checkbox" id="bkMap" style="width:auto"> 지도 · 스탠딩 그림도 포함 (파일이 커져요)</label>
-   <p class="muted" style="font-size:.8rem;margin:0 0 6px">채팅 메시지(모든 채널 · 귓속말)도 백업에 들어가요.</p>
+   <p class="muted" style="font-size:.85rem;margin:0 0 6px">채팅 메시지(모든 채널 · 귓속말)도 백업에 들어가요.</p>
    <div class="row"><button class="primary" onclick="kdBackup()">⬇ 백업 내려받기</button><button onclick="kdRestorePick()">⬆ 백업에서 복원</button></div></div>
 
   <div class="panel"><h2>⚠ 전체 초기화</h2><p class="muted">전체 PL 은화·방·쪽지·게임 기록 초기화 (계정·HO·아이템·스케줄 유지) · 백업 먼저</p>
@@ -92,7 +92,7 @@ function kdRoomExtHtml(rows) {
   return `<div class="panel"><h2>🏗 방 크기 (증축)</h2><p class="muted">방마다 크기를 바로 정해요. 은화는 들지 않고, KP 방도 여기서 정해요. 줄일 때는 바깥쪽 가구를 먼저 안쪽으로 옮겨야 해요.</p>
    <label class="row" style="gap:6px;align-items:center;margin:6px 0"><input type="checkbox" style="width:auto" ${ROOM_EXT_PL ? 'checked' : ''} onchange="kdRoomExtPl(this.checked)"> PL이 가구점에서 은화로 직접 증축할 수 있음</label>
    ${rows.filter(r => r.u.ho).map(({ u, p }) => { const room = p && p.room, cur = room ? (room.sz != null ? room.sz : room.ext | 0) : 0, ext = room ? room.ext | 0 : 0;
-     return `<div class="item" style="margin:6px 0"><div style="flex:1;min-width:0"><b>${esc(uname(u))}</b> <span class="muted">${esc(typeof cname === 'function' ? cname(u.ho) : u.ho)}${u.id === ME.uid ? ' · 내 방' : ''}</span>${room ? `<div class="muted" style="font-size:.8rem">지금 ${ROOM_SIZES[cur].join('×')}칸 · 넓힌 단계 ${ROOM_SIZES[ext].join('×')}칸</div>` : '<div class="muted" style="font-size:.8rem">아직 꾸민 적 없는 기본 방 · 8×6칸</div>'}</div>
+     return `<div class="item" style="margin:6px 0"><div style="flex:1;min-width:0"><b>${esc(uname(u))}</b> <span class="muted">${esc(typeof cname === 'function' ? cname(u.ho) : u.ho)}${u.id === ME.uid ? ' · 내 방' : ''}</span>${room ? `<div class="muted" style="font-size:.85rem">지금 ${ROOM_SIZES[cur].join('×')}칸 · 넓힌 단계 ${ROOM_SIZES[ext].join('×')}칸</div>` : '<div class="muted" style="font-size:.85rem">아직 꾸민 적 없는 기본 방 · 8×6칸</div>'}</div>
        <select style="width:auto;flex:0 0 auto" onchange="kdRoomExt('${u.id}',+this.value)">${lvOpts(cur)}</select></div>`; }).join('') || '<p class="muted">HO를 맡은 사람이 없어요.</p>'}</div>`;
 }
 async function kdRoomExtPl(on) { try { await B.set('settings/game', { roomExt: { pl: !!on } }, true); ROOM_EXT_PL = !!on; toast(on ? 'PL도 직접 증축할 수 있어요' : '이제 증축은 KP만 정해요'); render(); } catch (e) { toast('저장하지 못했어요'); render(); } }
@@ -119,7 +119,7 @@ async function kdTakeNotes(uid) { const p = progOf(uid); if (!(p.notes || []).le
   try { await B.update('progress/' + uid, { notes: [] }); toast('쪽지를 거둬들였어요'); } catch (e) { toast('실패'); } }
 function kdLog(uid) {
   const u = USERS.find(x => x.id === uid), l = (progOf(uid).log || []).slice().reverse();
-  modal(`<h2 style="color:var(--gold2);margin-top:0">${esc(uname(u))}의 기록</h2>${l.length ? `<div style="max-height:360px;overflow:auto"><table>${l.map(x => `<tr><td class="muted" style="font-size:.8rem">${fmtT(x.t)}</td><td>${esc(LOG_NAME(x.w))}</td><td style="color:${x.n > 0 ? 'var(--gold2)' : '#e88'}">${x.n > 0 ? '+' : ''}${x.n}</td></tr>`).join('')}</table></div>` : '<p class="muted">기록이 없어요.</p>'}<button style="margin-top:8px" onclick="closeModal()">닫기</button>`);
+  modal(`<h2 style="color:var(--gold2);margin-top:0">${esc(uname(u))}의 기록</h2>${l.length ? `<div style="max-height:360px;overflow:auto"><table>${l.map(x => `<tr><td class="muted" style="font-size:.85rem">${fmtT(x.t)}</td><td>${esc(LOG_NAME(x.w))}</td><td style="color:${x.n > 0 ? 'var(--gold2)' : '#e88'}">${x.n > 0 ? '+' : ''}${x.n}</td></tr>`).join('')}</table></div>` : '<p class="muted">기록이 없어요.</p>'}<button style="margin-top:8px" onclick="closeModal()">닫기</button>`);
 }
 async function kdReset(uid) {
   const u = USERS.find(x => x.id === uid); if (!confirm(`${uname(u)}의 은화 · 방 · 쪽지 · 수수께끼 · 게임 기록을 처음으로 되돌릴까요?`)) return;
