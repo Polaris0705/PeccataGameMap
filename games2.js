@@ -28,7 +28,7 @@ function pxCanvas(w, h, hud) {
 /* 남의 방 금고에서만 시작 · 금고 하나당 하루 1번 · 성공하면 주인 은화가 연 만큼의 절반 줄어듦 */
 let LP_T = null;
 const lpDay = () => { if (!P.lp || P.lp.date !== kstDate()) P.lp = { date: kstDate(), done: [] }; return P.lp; };
-const lockLv = owner => { try { return Math.min(3, hoRoom(owner).items.filter(i => i.k === 'padlock').length); } catch (e) { return 0; } };
+const lockLv = owner => { try { return Math.min(3, ownedFurn(hoRoom(owner)).filter(i => i.k === 'padlock').length); } catch (e) { return 0; } };
 function safeTry(owner, it) {
   if (!ME || owner === ME.uid) return roomPoke(it);
   const key = `${kstDate()}_${it.id}_${ME.uid}`;
