@@ -267,11 +267,12 @@ const ART_REF = {
   wrack: { b: "#453232", a: "#bf827c" },
 };
 /* ---------- 부위 지도로 색 바꾸기 (기본 그림) ----------
-   FURN_MASK['가구_방향'] = [절반 크기 가로 칸 수, 이어 적은 부위] — . 그대로 두는 물건 · , a · : b · ; c, 뒤 글자는 칸 수(64진법)
+   FURN_MASK['가구_방향'] = [절반 크기 가로 칸 수, 이어 적은 부위] — . 그대로 두는 물건 · , a · : b · ; c · ! 앞 장면과 같음, 뒤 글자는 칸 수(64진법)
    부위가 정확히 나뉘어 있어 옆 부위로 색이 번지지 않음. 명암은 그 부위의 가운데 밝기에서 얼마나 밝고 어두운지로 다시 만듦 */
 const FMC = {}, FM64 = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ-_';
 function furnMask(key) { if (FMC[key]) return FMC[key]; const m = typeof FURN_MASK !== 'undefined' && FURN_MASK[key]; if (!m) return null;
-  const s = m[1], out = []; for (let i = 0; i < s.length;) { const v = '.,:;'.indexOf(s[i++]); let n = 0; while (i < s.length && '.,:;'.indexOf(s[i]) < 0) n = n * 64 + FM64.indexOf(s[i++]); for (; n > 0; n--) out.push(v); }
+  const s = m[1], out = []; for (let i = 0; i < s.length;) { const v = '.,:;!'.indexOf(s[i++]); let n = 0; while (i < s.length && '.,:;!'.indexOf(s[i]) < 0) n = n * 64 + FM64.indexOf(s[i++]); for (; n > 0; n--) out.push(v); }
+  if (m[2]) { const F = out.length / m[2]; for (let i = F; i < out.length; i++) if (out[i] === 4) out[i] = out[i - F]; }   // 움직이는 그림: ! = 바로 앞 장면과 같은 부위
   return FMC[key] = { w: m[0], d: Uint8Array.from(out) }; }
 /* 한 부위의 색 변환표: r = 원래 부위 [가운데 L,a,b], lo = 원래 부위에서 가장 어두운 쪽 L, hi = 가장 밝은 쪽 L */
 function shadeMap(r, lo, hi, to) { const t = hexLab(to);
@@ -282,6 +283,8 @@ function shadeMap(r, lo, hi, to) { const t = hexLab(to);
     const cf = (d < 0 ? .45 + .55 * q : 1 - .35 * (L - base) / Math.max(8, 100 - base)) * .96, e = c[0] / Math.max(12, r[0]), w = d < 0 ? Math.min(.5, Math.max(0, (.86 - q) * 1.15)) : 0;   // 밝은 색으로 바꾼 나무도 외곽선은 또렷하게 · 진한 선은 저택 가구의 갈색 외곽선 쪽으로 조금
     const ra = (c[1] - r[1] * e) * rk, rb = (c[2] - r[2] * e) * rk;
     return labRgb(L, (t[1] * cf + ra) * (1 - w) + 9 * w, (t[2] * cf + rb) * (1 - w) + 4 * w); }; }
+/* 이 가구에서 실제로 색이 바뀌는 부위만 (기본 그림일 때) */
+function maskParts(k) { const o = FOV[k]; if (!o || !o.pics) return null; const has = {}; for (const d in o.pics) { if (!isBasePic(k, d, o.pics[d])) return null; const m = furnMask(k + '_' + d); if (!m) return null; ['a', 'b', 'c'].forEach((s, i) => { if (!has[s] && m.d.includes(i + 1)) has[s] = true; }); } return has; }
 function maskRecolor(p, w, m, tos) {   // p: 픽셀, tos: [_, a색, b색, c색] (없으면 그대로)
   const S = Math.round(w / m.w), n = p.length >> 2, at = i => m.d[(((i / w) | 0) / S | 0) * m.w + ((i % w) / S | 0)], lab = new Map();
   const LB = i => { const k = p[i * 4] << 16 | p[i * 4 + 1] << 8 | p[i * 4 + 2]; let v = lab.get(k); if (!v) lab.set(k, v = rgbLab(p[i * 4], p[i * 4 + 1], p[i * 4 + 2])); return v; };

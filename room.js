@@ -2414,7 +2414,7 @@ function cmPalReset() { if (!confirm('기본 색을 모두 보이게 하고 내 
 function cmReset() { CM.cols = Object.assign({}, CM.defs); CM.tch = {}; cmDraw(); }
 function cmOk() { const o = CM, c = Object.assign({}, o.cols), f = o.fix ? o.fix(c) : c; CM = null; o.onOk(f); }
 function furnColorModal(k, cols, title, okText, note, onOk, back) {
-  const f = FURN[k], seen = {}, parts = Object.entries(f.parts || {}).map(([s, [n]]) => { let l = PN[n] || n; seen[l] = (seen[l] || 0) + 1; return [s, seen[l] > 1 ? l + ' ' + seen[l] : l]; }), defs = defCol(k);
+  const f = FURN[k], seen = {}, mp = typeof maskParts === 'function' ? maskParts(k) : null, parts = Object.entries(f.parts || {}).filter(([s]) => !mp || mp[s]).map(([s, [n]]) => { let l = PN[n] || n; seen[l] = (seen[l] || 0) + 1; return [s, seen[l] > 1 ? l + ' ' + seen[l] : l]; }), defs = defCol(k);
   // 예전 기본색으로 저장된 부위는 지금 보이는 기본색으로 보여 줌 · 예전 기본색을 일부러 고르면 한 칸 비켜서 바뀌게
   const d0 = (typeof FURN_DEF0 !== 'undefined' && FURN_DEF0[k]) || {}, same = (a, b) => a && b && a.toLowerCase() === b.toLowerCase(), shown = Object.assign({}, defs, cols || {});
   Object.keys(d0).forEach(s => { if (same(shown[s], d0[s]) && !same(d0[s], defs[s])) shown[s] = defs[s]; });
