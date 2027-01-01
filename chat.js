@@ -2,7 +2,8 @@
    숲속 저택 — 채팅 (메인 · 잡담 · 회의실 · KP가 만든 탭 · 보관함)
    index.html의 전역(B, ME, PROF, USERS, IS_ADMIN ...)을 사용.
    ========================================================= */
-const CHAT_LIMIT = 150;
+const CHAT_LIMIT = 60;   // 처음 받는 말 수. 더 예전 말은 맨 위 「이전 대화 보기」로 (한 번에 CHAT_MORE개)
+const CHAT_MORE = 150;
 const CH = {};
 let PORTRAITS = { portraits: {}, tokens: {} };
 function chatReset() {
@@ -70,21 +71,25 @@ function metaSub(id) {
 }
 function chanSub(id) {
   if (CH.subs[id]) return; CH.subs[id] = 1;
-  unsubs.push(B.onQuery('channels/' + id + '/msgs', { orderBy: 'at', limit: CHAT_LIMIT }, l => {
+  const at = () => { let first = true; const old = (CH.off1 = CH.off1 || {})[id], un = B.onQuery('channels/' + id + '/msgs', { orderBy: 'at', limit: (CH.lim = CH.lim || {})[id] || CHAT_LIMIT }, l => {
+    if (first) { first = false; if (old) old(); }
     const prev = CH.msgs[id]; CH.msgs[id] = l; newMsgCheck(id, prev, l); chatData(); if (isDm(id)) vaultSoft(); if (id === 'meet' && typeof meetPaint === 'function') meetPaint();
-  }));
+  }); CH.off1[id] = un; };
+  (CH.resub = CH.resub || {})[id] = at; at();
+  unsubs.push(() => { if (CH.off1[id]) { CH.off1[id](); delete CH.off1[id]; } CH.lim = {}; });
 }
+function chanMore() { const id = CH.cur, el = $('#chatLog'); if (!CH.resub || !CH.resub[id]) return; CH.lim[id] = (CH.lim[id] || CHAT_LIMIT) + CHAT_MORE; CH.keepY = el ? { id, n: (CH.msgs[id] || []).length, y: el.scrollHeight - el.scrollTop } : null; const b = $('#chatLog .chmore'); if (b) { b.disabled = true; b.textContent = '불러오는 중…'; } CH.resub[id](); }
 function newMsgCheck(id, prev, l) {
-  if (!prev) return;
+  if (!prev) return; const since = prev.length ? prev[0].at || 0 : 0;   // 「이전 대화 보기」로 온 예전 말은 새 말이 아님
   const viewing = chatVisible() && CH.cur === id;
-  l.filter(m => m.uid !== ME.uid && !m.deleted && !prev.find(p => p.id === m.id)).forEach(m => {
+  const had = new Set(prev.map(p => p.id)); l.filter(m => m.uid !== ME.uid && !m.deleted && !had.has(m.id) && (m.at || 0) >= since).forEach(m => {
     if (typeof sfx === 'function') sfx('pop');
     if (viewing) return;
     const me = (m.mentions || []).includes(ME.uid), dm = id.startsWith('dm_');
     if (me || dm) toast(`💬 ${dm ? '귓속말' : chanTitle(id)} · ${speakerOf(m).name}: ${(m.text || (m.dice ? '🎲' : '🖼')).slice(0, 40)}`);
   });
 }
-function chatData() { renderChatParts(); }
+function chatData() { if (!chatData.t) chatData.t = setTimeout(() => { chatData.t = 0; renderChatParts(); }, 16); }   // 한꺼번에 온 소식은 한 번에 그림
 /* 접속 신호만 바뀌었을 때: 위 참여자 줄 · 초록 점만 */
 function chatPresence() { const hd = $('#chatHead'); if (hd) setHtml(hd, chatHeadHtml()); chatDots(); }
 function chatDots() { document.querySelectorAll('#chatLog [data-ou]').forEach(e => { const on = isOnline(USERS.find(u => u.id === e.dataset.ou)); if (e.hidden === on) e.hidden = !on; }); }
@@ -210,11 +215,13 @@ function openChan(id) {
 }
 
 /* ---------- 메시지 표시 ---------- */
+let MNL = null;
 function mentionNames() {
+  if (MNL) return MNL;
   const s = new Set(['모두']);
   USERS.forEach(u => { if (u.name) s.add(u.name); if (u.ho) s.add(cname(u.ho)); });
   ALLC.forEach(c => s.add(cname(c)));
-  return [...s].filter(Boolean).sort((a, b) => b.length - a.length);
+  setTimeout(() => { MNL = null; }, 0); return MNL = [...s].filter(Boolean).sort((a, b) => b.length - a.length);
 }
 function fmtText(t) {
   let h = esc(t);
@@ -240,7 +247,7 @@ function charImgOf(code, ex) {
 function avatarHtml(code, name, uid, ex, pic) {
   const src = pic || (code ? charImgOf(code, ex) : (uid && (userOf(uid) || {}).avatar) || '');
   const gray = code && charGone(code) && !((typeof standDeadId === 'function' && standDeadId(code)) || (PORTRAITS.tokens || {})[code + '~dep'] || (PORTRAITS.portraits || {})[code + '~dep']);
-  return src ? `<img src="${src}" alt=""${gray ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : esc((name || '?').slice(0, 1));
+  return src ? `<img src="${picUrl(src)}" alt=""${gray ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : esc((name || '?').slice(0, 1));
 }
 function diceHtml(d) {
   const det = (d.terms || []).map(x => x.rolls ? `${esc(x.t)}[${x.rolls.join(',')}]` : esc(x.t)).join(' ');
@@ -250,7 +257,7 @@ function diceHtml(d) {
 function msgHtml(m, prev) {
   if (m.deleted) return `<div class="msg sys"><span class="muted" style="font-size:.85rem">삭제된 메시지 · ${hhmm(m.at)}</span></div>`;
   const sp = speakerOf(m), mine = m.uid === ME.uid, sel = CH.sel === m.id;
-  const body = `${m.text ? `<div class="tx">${fmtText(m.text)}</div>` : ''}${m.img ? `<img class="mimg" src="${m.img}" alt="" onclick="event.stopPropagation();viewImg('${m.id}')">` : ''}${m.dice ? diceHtml(m.dice) : ''}`;
+  const body = `${m.text ? `<div class="tx">${fmtText(m.text)}</div>` : ''}${m.img ? `<img class="mimg" src="${picUrl(m.img)}" alt="" onclick="event.stopPropagation();viewImg('${m.id}')">` : ''}${m.dice ? diceHtml(m.dice) : ''}`;
   const acts = sel && (mine || IS_ADMIN) ? `<div class="macts">${mine && m.text && !m.dice ? `<button class="sm" onclick="event.stopPropagation();editMsg('${m.id}')">수정</button>` : ''}<button class="sm danger" onclick="event.stopPropagation();delMsg('${m.id}')">삭제</button></div>` : '';
   const time = `<span class="mt" title="${ymdhm(m.at)}">${hhmm(m.at)}${m.edited ? ' · 수정됨' : ''}</span>`;
   const tome = (m.mentions || []).includes(ME.uid) ? ' tome' : '';
@@ -263,6 +270,7 @@ function msgHtml(m, prev) {
 }
 function renderChatLog() {
   const el = $('#chatLog'); if (!el) return;
+  if (el.dataset.init && !chatVisible()) return;   // 채팅을 안 보고 있으면 열 때 그림
   const l = (CH.msgs[CH.cur] || []).filter(m => !m.deleted);   // 삭제 표시는 안 보여 줌
   const fresh = !el.dataset.init; el.dataset.init = '1';
   const wasBottom = fresh ? CH.atBottom !== false : (el.scrollHeight - el.scrollTop - el.clientHeight < 80);
@@ -271,17 +279,18 @@ function renderChatLog() {
     el.innerHTML = l.length ? H.join('') : '<p class="muted" style="text-align:center;margin-top:30px">아직 대화가 없어요.</p>';
     const k = el.children; l.forEach((m, i) => { N.set(m.id, { h: H[i], n: k[i] }); add.push(k[i]); });
   } else {   // 그 뒤로는 새 말 · 바뀐 말만 (그림이 다시 깜빡이지 않게)
-    let cur = el.firstElementChild;
+    let cur = el.firstElementChild; if (cur && cur.classList.contains('chmore')) cur = cur.nextElementSibling;
     l.forEach((m, i) => { const o = old.get(m.id); let n; if (o && o.h === H[i] && o.n.parentElement === el) n = o.n; else { const t = document.createElement('template'); t.innerHTML = H[i]; n = t.content.firstElementChild; add.push(n); if (o && o.n.parentElement === el) { if (cur === o.n) cur = cur.nextElementSibling; o.n.remove(); } }
       if (n === cur) cur = cur.nextElementSibling; else el.insertBefore(n, cur); N.set(m.id, { h: H[i], n }); });
     while (cur) { const x = cur.nextElementSibling; cur.remove(); cur = x; }
   }
   el._n = N; chatDots();
+  { const raw = (CH.msgs[CH.cur] || []).length, more = raw >= ((CH.lim || {})[CH.cur] || CHAT_LIMIT), b = el.querySelector('.chmore'); if (b && (!more || b.disabled)) b.remove(); if (more && (!b || b.disabled)) el.insertAdjacentHTML('afterbegin', '<button class="sm chmore" onclick="chanMore()">이전 대화 보기</button>'); }
+  if (CH.keepY && CH.keepY.id === CH.cur && (CH.msgs[CH.cur] || []).length > CH.keepY.n) { el.scrollTop = el.scrollHeight - CH.keepY.y; CH.keepY = null; CH.atBottom = false; CH.scroll = el.scrollTop; return; }
   const toBottom = () => { el.scrollTop = el.scrollHeight; };
   if (wasBottom || CH.stick) { toBottom(); add.flatMap(x => [...x.querySelectorAll('img')]).forEach(i => i.addEventListener('load', () => { if (CH.atBottom) toBottom(); }, { once: true })); }
   else if (fresh) el.scrollTop = CH.scroll || 0;
-  CH.stick = false;
-  CH.atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+  CH.atBottom = wasBottom || CH.stick || (fresh ? el.scrollHeight - el.scrollTop - el.clientHeight < 80 : false); CH.stick = false;
   el.onscroll = () => { CH.scroll = el.scrollTop; CH.atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
   const last = l[l.length - 1]; if (last && chatVisible()) setRead(CH.cur, last.at);
 }

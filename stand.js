@@ -31,7 +31,7 @@ function stImg(code, id) {
   const k = code + '_' + e.id, c = STIMG[k], v = e.v || 0;
   if (c && c.v === v) return c.d;
   const lk = k + ':' + v;
-  if (!ST_LOAD[lk]) { ST_LOAD[lk] = 1; B.get('standimg/' + k).then(d => { if (d && d.d) { STIMG[k] = { d: d.d, v }; delete STFACE[k]; delete ST_FP[k]; standRefresh(); } }).catch(() => {}); }
+  if (!ST_LOAD[lk]) { ST_LOAD[lk] = 1; picGet('st_' + lk, () => B.get('standimg/' + k).then(x => x && x.d)).then(d => { if (d) { STIMG[k] = { d, v }; delete STFACE[k]; delete ST_FP[k]; standRefresh(); } }).catch(() => {}); }
   return c ? c.d : '';
 }
 function cropFace(im, f) {
@@ -216,7 +216,7 @@ function meetFig(c, side, on, ex) {
   if (!c) return '';
   const gone = typeof charGone === 'function' && charGone(c), src = stImg(c, gone ? (standDeadId(c) || ex[c]) : ex[c]), face = !src && (typeof charImgOf === 'function' ? charImgOf(c) : '');
   const sc = (STAND[c] && STAND[c].scale) || 1;
-  return `<div class="mfig ${side}${on ? ' on' : ' dim'}" style="height:${Math.round(90 * sc)}%">${src ? `<img class="mst" src="${src}" alt=""${gone && !standDeadId(c) ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : `<div class="mcard">${face ? `<img src="${face}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}</div>`;
+  return `<div class="mfig ${side}${on ? ' on' : ' dim'}" style="height:${Math.round(90 * sc)}%">${src ? `<img class="mst" src="${picUrl(src)}" alt=""${gone && !standDeadId(c) ? ' style="filter:grayscale(1) brightness(.7)"' : ''}>` : `<div class="mcard">${face ? `<img src="${picUrl(face)}" alt="">` : esc(cname(c).slice(0, 1))}</div>`}</div>`;
 }
 function meetStageHtml() {
   const msgs = (CH.msgs.meet || []).filter(m => !m.deleted), last = msgs[msgs.length - 1], S2 = meetSides(msgs);
@@ -227,11 +227,11 @@ function meetStageHtml() {
   const side = spk && spk === S2.R ? ' r' : '';
   const vn = last && say ? `<div class="mvn${last.kind === 'narr' ? ' narr' : ''}${side}">${who ? `<div class="mvnname">${esc(who)}</div>` : ''}<div class="mvntxt">${esc(say).replace(/\n/g, '<br>')}</div></div>` : '';
   const sh = MEET.show, show = sh ? `<div class="mshow"><div class="mshowh"><b>📦 ${esc(sh.name)}</b><span class="muted" style="font-size:.82rem">${esc(sh.byName || '')}</span>${IS_ADMIN || sh.by === (ME && ME.uid) ? `<button class="sm" onclick="meetShowClear()">내리기</button>` : ''}</div>${sh.img && typeof itemPic === 'function' ? `<div style="text-align:center">${itemPic(sh, { w: 240, h: 170 })}</div>` : ''}<div class="mshowb">${typeof hoBody === 'function' ? hoBody(sh) : esc(sh.desc || '')}</div></div>` : '';
-  return `<div class="mstage big" style="${MEET.bg ? `background-image:url('${MEET.bg}')` : ''}">${figs || '<p class="mempty">채팅의 「# 회의실」에서 말하면 여기에 나와요</p>'}${show}${vn}</div>`;
+  return `<div class="mstage big" style="${MEET.bg ? `background-image:url('${picUrl(MEET.bg)}')` : ''}">${figs || '<p class="mempty">채팅의 「# 회의실」에서 말하면 여기에 나와요</p>'}${show}${vn}</div>`;
 }
 function meetPaint() {
   if (typeof tab === 'undefined' || tab !== 'meet') return;
-  const s = document.getElementById('meetStage'); if (s) s.innerHTML = meetStageHtml();
+  const s = document.getElementById('meetStage'); if (s) setHtml(s, meetStageHtml());
   if (SHEET.open) sheetPaint();
 }
 VIEWS.meet = () => {
@@ -278,7 +278,7 @@ function sheetPaint(force) {
      ${pal.length && me ? `<p class="muted" style="font-size:.82rem;margin:4px 0 0">버튼을 누르면 「${esc(chanTitle(shCh()))}」 채팅에 굴린 결과가 올라가요.</p>` : ''}`;
   modal(`<div class="sheetm"><div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap"><h2 style="margin:0;display:flex;gap:6px;align-items:center">📜 ${pick}</h2>
      <div class="row" style="gap:6px;flex-wrap:nowrap">${me && !SHEET.edit ? '<button class="sm" onclick="SHEET.edit=true;sheetPaint()">✏ 고치기</button>' : ''}<button class="sm" onclick="sheetClose()">닫기</button></div></div>
-   <div class="shwrap"><div class="shst">${src ? `<img src="${src}" alt="">` : `<div class="mcard">${typeof charImgOf === 'function' && charImgOf(c) ? `<img src="${charImgOf(c)}" alt="">` : '🎭'}</div>`}
+   <div class="shwrap"><div class="shst">${src ? `<img src="${picUrl(src)}" alt="">` : `<div class="mcard">${typeof charImgOf === 'function' && charImgOf(c) ? `<img src="${charImgOf(c)}" alt="">` : '🎭'}</div>`}
      ${exprs.length > 1 && me ? `<div class="shex">${exprs.map(e => `<button class="sm ${stExpr(c, ex).id === e.id ? 'on' : ''}" onclick="ST_EX['${c}']='${e.id}';sheetPaint()">${esc(e.name)}</button>`).join('')}</div>` : ''}</div>
     <div class="shbody">${body}</div></div></div>`);
 }

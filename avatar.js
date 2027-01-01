@@ -492,12 +492,12 @@ function avWalkTo(owner, x, y) {
   if (owner !== AVTEST_ROOM) avPush(owner);
 }
 function avStartPos(owner) { const a = AVPOS.find(p => p.id === ME.uid && p.room === owner); const st = a ? avPosNow(a) : null; if (st) return st; const h = owner === ME.uid && P.avatar && P.avatar.home; return Object.assign({ moving: false, dir: 0 }, h || avHome()); }
-function avPush(owner) { const s = AVLOCAL[ME.uid]; if (!s || !avCfgOf(P)) return; B.set('avpos/' + ME.uid, { room: owner, x: Math.round(s.x), y: Math.round(s.y), tx: Math.round(s.tx), ty: Math.round(s.ty), t0: s.t0, dir: s.dir, pose: s.pose || null, seen: Date.now() }).catch(() => {}); }
+function avPush(owner) { const s = AVLOCAL[ME.uid]; if (!s || !avCfgOf(P)) return; B.set('avpos/' + ME.uid, { room: owner, x: Math.round(s.x), y: Math.round(s.y), tx: Math.round(s.tx), ty: Math.round(s.ty), t0: s.t0, dir: s.dir, pose: s.pose || null, seen: Date.now() }, true).catch(() => {}); }
 let AV_HERE = null;
 setInterval(() => {
   if (!ME || !avOn() || !P || !avCfgOf(P)) return; const where = tab === 'room' ? ME.uid : tab === 'visit' && RV ? RV : null;
   if (where && where !== AV_HERE) { AV_HERE = where; const st = avStartPos(where); AVLOCAL[ME.uid] = { x: st.x, y: st.y, tx: st.x, ty: st.y, t0: Date.now(), dir: 0, room: where }; avPush(where); }
-  else if (!where && AV_HERE) { AV_HERE = null; B.set('avpos/' + ME.uid, { room: null, seen: Date.now() }).catch(() => {}); }
+  else if (!where && AV_HERE) { AV_HERE = null; B.set('avpos/' + ME.uid, { room: null, seen: Date.now() }, true).catch(() => {}); }
   else if (where && Date.now() - ((AVPOS.find(a => a.id === ME.uid) || {}).seen || 0) > 25000) avPush(where);
   AVFAKE.forEach(f => { const p = avPosNow(f); if (!p.moving && Math.random() < .25) { const cur = p; f.x = cur.x; f.y = cur.y; const rb = roomBounds(AVTEST_RC ? AVTEST_RC.room : PROF.ho ? myRoom() : hoRoom('__avtest')); f.tx = OX + rb.c0 * T + 20 + Math.random() * (rb.cols * T - 40); f.ty = FY + 10 + Math.random() * (rb.rows * T - 16); f.t0 = Date.now(); } });
 }, 1000);
@@ -981,16 +981,16 @@ let AV_PAINT_OWNER = null;
 let AV_FSIG = '';
 function avFrameSig(uids) { let s = ''; for (const k in AVOV) { const o = AVOV[k], n = o.n || {}; for (const v in n) if (n[v] > 1) s += k + v + ':' + animFrame(n[v], (o.ms || {})[v], (o.fms || {})[v]) + ','; }
   uids.forEach(u => { s += avBlinkCfg({}, u).blink ? '1' : '0'; }); return s; }
-setInterval(() => { try { if (document.hidden || !ME || !P) return;
+setInterval(() => { try { if (document.hidden || !ME || !P || document.body.classList.contains('sheet-open')) return;
   if (tab === 'kavatar') { if (!document.getElementById('avTestCv')) return; avTestPaint(); return; }
   if ((tab !== 'room' && tab !== 'visit') || !avOn()) return; const cv = document.getElementById('roomCv'), owner = tab === 'room' ? ME.uid : RV; if (!cv || !owner) return;
   if (!(tab === 'room' && RM.edit)) paintRoomLazy(cv, hoRoom(owner), {}); } catch (e) {} }, 40);
 setInterval(() => { if (tab === 'kavatar' && !document.hidden) { avTestPaint(); document.querySelectorAll('canvas.avovp:not([data-done])').forEach(c => { c.dataset.done = 1; const k = c.dataset.k, cfg = avOvCfg(k), g = c.getContext('2d'); g.clearRect(0, 0, AVW, AVH); g.drawImage(avSprite(cfg, 0, 0), 0, 0); }); } }, 140);
 function avOnAuth(sub) {
-  sub(B.onDoc('settings/avatar', d => { AVCFG = Object.assign({ open: false }, d || {}); if (!AVCFG.open && ME && !avOnAuth.clean) { avOnAuth.clean = 1; B.del('avpos/' + ME.uid).catch(() => {}); }   // 비공개: 남은 내 위치 기록 지움
+  sub(B.onDoc('settings/avatar', d => { AVCFG = Object.assign({ open: false }, d || {}); if (!AVCFG.open && ME && !avOnAuth.clean) { avOnAuth.clean = 1; if (AVPOS.some(a => a.id === ME.uid && a.room)) B.set('avpos/' + ME.uid, { room: null, seen: Date.now() }, true).catch(() => {}); }   // 비공개: 남은 내 위치 기록 지움
     softRender(); }));
   sub(B.onCol('wear', l => { WEAR = l; Object.keys(AVC).forEach(k => delete AVC[k]); softRender(); }));
-  sub(B.onCol('avpos', l => { AVPOS = l; }));
+  sub(B.onCol('avpos', l => { AVPOS = l; const was = USERS_RAW.map(isOnline).join(); presApply(l); if (USERS_RAW.map(isOnline).join() !== was) { chatPresence(); softRender(); } }));
   sub(B.onCol('avOv', l => { AVOV = {}; AVX = {}; l.forEach(d => { if (d.id === '_items') AVX = d; else if (d.key) AVOV[d.key] = d; }); avApplyX(); Object.keys(AVC).forEach(k => delete AVC[k]); Object.keys(AVRC).forEach(k => delete AVRC[k]); softRender(); }));
 }
 /* 처음 공개됐을 때 PL에게 만들기 권하기 */

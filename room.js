@@ -2258,7 +2258,7 @@ function paintPreview(c) {
 let RM_HALF = 0;
 setInterval(() => {      // 140ms마다: 평소엔 두 번에 한 번 그리고, 움직이는 그림이 있으면 매번 그림
   RM_HALF ^= 1; if (!RM_HALF) RM.t++;
-  if (!ME || !P || (tab !== 'room' && tab !== 'visit') || document.hidden) return;
+  if (!ME || !P || (tab !== 'room' && tab !== 'visit') || document.hidden || document.body.classList.contains('sheet-open')) return;   // 폰에서 채팅이 방을 덮고 있으면 쉼
   const cv = document.getElementById('roomCv'), room = cv && hoRoom(tab === 'room' ? RUID() : RV);
   if (cv) paintRoomLazy(cv, room, { edit: tab === 'room' && RM.edit });
   if (!RM_HALF && RM.t % 4 === 0) document.querySelectorAll('canvas.rthumb').forEach(c => paintRoomLazy(c, hoRoom(c.dataset.uid)));
