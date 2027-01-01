@@ -1772,7 +1772,7 @@ function rtCell(kind, k, col) {
   if (!RT_OK) return null; const T2 = kind === 'wall' ? WALLS : FLOORS, d = T2[k]; if (!d) return null;
   const want = col && col.toLowerCase() !== d.col.toLowerCase() ? col.toLowerCase() : '', key = kind + k + want; if (RT_C[key]) return RT_C[key];
   const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.drawImage(RT_IMG, (i % 7) * 128, Math.floor(i / 7) * 128, 128, 128, 0, 0, 128, 128);
-  if (want) { const id = g.getImageData(0, 0, 128, 128); hueRecolorData(id.data, [{ ref: d.ref || d.col, to: want }]); g.putImageData(id, 0, 0); }
+  if (want) { const id = g.getImageData(0, 0, 128, 128); if (typeof tileRecolor === 'function') tileRecolor(id.data, k, want); else hueRecolorData(id.data, [{ ref: d.ref || d.col, to: want }]); g.putImageData(id, 0, 0); }
   return RT_C[key] = c;
 }
 function rtFill(g, cell, X, Y, W, H) { const s = g._S || 1, P = v => Math.round(v * s);   // 그리기 배율(_S)에 맞춰 화면 점으로
@@ -2008,12 +2008,15 @@ function st2Col(r, g, b) {   // → [r, g, b, 외곽선?]
   else { s *= .72; l = .1 + l * .86; if (l < .5) h = st2HueTo(h, .96, (.5 - l) * .45); else if (l > .78) h = st2HueTo(h, .1, (l - .78) * .5); }
   const [R, G, B] = st2Hsl2Rgb(h, s, Math.min(.97, l)); v = [R, G, B, ol, l, h, s]; if (ST2_MAP.size < 20000) ST2_MAP.set(key, v); return v;
 }
+/* 직접 고른 벽지 · 바닥 색: 밝기만 차분하게 하고 색조는 고른 그대로 (어두운 색이 분홍빛으로 번지지 않게) */
+function st2ColPlain(r, g, b) { let [h, s, l] = st2Rgb2Hsl(r, g, b); l = .1 + l * .86; s *= .8; const [R, G, B] = st2Hsl2Rgb(h, s, Math.min(.97, l)); return [R, G, B, 0, l, h, s]; }
 function st2Filter(id, glow, opt) {
+  const PM = new Map(), plain = (r, g, b) => { const k = r << 16 | g << 8 | b; let v = PM.get(k); if (!v) PM.set(k, v = st2ColPlain(r, g, b)); return v; };
   if (opt && opt.thin) st2Thin(id);
   const { data: d, width: w, height: h } = id, N = w * h, col = new Int32Array(N).fill(-1), L = new Float32Array(N), H = new Float32Array(N), S = new Float32Array(N), OLm = new Uint8Array(N), src = glow ? new Uint8Array(N) : null;
   for (let i = 0; i < N; i++) { const a = d[i * 4 + 3]; if (!a) continue; const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2];
     if (glow && a > 200 && glow.has((r << 16) | (g << 8) | b)) src[i] = 1;
-    const v = st2Col(r, g, b); d[i * 4] = v[0]; d[i * 4 + 1] = v[1]; d[i * 4 + 2] = v[2]; if (a < 230) continue; col[i] = (v[0] << 16) | (v[1] << 8) | v[2]; OLm[i] = v[3]; L[i] = v[4]; H[i] = v[5]; S[i] = v[6]; }
+    const v = opt && opt.plain && opt.plain((i / w) | 0) ? plain(r, g, b) : st2Col(r, g, b); d[i * 4] = v[0]; d[i * 4 + 1] = v[1]; d[i * 4 + 2] = v[2]; if (a < 230) continue; col[i] = (v[0] << 16) | (v[1] << 8) | v[2]; OLm[i] = v[3]; L[i] = v[4]; H[i] = v[5]; S[i] = v[6]; }
   const out = col.slice(), ok = (i, j) => { if (col[j] < 0 || OLm[j] || col[j] === col[i]) return false; const dl = Math.abs(L[i] - L[j]); if (dl < .015 || dl > .32) return false;
     if (S[i] > .12 && S[j] > .12) { let dh = Math.abs(H[i] - H[j]); if (dh > .5) dh = 1 - dh; if (dh > .09) return false; } return true; };
   const tex = !(opt && opt.notex), RN = opt && opt.thin ? 4 : 2;
@@ -2075,7 +2078,7 @@ function st2Bg(g, room, t) {
   let cv = ST2.cache.get(key);
   if (!cv) { cv = document.createElement('canvas'); cv.width = RW * 2; cv.height = RH * 2; const og = cv.getContext('2d'); og.imageSmoothingEnabled = false; snapCtx(og, 2);
     drawWall(og, wk, t, wc); drawFloor(og, fk, fc);
-    try { const id = og.getImageData(0, 0, cv.width, cv.height); og.putImageData(st2Filter(id, null), 0, 0); } catch (e) {}
+    try { const id = og.getImageData(0, 0, cv.width, cv.height); og.putImageData(st2Filter(id, null, { plain: y => y < FY * 2 ? wc !== WALLS[wk].col : fc !== FLOORS[fk].col }), 0, 0); } catch (e) {}
     if (ST2.cache.size > 400) ST2.cache.delete(ST2.cache.keys().next().value); ST2.cache.set(key, cv); }
   const Sx = g._S || 1; g.imageSmoothingEnabled = false; g.drawImage(cv, 0, 0, Math.round(RW * Sx), Math.round(RH * Sx));
 }

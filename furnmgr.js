@@ -21,7 +21,7 @@ function furnCfgApply(d) {
 const CFIMG = {};
 function cfImg(url) {
   if (!url) return null; const e = CFIMG[url]; if (e) return e.ok ? e.im : null;
-  const im = new Image(); CFIMG[url] = { im }; im.onload = () => { CFIMG[url].ok = true; if (typeof IMGV !== 'undefined') IMGV++; cfRepaint(); }; im.src = url; return null;
+  const im = new Image(); CFIMG[url] = { im }; im.onload = () => { CFIMG[url].ok = true; if (typeof IMGV !== 'undefined') IMGV++; cfRepaint(); }; im.onerror = () => { CFIMG[url].bad = true; cfRepaint(); }; im.src = url; return null;
 }
 let CF_RP = 0; function cfRepaint() { clearTimeout(CF_RP); CF_RP = setTimeout(() => { try { document.querySelectorAll('canvas.fprev').forEach(paintPreview); if (typeof roomAfter === 'function') roomAfter(); } catch (e) {} }, 60); }
 function cfRegister(list) {
@@ -285,8 +285,23 @@ function shadeMap(r, lo, hi, to) { const t = hexLab(to);
     const cf = (d < 0 ? .45 + .55 * q : 1 - .35 * (L - base) / Math.max(8, 100 - base)) * .96, e = c[0] / Math.max(12, r[0]), w = d < 0 ? Math.min(.5, Math.max(0, (.86 - q) * 1.15)) : 0;   // 밝은 색으로 바꾼 나무도 외곽선은 또렷하게 · 진한 선은 저택 가구의 갈색 외곽선 쪽으로 조금
     const ra = (c[1] - r[1] * e) * rk, rb = (c[2] - r[2] * e) * rk;
     return labRgb(L, (t[1] * cf + ra) * (1 - w) + 9 * w, (t[2] * cf + rb) * (1 - w) + 4 * w); }; }
+/* KP가 저장한 그림이라도 기본 그림과 거의 같으면(도트 열 중 아홉 이상) 같은 부위 지도를 씀. 돌려주는 값: 지도 | null(다른 그림) | undefined(기본 그림을 아직 불러오는 중) */
+const FMM = {};
+function maskFor(k, d, url) { const m = furnMask(k + '_' + d), bu = baseUrl(k, d); if (!m || !bu || !url) return null; if (url === bu) return m;
+  const id = k + d + ':' + url.length + ':' + url.slice(-60); if (id in FMM) return FMM[id];
+  const a = cfImg(url), b = cfImg(bu); if (!a || !b) return (CFIMG[bu] || {}).bad || (CFIMG[url] || {}).bad ? null : undefined;
+  const W = m.w, H = m.d.length / W, sm = im => { const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, W, H); return g.getImageData(0, 0, W, H).data; };
+  if (a.width % W || a.width * H !== a.height * W) return FMM[id] = null;
+  const p = sm(a), q = sm(b); let n = 0, ok = 0; for (let i = 0; i < p.length; i += 4) { const x = p[i + 3] > 0, y = q[i + 3] > 0; if (!x && !y) continue; n++; if (x && y && Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) < 60) ok++; }
+  return FMM[id] = n && ok / n >= .9 ? m : null; }
+/* 벽지 · 바닥 무늬: 한 재료로 된 무늬는 통째로, 금색 별 · 꽃 · 흰 칸처럼 다른 재료는 원래 색 그대로 */
+const TILE_KEEP = { stripe: c => c[2] > 20, night: c => c[2] > 5, floral: c => c[0] < 84 || Math.hypot(c[1], c[2]) > 22, plaid: c => c[2] > -3, argyle: c => c[2] > 14, gothic: c => c[2] > 8, checker: c => c[0] > 45, carpet: c => c[0] > 45, hex: c => c[2] > 6 || c[0] > 82 };
+function tileRecolor(p, k, to) { const keep = TILE_KEEP[k], memo = new Map(), L = []; for (let i = 0; i < p.length; i += 4) { const id = p[i] << 16 | p[i + 1] << 8 | p[i + 2]; let c = memo.get(id); if (!c) memo.set(id, c = { c: rgbLab(p[i], p[i + 1], p[i + 2]) }); if (c.k === undefined) c.k = !!(keep && keep(c.c)); if (!c.k) L.push(c.c); }
+  if (!L.length) return; L.sort((a, b) => a[0] - b[0]); const at = f => L[Math.min(L.length - 1, Math.floor(L.length * f))], mid = L.slice(Math.floor(L.length * .4), Math.ceil(L.length * .6)), av = j => mid.reduce((x, y) => x + y[j], 0) / mid.length;
+  const A = av(1), B = av(2), f = shadeMap([at(.5)[0], A, B], at(.02)[0], at(.98)[0], to); memo.forEach(c => { if (!c.k) c.o = f([c.c[0], A + (c.c[1] - A) * .15, B + (c.c[2] - B) * .15]); });
+  for (let i = 0; i < p.length; i += 4) { const o = memo.get(p[i] << 16 | p[i + 1] << 8 | p[i + 2]).o; if (o) { p[i] = o[0]; p[i + 1] = o[1]; p[i + 2] = o[2]; } } }
 /* 이 가구에서 실제로 색이 바뀌는 부위만 (기본 그림일 때) */
-function maskParts(k) { const o = FOV[k]; if (!o || !o.pics) return null; const has = {}; for (const d in o.pics) { if (!isBasePic(k, d, o.pics[d])) return null; const m = furnMask(k + '_' + d); if (!m) return null; ['a', 'b', 'c'].forEach((s, i) => { if (!has[s] && m.d.includes(i + 1)) has[s] = true; }); } return has; }
+function maskParts(k) { const o = FOV[k]; if (!o || !o.pics) return null; const has = {}; for (const d in o.pics) { const m = maskFor(k, d, o.pics[d]); if (!m) return null; ['a', 'b', 'c'].forEach((s, i) => { if (!has[s] && m.d.includes(i + 1)) has[s] = true; }); } return has; }
 function maskRecolor(p, w, m, tos) {   // p: 픽셀, tos: [_, a색, b색, c색] (없으면 그대로)
   const S = Math.round(w / m.w), n = p.length >> 2, at = i => m.d[(((i / w) | 0) / S | 0) * m.w + ((i % w) / S | 0)], lab = new Map();
   const LB = i => { const k = p[i * 4] << 16 | p[i * 4 + 1] << 8 | p[i * 4 + 2]; let v = lab.get(k); if (!v) lab.set(k, v = rgbLab(p[i * 4], p[i * 4 + 1], p[i * 4 + 2])); return v; };
@@ -300,8 +315,8 @@ function ovRecolored(k, url, col, pk) {
   Object.keys(defs).forEach(s => { if (!cur[s] || cur[s].toLowerCase() === defs[s].toLowerCase() || cur[s].toLowerCase() === (defNow[s] || '').toLowerCase()) return; const Bm = ramp(cur[s]); [defs[s], defNow[s]].filter(Boolean).forEach(dh => { const A = ramp(dh); ['L', 'l', 't', 'f', 'd', 'o'].forEach(q => { const a = A[q].toLowerCase(); if (!(a in map)) map[a] = Bm[q]; }); }); });
   if (!Object.keys(map).length) return im;
   const key = url.length + ':' + url.slice(-40) + JSON.stringify(map) + JSON.stringify(col || {}) + (pk || 0); if (OVC[key]) return OVC[key];
+  const mk = maskFor(k, pk || 0, url); if (mk === undefined) return null;
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
-  const mk = isBasePic(k, pk || 0, url) && furnMask(k + '_' + (pk || 0));
   if (mk) { const same = (s, h) => (h || '').toLowerCase() === cur[s].toLowerCase(); maskRecolor(p, c.width, mk, [null].concat(['a', 'b', 'c'].map(s => !cur[s] || same(s, defNow[s]) || same(s, defs[s]) ? null : cur[s]))); g.putImageData(d, 0, 0); return OVC[key] = c; }
   const hx = (r, gg, b) => '#' + [r, gg, b].map(v => v.toString(16).padStart(2, '0')).join('');
   const p0 = ART_REF[k] ? p.slice() : null; let hit = 0, op = 0; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; op++; const m = map[hx(p[i], p[i + 1], p[i + 2])]; if (m) { const v = deHex(m); p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; hit++; } }
