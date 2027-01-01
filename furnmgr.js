@@ -87,7 +87,7 @@ const isBasePic = (k, d, url) => !!url && url === baseUrl(k, d);
 function fovReset(docs) { FOV = {}; Object.keys(BASE_ART).forEach(k => FOV[k] = baseOv(k, null)); (docs || []).forEach(d => FOV[d.id] = baseOv(d.id, d)); }
 fovReset();
 /* 기본색을 바꾼 가구의 예전 기본색: KP가 덮어 그린 그림은 예전 색으로 그려졌으니, PL이 고른 색으로 바꿀 때 이 색을 기준으로 찾음 */
-const FURN_DEF0 = { bed: { a: '#a8344a', b: '#8a5530', c: '#f1e6cc' }, canopy: { a: '#6a2a5a', b: '#5a3a24', c: '#f1e6cc' }, sbed: { a: '#3a5a8a', b: '#c4864e', c: '#f1e6cc' },
+const FURN_DEF0 = { hatstand: { b: '#43403f' }, bed: { a: '#a8344a', b: '#8a5530', c: '#f1e6cc' }, canopy: { a: '#6a2a5a', b: '#5a3a24', c: '#f1e6cc' }, sbed: { a: '#3a5a8a', b: '#c4864e', c: '#f1e6cc' },
   desk: { b: '#93592f', c: '#e0b050', a: '#3a5a8a' }, chair: { b: '#8a5530', a: '#a8344a' }, shelf: { b: '#93592f' }, lamp: { a: '#f1e6cc', c: '#4a4a54' }, nstand: { b: '#8a5530', a: '#f1e6cc' } };
 const FZ = 2;   // 가구 도트 2배로 쪼갬 (방 1 = 그림 4점). 방에 그릴 때는 그림 크기와 상관없이 가구 칸에 맞춰 그림
 /* 예전 크기(가로 W/2) 그림을 2배로 늘린 주소 · n장 세로 띠도 */
@@ -246,7 +246,7 @@ const ART_REF = {
   fern: { a: "#757b40", b: "#be8554" },
   flowers: { a: "#d69798", b: "#6b767d", c: "#817953" },
   hangplant: { a: "#72724f", b: "#e6d4b8" },
-  hatstand: { a: "#393c58", b: "#43403f" },
+  hatstand: { a: "#393c58", b: "#8a5248" },
   hibachi: { a: "#1f3964", c: "#353642" },
   lectern: { a: "#842f3d", b: "#6d4f49", c: "#b37e4f" },
   mannequin: { a: "#2c3254", b: "#5d4443", c: "#d9c4af" },
@@ -310,13 +310,19 @@ function maskRecolor(p, w, m, tos) {   // p: 픽셀, tos: [_, a색, b색, c색] 
     const ls = list.map(LB).sort((x, y) => x[0] - y[0]), md = f => ls[Math.min(ls.length - 1, Math.floor(ls.length * f))], mid = ls.slice(Math.floor(ls.length * .4), Math.ceil(ls.length * .6)), av = j => mid.reduce((x, y) => x + y[j], 0) / mid.length;
     const r0 = [md(.5)[0], av(1), av(2)], f = shadeMap(r0, md(.03)[0], md(.98)[0], tos[s]), memo = new Map();
     for (const i of list) { let c = LB(i); if (c[0] > r0[0] && edge(i, s)) c = r0; let o = memo.get(c); if (!o) memo.set(c, o = f(c)); p[i * 4] = o[0]; p[i * 4 + 1] = o[1]; p[i * 4 + 2] = o[2]; } } }
+/* KP가 저장한 그림에도 남아 있는 흰 여백 점 지우기: 기본 그림과 같은 그림인데, 기본 그림에서는 비어 있는 칸의 밝은 회백색 점만 */
+const HOLE_FIX = new Set(['hatstand_0', 'chandefloor_0', 'clawtub_0', 'ctable_0', 'desk_2', 'piano_1', 'chandelier_0', 'rtable_0', 'rosebush_0']), HOLED = {};
+function ovHoles(k, url, pk, im) { const kd = k + '_' + pk; if (!HOLE_FIX.has(kd) || url === baseUrl(k, pk) || !maskFor(k, pk, url)) return im; const id = kd + url.length + url.slice(-60); if (HOLED[id]) return HOLED[id];
+  const b = cfImg(baseUrl(k, pk)); if (!b) return im; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(b, 0, 0, c.width, c.height); const q = g.getImageData(0, 0, c.width, c.height).data;
+  g.clearRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; for (let i = 0; i < p.length; i += 4) if (p[i + 3] && !q[i + 3]) { const lo = Math.min(p[i], p[i + 1], p[i + 2]), hi = Math.max(p[i], p[i + 1], p[i + 2]); if (lo >= 140 && hi - lo <= 48) p[i + 3] = 0; }
+  g.putImageData(d, 0, 0); return HOLED[id] = c; }
 function ovRecolored(k, url, col, pk) {
   const im = cfImg(url); if (!im) return null; const defNow = defCol(k), defs = Object.assign({}, defNow, FURN_DEF0[k] || {}), cur = Object.assign({}, defNow, col || {}), map = {};
   Object.keys(defs).forEach(s => { if (!cur[s] || cur[s].toLowerCase() === defs[s].toLowerCase() || cur[s].toLowerCase() === (defNow[s] || '').toLowerCase()) return; const Bm = ramp(cur[s]); [defs[s], defNow[s]].filter(Boolean).forEach(dh => { const A = ramp(dh); ['L', 'l', 't', 'f', 'd', 'o'].forEach(q => { const a = A[q].toLowerCase(); if (!(a in map)) map[a] = Bm[q]; }); }); });
-  if (!Object.keys(map).length) return im;
+  if (!Object.keys(map).length) return ovHoles(k, url, pk || 0, im);
   const key = url.length + ':' + url.slice(-40) + JSON.stringify(map) + JSON.stringify(col || {}) + (pk || 0); if (OVC[key]) return OVC[key];
   const mk = maskFor(k, pk || 0, url); if (mk === undefined) return null;
-  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+  const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(ovHoles(k, url, pk || 0, im), 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
   if (mk) { const same = (s, h) => (h || '').toLowerCase() === cur[s].toLowerCase(); maskRecolor(p, c.width, mk, [null].concat(['a', 'b', 'c'].map(s => !cur[s] || same(s, defNow[s]) || same(s, defs[s]) ? null : cur[s]))); g.putImageData(d, 0, 0); return OVC[key] = c; }
   const hx = (r, gg, b) => '#' + [r, gg, b].map(v => v.toString(16).padStart(2, '0')).join('');
   const p0 = ART_REF[k] ? p.slice() : null; let hit = 0, op = 0; for (let i = 0; i < p.length; i += 4) { if (!p[i + 3]) continue; op++; const m = map[hx(p[i], p[i + 1], p[i + 2])]; if (m) { const v = deHex(m); p[i] = v[0]; p[i + 1] = v[1]; p[i + 2] = v[2]; hit++; } }
