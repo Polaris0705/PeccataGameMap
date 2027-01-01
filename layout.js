@@ -66,9 +66,8 @@ body.lay-d #app>nav,body.lay-d #app>.navlabel{display:none!important}
 #sidenav{position:fixed;left:0;top:0;bottom:0;width:224px;z-index:23;background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 12px 12px;overflow-y:auto;overflow-x:visible}
 #sidenav header.top{display:block;border:none;padding:0 4px 12px;margin:0 0 6px;border-bottom:1px solid var(--line)}
 #sidenav header.top h1{font-size:1.2rem;margin-bottom:10px}
-#sidenav .who{display:flex;flex-direction:column;align-items:stretch;gap:6px}
-#sidenav .who>*{align-self:flex-start}
-#sidenav .pmenu{align-self:stretch}
+#sidenav .who{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#sidenav .pmenu{flex:1 1 100%}
 #sidenav .pbtn{width:100%;border-radius:12px;padding:6px 10px 6px 6px}
 #sidenav .pbtn>span:nth-child(2){flex:1;min-width:0;text-align:left;line-height:1.25;overflow:hidden;text-overflow:ellipsis}
 #sidenav .pbtn small{display:block}
@@ -83,6 +82,9 @@ body.lay-d #app>nav,body.lay-d #app>.navlabel{display:none!important}
 #sidenav .sbtn.on .cnt{background:#fff;color:var(--wine)}
 #sidenav .sbtn .lay-bd{position:static;margin-left:auto}
 #sidenav .sbtn.on .lay-bd,#moresheet .g button.on .lay-bd{background:#fff}
+/* 노트북처럼 낮은 화면: 메뉴가 스크롤 없이 다 보이게 */
+@media (max-height:800px){#sidenav{padding-top:12px}#sidenav header.top{padding-bottom:8px}#sidenav header.top h1{margin-bottom:6px}#sidenav .sgrp{margin:8px 8px 2px}#sidenav .sbtn{padding:6px 10px;margin:0}}
+@media (max-height:660px){#sidenav .sgrp{margin:5px 8px 0;font-size:.8rem}#sidenav .sbtn{padding:4px 10px}#sidenav header.top h1{font-size:1.08rem}}
 body.lay-d .wrap{padding-top:calc(20px + env(safe-area-inset-top))}
 body.lay-d #view>.panel:first-child{margin-top:0}
 html.px #sidenav{border-right:2px solid var(--frame)}
@@ -158,7 +160,14 @@ html.px #sidenav .sbtn .cnt{border-radius:0}
     ['botbar', 'moresheet', 'sidenav'].forEach(id => { const e = document.getElementById(id); if (e) e.remove(); });
   }
 
+  /* 머리글(제목 · 은화 · 프로필)은 PC에서 옆 메뉴로 옮겨 둠. 옆 메뉴를 다시 만들거나 없애기 전에 제자리로 돌려놓기 (안 그러면 창 크기만 바꿔도 사라짐) */
+  function hdBack() { const h = document.querySelector('#sidenav>header.top'), a = document.getElementById('app'); if (!h || !a) return; if (a.querySelector(':scope>header.top')) h.remove(); else a.prepend(h); }
   function layout() {
+    const sn = document.getElementById('sidenav'), sy = sn ? sn.scrollTop : 0;
+    layoutIn(); const s2 = document.getElementById('sidenav'); if (s2 && sy) s2.scrollTop = sy;
+  }
+  function layoutIn() {
+    hdBack();
     const items = document.querySelector('#app>nav') ? readNav() : [];
     const w = window.innerWidth;
     if (!items.length) { clear(); return; }

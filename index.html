@@ -200,9 +200,15 @@ body.inv-on #chatHead{display:none}body.inv-on.chat-on.dock-mob #chatDock{height
 @media(max-width:760px){#schedWrap{padding-bottom:10px}#schedWrap iframe{height:86vh;min-height:0;border-radius:6px}.schedinfo{font-size:.84rem}}
 /* 채팅 도킹 */
 #chatDock{position:fixed;z-index:22;display:none;flex-direction:column;background:var(--panel);border-left:1px solid var(--line)}
-body.chat-on.dock-desk #chatDock{top:0;right:0;bottom:0;width:370px}
+body{--dock:clamp(370px,25vw,480px)}body.inv-on{--dock:clamp(400px,30vw,580px)}   /* PC 채팅 폭: 큰 화면에서는 넓게, 조사 중에는 더 넓게 */
+body.chat-on.dock-desk #chatDock{top:0;right:0;bottom:0;width:var(--dock)}
+/* PC는 마우스라 옆으로 밀기 어려움: 탭 · 판정 버튼은 다음 줄로 */
+body.dock-desk .chanrow,body.dock-desk .invr{flex-wrap:wrap;overflow-x:visible}body.dock-desk .chanrow{max-height:118px;overflow-y:auto}body.dock-desk .invr{max-height:110px;overflow-y:auto}body.dock-desk .invr button{min-height:34px;padding:4px 10px}
+body.dock-desk .bkwide,body.dock-desk .nowinv button{max-width:420px}
+body.dock-desk .chathead>div:first-child{flex:1 1 170px;min-width:0}
+html.th-light{--green2:#3c7336}
 body.chat-on.dock-desk.dock-open #chatDock{display:flex}
-body.chat-on.dock-desk.dock-open{padding-right:370px}
+body.chat-on.dock-desk.dock-open{padding-right:var(--dock)}
 #dockTab{display:none;position:fixed;right:0;top:38%;z-index:21;padding:10px 7px;border-radius:8px 0 0 8px;line-height:1.35;font-size:.85rem;border-right:none}
 body.chat-on.dock-desk:not(.dock-open) #dockTab{display:block}
 #chatFab{display:none;position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:21;width:46px;height:46px;border-radius:50%;font-size:1.25rem;transition:opacity .2s;background:var(--gold);color:var(--ontext);border:none;box-shadow:0 4px 14px rgba(0,0,0,.45);padding:0}

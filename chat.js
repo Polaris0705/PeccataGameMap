@@ -147,10 +147,10 @@ function chatHeadHtml() {
   else if (m && m.type === 'secret') info = '참여: ' + (m.members || []).map(cname).join(', ') + ' · KP';
   else if (id === 'ooc') info = '캐릭터 밖 잡담 채널';
   else if (id === 'meet') info = '회의실 대화 · 저택의 회의실 화면에서 스탠딩과 함께 보여요';
-  else info = '메인 룸';
+  else info = '';
   const mem = typeof isOnline === 'function' ? chanMemberUids(id).map(u => USERS.find(x => x.id === u)).filter(u => u && (u.ho || isAdminEmail(u.email))).sort((a, b) => isOnline(b) - isOnline(a)) : [];
-  const who = mem.length ? `<div style="font-size:.8rem;margin-top:2px">${mem.map(u => `<span style="margin-right:6px;${isOnline(u) ? '' : 'opacity:.5'}"><span class="odot${isOnline(u) ? '' : ' off'}"></span>${esc(u.ho ? cname(u.ho) : uname(u))}</span>`).join('')}</div>` : '';
-  return `<div><b>${esc(chanTitle(id))}</b>${isLocked() ? ' <span class="badge rejected">🔒 잠김</span>' : ''}<div class="muted" style="font-size:.84rem">${esc(info)}</div>${who}</div>
+  const who = mem.length ? `<div style="font-size:.8rem;margin-top:2px">${mem.map(u => `<span style="display:inline-block;white-space:nowrap;margin-right:6px;${isOnline(u) ? '' : 'opacity:.5'}"><span class="odot${isOnline(u) ? '' : ' off'}"></span>${esc(u.ho ? cname(u.ho) : uname(u))}</span>`).join('')}</div>` : '';
+  return `<div><b>${esc(chanTitle(id))}</b>${isLocked() ? ' <span class="badge rejected">🔒 잠김</span>' : ''}${info ? `<div class="muted" style="font-size:.84rem">${esc(info)}</div>` : ''}${who}</div>
    <div class="row" style="flex:0 0 auto;gap:5px">${IS_ADMIN && !isDm(id) && id !== 'meet' ? (chanArch(id) ? `<button class="sm primary" onclick="chanUnarch('${id}')">꺼내기</button>` : `<button class="sm" title="폴더에 넣어 보관하기" onclick="chanArchAsk('${id}')">📁 보관</button>`) : ''}${IS_ADMIN && !chanArch(id) ? `<button class="sm" onclick="toggleLock('${id}')">${isLocked() ? '🔓 잠금 해제' : '🔒 잠그기'}</button>` : ''}
    ${IS_ADMIN && m && m.type === 'secret' ? `<button class="sm" onclick="chanEdit('${id}')">⚙</button>` : ''}${IS_ADMIN && ['rp', 'ooc', 'meet'].includes(id) ? `<button class="sm" title="PL 채팅 탭에 보이기 · 숨기기" onclick="chanOffToggle('${id}')">${chanOff(id) ? '🙈 숨김' : '👁 보임'}</button>` : ''}${IS_ADMIN && (CH.msgs[id] || []).some(x => x.deleted) ? `<button class="sm" title="예전에 남은 '삭제된 메시지' 기록을 모두 지워요" onclick="purgeDeleted('${id}')">🧹 삭제 기록</button>` : ''}<button class="sm" onclick="exportLog()">로그</button></div>`;
 }
