@@ -1,5 +1,5 @@
 /* =========================================================
-   숲속 저택 — 채팅 (메인 · 잡담 · 비밀 채널 · 귓속말)
+   숲속 저택 — 채팅 (메인 · 잡담 · 회의실 · KP가 만든 탭 · 보관함)
    index.html의 전역(B, ME, PROF, USERS, IS_ADMIN ...)을 사용.
    ========================================================= */
 const CHAT_LIMIT = 150;
@@ -15,6 +15,9 @@ chatReset();
 
 const dmId = (a, b) => 'dm_' + [a, b].sort().join('_');
 const dmOther = id => id.split('_').slice(1).find(x => x !== ME.uid);
+const isDm = id => String(id).startsWith('dm_');
+const chanArch = id => isDm(id) ? '지난 1:1 대화' : (CH.meta[id] && CH.meta[id].arch) || '';   // 들어 있는 폴더 이름 (없으면 "")
+const chanShut = (id = CH.cur) => !!chanArch(id) || (isLocked(id) && !IS_ADMIN);   // 말할 수 없는 탭
 const rnd = () => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; };
 const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const ymdhm = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getFullYear() % 100)}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${hhmm(t)}`; };   // 채팅 시간: yy/mm/dd hh:mm
@@ -35,7 +38,7 @@ function chatOnAuth(u) {
   if (IS_ADMIN) {
     unsubs.push(B.onCol('channels', l => {
       Object.keys(CH.meta).forEach(k => { if (!l.find(c => c.id === k)) delete CH.meta[k]; });
-      l.forEach(c => { CH.meta[c.id] = c; if (c.type === 'secret') chanSub(c.id); });
+      l.forEach(c => { CH.meta[c.id] = c; if (c.type === 'secret' && !c.arch) chanSub(c.id); });
       if (!CH.defaultsDone) {
         CH.defaultsDone = true;
         if (!l.find(c => c.id === 'rp')) B.set('channels/rp', { name: '메인', type: 'public', locked: false, at: Date.now() });
@@ -47,7 +50,7 @@ function chatOnAuth(u) {
   }
   chatOnUsers(); chatOnProf();
 }
-function chatOnUsers() { if (!ME) return; USERS.filter(u => u.id !== ME.uid).forEach(u => chanSub(dmId(ME.uid, u.id))); renderChatParts(); }
+function chatOnUsers() { if (!ME) return; renderChatParts(); }   // 1:1 대화는 보관함에서 열 때만 불러옴
 function chatInputSoft() { const a = document.activeElement; if (a && a.closest && a.closest('#chatIn')) return; const el = $('#chatIn'); if (el && el._h === chatInputHtml()) return; refreshInput(); }
 function chatOnProf() {
   if (ME && PROF) chatInputSoft();
@@ -58,17 +61,17 @@ function chatOnProf() {
   if (CH.idxUnsub) { CH.idxUnsub(); CH.idxUnsub = null; }
   CH.idx = [];
   if (!ho) return;
-  CH.idxUnsub = B.onDoc('chatIndex/' + ho, d => { CH.idx = (d && d.ids) || []; CH.idx.forEach(id => { metaSub(id); chanSub(id); }); chatData(); });
+  CH.idxUnsub = B.onDoc('chatIndex/' + ho, d => { CH.idx = (d && d.ids) || []; CH.idx.forEach(metaSub); chatData(); });
   unsubs.push(() => { if (CH.idxUnsub) CH.idxUnsub(); });
 }
 function metaSub(id) {
   if (CH.metaSubs[id]) return; CH.metaSubs[id] = 1;
-  unsubs.push(B.onDoc('channels/' + id, d => { if (d) CH.meta[id] = { id, ...d }; else if (!IS_ADMIN) delete CH.meta[id]; chatData(); }));
+  unsubs.push(B.onDoc('channels/' + id, d => { if (d) { CH.meta[id] = { id, ...d }; if (!d.arch) chanSub(id); } else if (!IS_ADMIN) delete CH.meta[id]; chatData(); vaultSoft(); }));
 }
 function chanSub(id) {
   if (CH.subs[id]) return; CH.subs[id] = 1;
   unsubs.push(B.onQuery('channels/' + id + '/msgs', { orderBy: 'at', limit: CHAT_LIMIT }, l => {
-    const prev = CH.msgs[id]; CH.msgs[id] = l; newMsgCheck(id, prev, l); chatData(); if (id === 'meet' && typeof meetPaint === 'function') meetPaint();
+    const prev = CH.msgs[id]; CH.msgs[id] = l; newMsgCheck(id, prev, l); chatData(); if (isDm(id)) vaultSoft(); if (id === 'meet' && typeof meetPaint === 'function') meetPaint();
   }));
 }
 function newMsgCheck(id, prev, l) {
@@ -96,11 +99,11 @@ const srvNow = () => Date.now() + CLK;
 function msgAt(ch) { const l = CH.msgs[ch] || [], n = srvNow(), last = l.length ? l[l.length - 1].at || 0 : 0; return last >= n && last - n < 864e5 ? last + 1 : n; }   // 늘 지금 보이는 마지막 말 다음에
 
 /* ---------- 채널 목록 ---------- */
+const madeChans = () => IS_ADMIN ? Object.values(CH.meta).filter(c => c.type === 'secret').sort((a, b) => (a.at || 0) - (b.at || 0)).map(c => c.id) : CH.idx.filter(id => CH.meta[id]);
 function chanList() {
-  const L = [{ id: 'rp', sec: '채널' }, { id: 'ooc', sec: '채널' }, { id: 'meet', sec: '채널' }].filter(c => IS_ADMIN || !chanOff(c.id));   // KP가 숨긴 채널은 PL에게 안 보임
-  const secrets = IS_ADMIN ? Object.values(CH.meta).filter(c => c.type === 'secret').sort((a, b) => (a.at || 0) - (b.at || 0)).map(c => c.id) : CH.idx.filter(id => CH.meta[id]);
-  secrets.forEach(id => L.push({ id, sec: '비밀' }));
-  USERS.filter(u => u.id !== ME.uid).sort((a, b) => isAdminEmail(b.email) - isAdminEmail(a.email)).forEach(u => L.push({ id: dmId(ME.uid, u.id), sec: '귓속말', user: u }));
+  const L = ['rp', 'ooc', 'meet'].filter(id => (IS_ADMIN || !chanOff(id)) && !chanArch(id)).map(id => ({ id, sec: '채널' }));   // KP가 숨긴 탭은 PL에게 안 보임
+  madeChans().filter(id => !chanArch(id)).forEach(id => L.push({ id, sec: '비밀' }));
+  if (chanArch(CH.cur)) L.push({ id: CH.cur, sec: '보관' });   // 보관함에서 꺼내 보는 중
   return L;
 }
 function chanTitle(id) {
@@ -123,16 +126,17 @@ function chanListHtml(L) {
   let h = '', sec = '';
   L.forEach(c => {
     if (c.sec !== sec) { sec = c.sec; }
-    const icon = c.sec === '비밀' ? '🕯 ' : c.sec === '귓속말' ? '✉ ' : '# ';
+    const icon = c.sec === '보관' ? '📁 ' : '# ';
     h += `<button class="chan ${c.id === CH.cur ? 'on' : ''}" onclick="openChan('${c.id}')">${icon}${esc(chanTitle(c.id))}${isLocked(c.id) ? ' 🔒' : ''}${IS_ADMIN && chanOff(c.id) ? ' 🙈' : ''}${c.id !== CH.cur && unread(c.id) ? '<span class="dot"></span>' : ''}</button>`;
   });
-  if (IS_ADMIN) h += `<button class="chan add" onclick="chanEdit()">＋ 비밀</button>`;
+  if (IS_ADMIN) h += `<button class="chan add" onclick="chanEdit()">＋ 탭 만들기</button>`;
+  h += `<button class="chan add" onclick="vaultOpen()">📁 보관함</button>`;
   return h;
 }
 function chatHeadHtml() {
   const id = CH.cur, m = CH.meta[id];
   let info = '';
-  if (id.startsWith('dm_')) info = '둘만 보는 귓속말';
+  if (chanArch(id)) info = `보관함 · ${chanArch(id)} (읽기만 할 수 있어요)`;
   else if (m && m.type === 'secret') info = '참여: ' + (m.members || []).map(cname).join(', ') + ' · KP';
   else if (id === 'ooc') info = '캐릭터 밖 잡담 채널';
   else if (id === 'meet') info = '회의실 대화 · 저택의 회의실 화면에서 스탠딩과 함께 보여요';
@@ -140,7 +144,7 @@ function chatHeadHtml() {
   const mem = typeof isOnline === 'function' ? chanMemberUids(id).map(u => USERS.find(x => x.id === u)).filter(u => u && (u.ho || isAdminEmail(u.email))).sort((a, b) => isOnline(b) - isOnline(a)) : [];
   const who = mem.length ? `<div style="font-size:.8rem;margin-top:2px">${mem.map(u => `<span style="margin-right:6px;${isOnline(u) ? '' : 'opacity:.5'}"><span class="odot${isOnline(u) ? '' : ' off'}"></span>${esc(u.ho ? cname(u.ho) : uname(u))}</span>`).join('')}</div>` : '';
   return `<div><b>${esc(chanTitle(id))}</b>${isLocked() ? ' <span class="badge rejected">🔒 잠김</span>' : ''}<div class="muted" style="font-size:.84rem">${esc(info)}</div>${who}</div>
-   <div class="row" style="flex:0 0 auto;gap:5px">${IS_ADMIN && !id.startsWith('dm_') ? `<button class="sm" onclick="toggleLock('${id}')">${isLocked() ? '🔓 잠금 해제' : '🔒 잠그기'}</button>` : ''}
+   <div class="row" style="flex:0 0 auto;gap:5px">${IS_ADMIN && !isDm(id) && id !== 'meet' ? (chanArch(id) ? `<button class="sm primary" onclick="chanUnarch('${id}')">꺼내기</button>` : `<button class="sm" title="폴더에 넣어 보관하기" onclick="chanArchAsk('${id}')">📁 보관</button>`) : ''}${IS_ADMIN && !chanArch(id) ? `<button class="sm" onclick="toggleLock('${id}')">${isLocked() ? '🔓 잠금 해제' : '🔒 잠그기'}</button>` : ''}
    ${IS_ADMIN && m && m.type === 'secret' ? `<button class="sm" onclick="chanEdit('${id}')">⚙</button>` : ''}${IS_ADMIN && ['rp', 'ooc', 'meet'].includes(id) ? `<button class="sm" title="PL 채팅 탭에 보이기 · 숨기기" onclick="chanOffToggle('${id}')">${chanOff(id) ? '🙈 숨김' : '👁 보임'}</button>` : ''}${IS_ADMIN && (CH.msgs[id] || []).some(x => x.deleted) ? `<button class="sm" title="예전에 남은 '삭제된 메시지' 기록을 모두 지워요" onclick="purgeDeleted('${id}')">🧹 삭제 기록</button>` : ''}<button class="sm" onclick="exportLog()">로그</button></div>`;
 }
 
@@ -193,11 +197,12 @@ function renderChatParts() {
   const cl = $('#chanList'); if (cl) setHtml(cl, chanListHtml(chanList()));
   const hd = $('#chatHead'); if (hd) setHtml(hd, chatHeadHtml());
   renderChatLog();
-  const lk = isLocked(); if (CH.lastLock !== lk) { CH.lastLock = lk; refreshInput(); }
+  const lk = chanShut() + '|' + isLocked(); if (CH.lastLock !== lk) { CH.lastLock = lk; refreshInput(); }
   layoutDock();
 }
 function openChan(id) {
   const ta = $('#chatText'); if (ta) CH.draft[CH.cur] = ta.value;
+  if (!CH.subs[id] && (isDm(id) || CH.meta[id])) chanSub(id);
   CH.cur = id; CH.sel = null; CH.edit = null; CH.stick = true; CH.atBottom = true; CH.diceOpen = false; CH.pendingImg = '';
   if (!IS_ADMIN) CH.kind = id === 'ooc' ? 'ooc' : 'ic';
   const el = $('#chatLog'); if (el) delete el.dataset.init;
@@ -286,6 +291,7 @@ function viewImg(id) { const m = (CH.msgs[CH.cur] || []).find(x => x.id === id);
 
 /* ---------- 입력 ---------- */
 function chatInputHtml() {
+  if (chanArch(CH.cur)) return `<p class="muted" style="text-align:center;margin:8px 0">보관한 탭이라 읽기만 할 수 있어요. <button class="sm" onclick="vaultOpen()">보관함</button></p>`;
   if (isLocked() && !IS_ADMIN) return `<p class="muted" style="text-align:center;margin:8px 0">🔒 KP가 이 채널을 잠금</p>`;
   const npcOpts = NPC_CODES.map(c => `<option value="${c}" ${CH.speaker === c ? 'selected' : ''}>${esc(cname(c))}</option>`).join('');
   const speaker = IS_ADMIN
@@ -297,7 +303,7 @@ function chatInputHtml() {
    ${CH.pendingImg ? `<div class="editbar"><img src="${CH.pendingImg}" style="height:46px;border-radius:4px"> 첨부할 이미지 <button class="sm" onclick="CH.pendingImg='';refreshInput()">✕</button></div>` : ''}
    ${dice}
    <div class="inrow">
-    <div class="spkw">${speaker}</div>
+    <div class="spkw">${speaker}${typeof shChatBtn === 'function' ? shChatBtn() : ''}</div>
     <textarea id="chatText" rows="1" placeholder="${IS_ADMIN && CH.speaker === 'narr' ? '묘사를 적기' : '메시지 · (괄호)·*별표*는 회색 · /r 2d6 · /cc 65'}" oninput="CH.draft[CH.cur]=this.value;autoGrow(this)" onkeydown="chatKey(event)">${esc(CH.draft[CH.cur] || '')}</textarea>
     ${typeof stBtnHtml === 'function' ? stBtnHtml() : ''}<label class="iconbtn" title="이미지">📷<input type="file" accept="image/*" style="display:none" onchange="chatImg(this)"></label>
     <button class="iconbtn" title="주사위" onclick="CH.diceOpen=!CH.diceOpen;refreshInput()">🎲</button>
@@ -394,6 +400,7 @@ function computeMentions(text, id) {
 }
 async function sendMsg(extra, chArg) {
   const ch = chArg || CH.cur;
+  if (chanArch(ch)) return toast('보관한 탭에서는 말할 수 없어요');
   if (isLocked(ch) && !IS_ADMIN) return toast('잠긴 채널');
   const as = extra && extra._as; if (as) { extra = { text: extra.text }; }
   const msg = Object.assign(baseMsg(), extra, as ? { kind: 'ic', code: '', jn: as.name, ja: as.img || undefined } : {}); if (as) { delete msg.ex; if (!as.img) delete msg.ja; } msg.at = msgAt(ch); if (extra && (extra.code || extra.kind)) { delete msg.jn; delete msg.ja; }
@@ -486,22 +493,53 @@ async function exportLog() {
 function copyLog() { try { navigator.clipboard.writeText(window._logTxt).then(() => toast('복사했어요'), () => toast('복사가 막혀 있음. 위 글을 길게 눌러 복사해 주세요')); } catch (e) { toast('복사가 막혀 있음'); } }
 function saveLog() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([window._logTxt], { type: 'text/plain;charset=utf-8' })); a.download = window._logName; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500); }
 
+/* ---------- 보관함: 지난 탭을 폴더별로 (channels/{id}.arch = 폴더 이름) ---------- */
+const archFolders = () => [...new Set(['rp', 'ooc', ...madeChans()].filter(id => !isDm(id)).map(chanArch).filter(Boolean))].sort();
+function vaultSoft() { if (document.getElementById('vaultBox')) vaultOpen(true); }
+function vaultOpen(soft) {
+  if (!soft) USERS.filter(u => u.id !== ME.uid).forEach(u => chanSub(dmId(ME.uid, u.id)));
+  const G = {}; ['rp', 'ooc', ...madeChans()].forEach(id => { const f = chanArch(id); if (f) (G[f] = G[f] || []).push(id); });
+  const dms = USERS.filter(u => u.id !== ME.uid).map(u => dmId(ME.uid, u.id)).filter(id => (CH.msgs[id] || []).some(m => !m.deleted));
+  const open = new Set([...document.querySelectorAll('#vaultBox details[open]')].map(d => d.dataset.f)), first = !document.getElementById('vaultBox');
+  const row = id => `<div class="vrow"><button class="gorow" onclick="closeModal();openChan('${id}');if(!chatVisible())openDock()"><span><b>${esc(chanTitle(id))}</b></span><i>›</i></button>${IS_ADMIN && !isDm(id) ? `<button class="sm" onclick="chanArchAsk('${id}')">폴더</button><button class="sm" onclick="chanUnarch('${id}')">꺼내기</button>` : ''}</div>`;
+  const fold = (f, l) => `<details class="vfold" data-f="${esc(f)}" ${first || open.has(f) ? 'open' : ''}><summary>📁 ${esc(f)} <span class="muted">${l.length}</span></summary>${l.map(row).join('')}</details>`;
+  const h = Object.keys(G).sort().map(f => fold(f, G[f])).join('') + (dms.length ? fold('지난 1:1 대화', dms) : '');
+  modal(`<div id="vaultBox"><h2>보관함</h2><p class="muted" style="margin:0 0 8px">지난 탭을 폴더별로 모아 둔 곳이에요. 읽기만 할 수 있어요.${IS_ADMIN ? ' 탭을 연 뒤 위쪽 「보관」을 누르면 여기로 들어와요.' : ''}</p>${h || '<p class="muted">아직 보관한 탭이 없어요.</p>'}<button style="width:100%;margin-top:12px" onclick="closeModal()">닫기</button></div>`);
+}
+function chanArchAsk(id) {
+  const F = archFolders(), cur = chanArch(id);
+  modal(`<h2>「${esc(chanTitle(id))}」 보관하기</h2><p class="muted" style="margin:0 0 6px">탭 줄에서 빠지고 보관함으로 들어가요. 대화는 지워지지 않고, 언제든 꺼낼 수 있어요.</p>
+   <label class="f">폴더 이름</label><input id="archF" maxlength="30" value="${esc(cur || F[0] || '지난 탭')}" placeholder="예: 1부, Day 0~2">
+   ${F.length ? `<div class="toggles" style="margin-top:8px">${F.map(f => `<button class="sm" onclick="document.getElementById('archF').value=this.textContent.trim()">${esc(f)}</button>`).join('')}</div>` : ''}
+   <div class="row" style="margin-top:14px;gap:6px"><button class="primary" onclick="chanArchDo('${id}')">${cur ? '폴더 바꾸기' : '보관하기'}</button><button onclick="closeModal()">취소</button></div>`);
+}
+async function chanArchDo(id) {
+  const f = ($('#archF').value || '').trim(); if (!f) return toast('폴더 이름을 적어 주세요'); const was = chanArch(id);
+  try { await B.set('channels/' + id, { arch: f }, true); } catch (e) { return toast('보관하지 못했어요: ' + (e.code || e.message)); }
+  CH.meta[id] = Object.assign({}, CH.meta[id], { arch: f }); closeModal(); toast(`「${f}」 폴더에 넣었어요`);
+  if (!was && CH.cur === id) openChan((chanList().find(c => c.id !== id) || { id }).id); else renderChatParts(); if (was) vaultOpen();
+}
+async function chanUnarch(id) {
+  try { await B.set('channels/' + id, { arch: '' }, true); } catch (e) { return toast('꺼내지 못했어요: ' + (e.code || e.message)); }
+  CH.meta[id] = Object.assign({}, CH.meta[id], { arch: '' }); chanSub(id); toast('탭 줄로 꺼냈어요'); renderChatParts(); refreshInput(); vaultSoft();
+}
+
 /* ---------- KP: 채널 관리 ---------- */
 let CE = null;
 function chanEdit(id) { const c = id ? CH.meta[id] : null; CE = { id: id || null, name: c ? c.name : '', members: c ? [...(c.members || [])] : [], locked: c ? !!c.locked : false }; chanEditRender(); }
 function chanEditRender() {
-  modal(`<h2 style="color:var(--gold2);margin-top:0">${CE.id ? '비밀 채널 설정' : '비밀 채널 만들기'}</h2>
-   <label class="f">채널 이름</label><input id="ceName" value="${esc(CE.name)}" oninput="CE.name=this.value" placeholder="예: 지하실 밀담, 늑대의 밤">
+  modal(`<h2 style="color:var(--gold2);margin-top:0">${CE.id ? '탭 설정' : '탭 만들기'}</h2>
+   <label class="f">탭 이름</label><input id="ceName" value="${esc(CE.name)}" oninput="CE.name=this.value" placeholder="예: 지하실 밀담, 늑대의 밤">
    <label class="f">참여할 HO (KP는 항상 참여)</label><div class="toggles">${HO_CODES.map(c => `<button class="${CE.members.includes(c) ? 'on' : ''}" onclick="CE.members=CE.members.includes('${c}')?CE.members.filter(x=>x!=='${c}'):[...CE.members,'${c}'];chanEditRender()">${esc(cname(c))}</button>`).join('')}</div>
    <label class="muted" style="display:block;margin:10px 0"><input type="checkbox" style="width:auto" ${CE.locked ? 'checked' : ''} onchange="CE.locked=this.checked"> 잠금 (KP만 발언)</label>
-   <div class="row" style="margin-top:12px">${CE.id ? `<button class="danger" onclick="chanDelete()">채널 삭제</button>` : ''}<button onclick="closeModal()">취소</button><button class="primary" onclick="chanSave()">저장</button></div>`);
+   <div class="row" style="margin-top:12px">${CE.id ? `<button class="danger" onclick="chanDelete()">탭 삭제</button>` : ''}<button onclick="closeModal()">취소</button><button class="primary" onclick="chanSave()">저장</button></div>`);
 }
 async function syncChatIndex() {
   const l = (await B.getCol('channels')).filter(c => c.type === 'secret');
   await Promise.all(HO_CODES.map(ho => B.set('chatIndex/' + ho, { ids: l.filter(c => (c.members || []).includes(ho)).map(c => c.id) })));
 }
 async function chanSave() {
-  const name = (CE.name || '').trim(); if (!name) return toast('채널 이름을 적어 주세요');
+  const name = (CE.name || '').trim(); if (!name) return toast('탭 이름을 적어 주세요');
   if (!CE.members.length) return toast('참여할 HO를 골라 주세요');
   let id = CE.id;
   try {
@@ -513,7 +551,7 @@ async function chanSave() {
   if (!CE.id) { CH.meta[id] = CH.meta[id] || { id, name, type: 'secret', members: CE.members, locked: CE.locked, at: Date.now() }; chanSub(id); openChan(id); }
 }
 async function chanDelete() {
-  if (!confirm('이 비밀 채널을 삭제할까요? 참여자 목록에서 사라져요.')) return;
+  if (!confirm('이 탭을 삭제할까요? 참여자 목록에서 사라져요.')) return;
   await B.del('channels/' + CE.id); await syncChatIndex();
   closeModal(); if (CH.cur === CE.id) openChan('rp');
 }

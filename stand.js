@@ -19,7 +19,7 @@ function standOnAuth(sub) {
   sub(B.onDoc('meet/state', d => { MEET.npcs = (d && d.npcs) || []; meetPaint(); }));
   sub(B.onCol('meetp', l => { MEET.ps = l; meetPaint(); }));
   sub(B.onDoc('meet/show', d => { MEET.show = d && d.name ? d : null; meetPaint(); }));
-  sub(B.onCol('sheet', l => { const o = {}; l.forEach(d => o[d.id] = d); SHEETS = o; if (SHEET.open) sheetPaint(); else if (tab === 'lobby') softRender(); }));
+  sub(B.onCol('sheet', l => { const o = {}; l.forEach(d => o[d.id] = d); SHEETS = o; if (typeof chatInputSoft === 'function') chatInputSoft(); if (SHEET.open) sheetPaint(); else if (['lobby', 'room', 'book'].includes(tab)) softRender(); }));
 }
 
 /* ---------- 그림 · 얼굴 ---------- */
@@ -275,7 +275,7 @@ function sheetPaint(force) {
    : `${me ? shDropHtml(c, !(pal.length || (sh.status || []).length)) : ''}${(sh.status || []).length ? `<div class="shstat">${sh.status.map((x, i) => `<div class="shs"><span>${esc(x.label)}</span><b>${esc(String(x.value))}${x.max != null && x.max !== '' ? `<small>/${esc(String(x.max))}</small>` : ''}</b>${me ? `<span class="row" style="gap:2px;flex-wrap:nowrap"><button class="sm" onclick="sheetStat(${i},-1)">−</button><button class="sm" onclick="sheetStat(${i},1)">＋</button></span>` : ''}</div>`).join('')}</div>` : ''}
      ${(sh.params || []).length ? `<div class="shpar">${sh.params.map(x => `<div><span>${esc(x.label)}</span><b>${esc(String(x.value))}</b></div>`).join('')}</div>` : ''}
      ${pal.length ? `<div class="shpal">${pal.map((l, i) => `<button ${me ? `onclick="sheetRoll(${i})"` : 'disabled'} title="${esc(l)}">${esc(l)}</button>`).join('')}</div>` : `<p class="muted" style="font-size:.85rem">${me ? '채팅 팔레트를 붙여 넣으면 판정 버튼이 생겨요.' : '아직 비어 있어요.'}</p>`}
-     ${pal.length && me ? '<p class="muted" style="font-size:.82rem;margin:4px 0 0">버튼을 누르면 회의실 채팅에 굴린 결과가 올라가요.</p>' : ''}`;
+     ${pal.length && me ? `<p class="muted" style="font-size:.82rem;margin:4px 0 0">버튼을 누르면 「${esc(chanTitle(shCh()))}」 채팅에 굴린 결과가 올라가요.</p>` : ''}`;
   modal(`<div class="sheetm"><div class="row" style="justify-content:space-between;align-items:center;gap:6px;flex-wrap:nowrap"><h2 style="margin:0;display:flex;gap:6px;align-items:center">📜 ${pick}</h2>
      <div class="row" style="gap:6px;flex-wrap:nowrap">${me && !SHEET.edit ? '<button class="sm" onclick="SHEET.edit=true;sheetPaint()">✏ 고치기</button>' : ''}<button class="sm" onclick="sheetClose()">닫기</button></div></div>
    <div class="shwrap"><div class="shst">${src ? `<img src="${src}" alt="">` : `<div class="mcard">${typeof charImgOf === 'function' && charImgOf(c) ? `<img src="${charImgOf(c)}" alt="">` : '🎭'}</div>`}
@@ -293,9 +293,15 @@ function shDropHtml(c, open) {
   return `<details class="shdrop" ${open ? 'open' : ''}><summary>코코포리아에서 시트 올리기</summary>
    <p class="muted" style="font-size:.82rem;margin:4px 0 6px">코코포리아에서 캐릭터를 복사한 뒤 아래에 붙여 넣으면 바로 저장돼요. 채팅 팔레트만 붙여 넣어도 돼요.</p>
    <textarea class="shpaste" rows="2" placeholder="여기에 붙여 넣기" oninput="shPasteIn(this,'${c}')"></textarea>
-   <div class="row" style="gap:6px;margin-top:6px"><button class="sm primary" onclick="shClip(this,'${c}')">복사한 내용 붙여 넣기</button>${SHPREV[c] ? `<button class="sm" onclick="shUndo('${c}')">올리기 전으로 되돌리기</button>` : ''}</div></details>`;
+   <div class="row" style="gap:6px;margin-top:6px"><button class="sm primary" onclick="shClip(this,'${c}')">복사한 내용 붙여 넣기</button><button class="sm" onclick="sheetOpen('${c}');SHEET.edit=true;sheetPaint(true)">직접 적기</button>${SHPREV[c] ? `<button class="sm" onclick="shUndo('${c}')">올리기 전으로 되돌리기</button>` : ''}</div></details>`;
 }
 const SHPREV = {};
+const shHas = c => { const s = SHEETS[c] || {}; return !!(String(s.palette || '').trim() || (s.status || []).length || (s.params || []).length); };
+/* 채팅 입력칸 위의 시트 버튼: 시트가 없으면 올리기, 있으면 열어서 판정 */
+function shChatBtn() { const c = IS_ADMIN ? stSpeakCode() : myHo(); if (!c && !IS_ADMIN) return ''; const has = !c || shHas(c); return `<button class="sm${has ? '' : ' primary'}" onclick="sheetOpen('${c || ''}')">📜 ${has ? '시트' : '시트 올리기'}</button>`; }
+/* 시트가 아직 없을 때: 조사 예약 화면 위 안내 */
+function shNeed() { const c = myHo(); return !c || shHas(c) ? '' : `<div class="panel shneed"><h2>조사 전에 시트를 올려 주세요</h2><p class="muted" style="margin:0 0 8px">조사하면서 판정을 굴릴 때 써요. 코코포리아에서 복사해 붙여 넣으면 끝나요.</p><button class="primary" onclick="sheetOpen('${c}')">시트 올리기</button></div>`; }
+const shCh = () => tab === 'meet' ? 'meet' : CH.cur;   // 굴린 결과가 올라갈 탭: 보고 있던 채팅 탭
 function shParse(t) {   // → {status?,params?,palette?,name?} 또는 null
   t = String(t || '').trim(); if (!t) return null; let j = null; try { j = JSON.parse(t); } catch (e) {}
   if (j && typeof j === 'object') {
@@ -313,7 +319,7 @@ async function shApply(t, c) {
   try { await B.set('sheet/' + c, d); } catch (e) { toast('저장하지 못했어요: ' + (e.code || e.message)); return false; }
   SHPREV[c] = JSON.parse(JSON.stringify({ status: old.status || [], params: old.params || [], palette: old.palette || '' })); SHEETS[c] = d;
   toast(`${cname(c)} 시트를 저장했어요 · 상태 ${d.status.length} · 능력치 ${d.params.length} · 판정 ${d.palette.split('\n').filter(x => x.trim()).length}`);
-  if (document.activeElement) document.activeElement.blur(); if (SHEET.open) { SHEET.edit = false; sheetPaint(true); } else if (tab === 'lobby') render(); return true;
+  if (document.activeElement) document.activeElement.blur(); if (SHEET.open) { SHEET.edit = false; sheetPaint(true); } else if (['lobby', 'room', 'book'].includes(tab)) render(); if (typeof refreshInput === 'function') refreshInput(); return true;
 }
 let shPT = null;
 function shPasteIn(el, c) { clearTimeout(shPT); shPT = setTimeout(async () => { if (!el.value.trim()) return; if (shParse(el.value)) { const v = el.value; el.value = ''; if (!await shApply(v, c)) el.value = v; } else toast('시트 내용이 아닌 것 같아요. 코코포리아에서 캐릭터를 다시 복사해 주세요'); }, 250); }
@@ -342,8 +348,8 @@ async function sheetRoll(i) {
   else if ((m = line.match(/^S?(\d*[dD]\d+(?:\s*[+\-]\s*\d*[dD]?\d+)*(?:\s*<=?\s*\d+)?)\s*([\s\S]*)$/))) extra = { dice: rollDice(m[1]), text: m[2].trim() };
   else extra = { text: line };
   if (extra.dice === null) return toast('굴릴 수 없는 식이에요: ' + line);
-  const ex = stMsgEx(c);
-  try { await sendMsg(Object.assign({ kind: 'ic', code: c }, ex ? { ex } : {}, extra), 'meet'); toast('🎲 회의실 채팅에 올렸어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
+  const ex = stMsgEx(c), ch = shCh(); if (chanShut(ch)) return toast(`「${chanTitle(ch)}」에서는 말할 수 없어요. 채팅에서 다른 탭을 골라 주세요`);
+  try { await sendMsg(Object.assign({ kind: 'ic', code: c }, ex ? { ex } : {}, extra), ch); toast(extra.dice ? `🎲 ${extra.text ? extra.text + ' ' : ''}${extra.dice.total}${extra.dice.res ? ' · ' + extra.dice.res : ''}` : '채팅에 올렸어요'); } catch (e) { toast('실패: ' + (e.code || e.message)); }
 }
 /* 회의실: 아이템 보여 주기 (PL은 내 소지품 · KP는 아무거나) — 보여 줄 때의 내용을 meet/show 에 그대로 복사 */
 function meetShowPick() {

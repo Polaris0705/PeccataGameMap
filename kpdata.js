@@ -79,7 +79,7 @@ VIEWS.kdata = () => {
 
   <div class="panel" id="kdBk"><h2>💾 백업 · 복원</h2><p class="muted">모든 데이터를 JSON 하나로 받아요. 복원하면 덮어써요.<br>마지막 백업: <b>${BK_AT ? fmtT(BK_AT) : '아직 없음'}</b></p>
    <label class="row" style="margin:6px 0"><input type="checkbox" id="bkMap" style="width:auto"> 지도 · 스탠딩 그림도 포함 (파일이 커져요)</label>
-   <p class="muted" style="font-size:.85rem;margin:0 0 6px">채팅 메시지(모든 채널 · 귓속말)도 백업에 들어가요.</p>
+   <p class="muted" style="font-size:.85rem;margin:0 0 6px">채팅 메시지(모든 탭 · 지난 1:1 대화)도 백업에 들어가요.</p>
    <div class="row"><button class="primary" onclick="kdBackup()">⬇ 백업 내려받기</button><button onclick="kdRestorePick()">⬆ 백업에서 복원</button></div></div>
 
   <div class="panel"><h2>⚠ 전체 초기화</h2><p class="muted">전체 PL 은화·방·쪽지·게임 기록 초기화 (계정·HO·아이템·스케줄 유지) · 백업 먼저</p>
@@ -188,8 +188,8 @@ function kdRestorePick() {
 /* 채팅 초기화: 고른 채널의 메시지를 모두 지움 (채널 자체 · 설정은 그대로) */
 function kdChatChans() {
   const L = [['rp', '# 메인'], ['ooc', '# 잡담'], ['meet', '# 회의실']];
-  if (typeof CH !== 'undefined') Object.values(CH.meta || {}).filter(c => c.type === 'secret').forEach(c => L.push([c.id, '🕯 ' + (c.name || c.id)]));
-  L.push(['__dm', '✉ 귓속말 전부']);
+  if (typeof CH !== 'undefined') Object.values(CH.meta || {}).filter(c => c.type === 'secret').forEach(c => L.push([c.id, '# ' + (c.name || c.id)]));
+  L.push(['__dm', '✉ 지난 1:1 대화 전부']);
   return L;
 }
 function kdChatResetHtml() {
