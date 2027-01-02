@@ -1764,14 +1764,14 @@ const SHELFHI = {
 
 const FCATS = [['bed', '침실'], ['living', '거실'], ['gothic', '앤틱'], ['plant', '식물'], ['small', '소품'], ['hobby', '취미·생활'], ['sin', '칠죄종'], ['window', '창문·커튼'], ['deco', '벽 장식']];
 /* 벽지·바닥 그림 타일 (roomtiles.png · 칸 128px = 방 64칸, 7칸씩 RT_ORDER 순서) — 못 불러오면 예전 무늬로 그림 */
-const RT_ORDER = ['plain', 'green', 'stripe', 'damask', 'panel', 'brick', 'night', 'floral', 'plaid', 'argyle', 'castle', 'gothic', 'plank', 'checker', 'carpet', 'stone', 'herring', 'parquet', 'marble', 'hex', 'darkwood', 'rosevine', 'encaustic', 'cobble', 'fleur', 'bell', 'tatami', 'starwood'];
+const RT_ORDER = ['plain', 'green', 'stripe', 'damask', 'panel', 'brick', 'night', 'floral', 'plaid', 'argyle', 'castle', 'gothic', 'plank', 'checker', 'carpet', 'stone', 'herring', 'parquet', 'marble', 'hex', 'darkwood', 'rosevine', 'encaustic', 'cobble', 'fleur', 'bell', 'tatami', 'starwood', 'rugplain', 'rugdia', 'ruggold'];
 let RT_IMG = null, RT_OK = false, RT_TRY = 0; const RT_C = {};
 /* 타일 그림은 앱을 열 때 미리 불러오고, 실패하면 다시 시도. 오기 전에는 바탕색만 칠함 (세 번 실패하면 예전 무늬로 그리면서 계속 시도) */
 function rtLoad() {
   const im = RT_IMG = new Image();
   im.onload = () => { RT_OK = true; IMGV++; [...ST2.cache.keys()].forEach(k => { if (k.startsWith('bg|')) ST2.cache.delete(k); }); if (typeof cfRepaint === 'function') cfRepaint(); };
   im.onerror = () => { RT_TRY++; if (RT_TRY === 3) { IMGV++; if (typeof cfRepaint === 'function') cfRepaint(); } setTimeout(rtLoad, Math.min(30000, 800 * RT_TRY * RT_TRY)); };
-  im.src = 'roomtiles.png?v=3' + (RT_TRY ? '&r=' + RT_TRY : '');
+  im.src = 'roomtiles.png?v=4' + (RT_TRY ? '&r=' + RT_TRY : '');
 }
 const rtWait = () => !RT_OK && RT_TRY < 3;
 setTimeout(() => { if (!RT_IMG) rtLoad(); }, 0);
@@ -1800,6 +1800,7 @@ const FLOORS = {
   marble: { name: '대리석', cost: 100, col: '#ede1d1' }, hex: { name: '육각 타일', cost: 60, col: '#84a29c' }, darkwood: { name: '어두운 마루', cost: 50, col: '#412d26' },
   encaustic: { name: '빅토리안 타일', cost: 85, col: '#a8443e' }, cobble: { name: '이끼 자갈길', cost: 65, col: '#8f8783' },
   tatami: { name: '다다미', cost: 70, col: '#a5a074' }, starwood: { name: '별 쪽매 마루', cost: 90, col: '#6b422c' },
+  rugplain: { name: '민무늬 융단', cost: 55, col: '#641a29' }, rugdia: { name: '마름모 융단', cost: 65, col: '#641a29' }, ruggold: { name: '금실 테두리 융단', cost: 80, col: '#641a29' },
 };
 /* 벽 · 바닥 무늬가 방 밖(테두리 쪽)으로 삐져나가지 않게 방 안쪽으로 잘라서 그림 */
 function clipRect(g, x, y, w, h) { const s = g._S || 1, X1 = Math.round(x * s), Y1 = Math.round(y * s); g.save(); g.beginPath(); g.rect(X1, Y1, Math.round((x + w) * s) - X1, Math.round((y + h) * s) - Y1); g.clip(); }
@@ -1825,9 +1826,15 @@ function drawWall0(g, k, t, col) {
   if (k === 'gothic') for (let x = X; x < X + W; x += 48) { R(x + 6, Y + 30, 36, H - 30, C.l); for (let i = 0; i < 18; i++) { const w = Math.round(18 * Math.sqrt(1 - Math.pow((18 - i) / 18, 2))); R(x + 24 - w, Y + 12 + i, w * 2, 1, C.l); } R(x + 10, Y + 34, 28, H - 40, C.d); R(x + 23, Y + 14, 2, H - 20, C.f); R(x + 6, Y + 30, 36, 2, '#e0b050'); }
   R(X, Y, W, 6, 'rgba(0,0,0,.22)'); R(X, Y + H - 10, W, 10, '#93592f'); R(X, Y + H - 10, W, 2, '#dca468'); R(X, Y + H - 2, W, 2, '#5a3a24');
 }
+/* 카펫 테두리: 방 크기에 맞춰 둘레를 따라 한 바퀴 (짙은 띠 + 금실 두 줄 + 모서리 매듭) */
+function carpetEdge(R, X, Y, W, H) {
+  const ring = (d, w, c) => { R(X + d, Y + d, W - d * 2, w, c); R(X + d, Y + H - d - w, W - d * 2, w, c); R(X + d, Y + d + w, w, H - d * 2 - w * 2, c); R(X + W - d - w, Y + d + w, w, H - d * 2 - w * 2, c); };
+  ring(7, 9, 'rgba(20,4,10,.34)'); ring(6, 1, '#a98850'); ring(16, 1, '#a98850');
+  [[8, 8], [W - 15, 8], [8, H - 15], [W - 15, H - 15]].forEach(([x, y]) => { for (let i = 0; i < 7; i++) { const w = 7 - Math.abs(3 - i) * 2; R(X + x + (7 - w) / 2, Y + y + i, w, 1, '#a98850'); } });
+}
 function drawFloor0(g, k, col) {
   const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, X = OX + RB.c0 * T, Y = FY, W = RB.cols * T, H = RB.rows * T;
-  const cell = rtCell('floor', k, col); if (cell) { rtFill(g, cell, X, Y, W, H); return; }   // 그림 타일
+  const cell = rtCell('floor', k, col); if (cell) { rtFill(g, cell, X, Y, W, H); if (k === 'ruggold') carpetEdge(R, X, Y, W, H); return; }   // 그림 타일
   const C = floorCalm(ramp(col || (FLOORS[k] || FLOORS.plank).col)); if (rtWait()) { R(X, Y, W, H, col || (FLOORS[k] || FLOORS.plank).col); return; }
   if (k === 'checker') { const L2 = ramp(hslHex(hexHsl(C.t)[0], .12, .86)); for (let y = 0; y < H; y += 24) for (let x = 0; x < W; x += 24) { const d = ((x + y) / 24) % 2; R(X + x, Y + y, 24, 24, d ? C.t : L2.t); R(X + x, Y + y, 24, 2, d ? C.l : L2.L); R(X + x, Y + y + 22, 24, 2, d ? C.f : L2.f); } }
   else if (k === 'carpet') { R(X, Y, W, H, C.t); for (let y = 8; y < H; y += 24) for (let x = (y % 48 > 24 ? 12 : 0); x < W; x += 24) { R(X + x + 4, Y + y, 4, 2, C.l); R(X + x + 2, Y + y + 2, 8, 2, C.l); R(X + x + 4, Y + y + 4, 4, 2, C.l); } R(X, Y + 4, W, 4, '#c9a96a'); R(X, Y + H - 8, W, 4, '#c9a96a'); for (let i = 0; i < 300; i++) R(X + hsh(i, 1) % W, Y + hsh(i, 2) % H, 1, 1, C.f); }
@@ -2275,7 +2282,7 @@ function paintPreview(c) {
     drawSprite(g, k, 2, Math.max(8, lh - dm.h - 2), RM.t, null, col, dir); return; }
   const tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH; const tg = tmp.getContext('2d');
   if (WALLS[k]) { drawWall0(tg, k, 0, col && col.a); g.drawImage(tmp, OX + 40, OY + 20, 64, 64, 0, 0, c.width, c.height); }
-  if (FLOORS[k]) { drawFloor0(tg, k, col && col.a); g.drawImage(tmp, OX + 40, FY + 40, 64, 64, 0, 0, c.width, c.height); }
+  if (FLOORS[k]) { const e = k === 'ruggold'; drawFloor0(tg, k, col && col.a); g.drawImage(tmp, e ? OX + RB.c0 * T : OX + 40, e ? FY : FY + 40, 64, 64, 0, 0, c.width, c.height); }
 }
 let RM_HALF = 0;
 setInterval(() => {      // 140ms마다: 평소엔 두 번에 한 번 그리고, 움직이는 그림이 있으면 매번 그림
@@ -2464,7 +2471,7 @@ function recolorItem(id, inInv) {
 }
 function areaPreview(slot, style) { return (g, col) => { const tmp = document.createElement('canvas'); tmp.width = RW; tmp.height = RH; const tg = tmp.getContext('2d');
   if (slot === 'wall') { drawWall0(tg, style, RM.t, col.a); g.drawImage(tmp, OX + 40, OY, 120, 96, 0, 0, 120, 96); }
-  else if (slot === 'floor') { drawFloor0(tg, style, col.a); g.drawImage(tmp, OX + 40, FY + 20, 120, 96, 0, 0, 120, 96); }
+  else if (slot === 'floor') { const e = style === 'ruggold'; drawFloor0(tg, style, col.a); g.drawImage(tmp, e ? OX + RB.c0 * T : OX + 40, e ? FY : FY + 20, 120, 96, 0, 0, 120, 96); }
   else { drawFrame(tg, col.a); drawWall0(tg, 'plain', 0); g.drawImage(tmp, 0, 0, 120, 96, 0, 0, 120, 96); } }; }
 function recolorArea(slot) {
   const room = myRoom(), style = slot === 'wall' ? room.wall : slot === 'floor' ? room.floor : 'frame';
