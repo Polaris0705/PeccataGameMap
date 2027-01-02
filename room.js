@@ -1764,14 +1764,14 @@ const SHELFHI = {
 
 const FCATS = [['bed', '침실'], ['living', '거실'], ['gothic', '앤틱'], ['plant', '식물'], ['small', '소품'], ['hobby', '취미·생활'], ['sin', '칠죄종'], ['window', '창문·커튼'], ['deco', '벽 장식']];
 /* 벽지·바닥 그림 타일 (roomtiles.png · 칸 128px = 방 64칸, 7칸씩 RT_ORDER 순서) — 못 불러오면 예전 무늬로 그림 */
-const RT_ORDER = ['plain', 'green', 'stripe', 'damask', 'panel', 'brick', 'night', 'floral', 'plaid', 'argyle', 'castle', 'gothic', 'plank', 'checker', 'carpet', 'stone', 'herring', 'parquet', 'marble', 'hex', 'darkwood', 'rosevine', 'encaustic', 'cobble'];
+const RT_ORDER = ['plain', 'green', 'stripe', 'damask', 'panel', 'brick', 'night', 'floral', 'plaid', 'argyle', 'castle', 'gothic', 'plank', 'checker', 'carpet', 'stone', 'herring', 'parquet', 'marble', 'hex', 'darkwood', 'rosevine', 'encaustic', 'cobble', 'fleur', 'bell', 'tatami', 'starwood'];
 let RT_IMG = null, RT_OK = false, RT_TRY = 0; const RT_C = {};
 /* 타일 그림은 앱을 열 때 미리 불러오고, 실패하면 다시 시도. 오기 전에는 바탕색만 칠함 (세 번 실패하면 예전 무늬로 그리면서 계속 시도) */
 function rtLoad() {
   const im = RT_IMG = new Image();
   im.onload = () => { RT_OK = true; IMGV++; [...ST2.cache.keys()].forEach(k => { if (k.startsWith('bg|')) ST2.cache.delete(k); }); if (typeof cfRepaint === 'function') cfRepaint(); };
   im.onerror = () => { RT_TRY++; if (RT_TRY === 3) { IMGV++; if (typeof cfRepaint === 'function') cfRepaint(); } setTimeout(rtLoad, Math.min(30000, 800 * RT_TRY * RT_TRY)); };
-  im.src = 'roomtiles.png?v=2' + (RT_TRY ? '&r=' + RT_TRY : '');
+  im.src = 'roomtiles.png?v=3' + (RT_TRY ? '&r=' + RT_TRY : '');
 }
 const rtWait = () => !RT_OK && RT_TRY < 3;
 setTimeout(() => { if (!RT_IMG) rtLoad(); }, 0);
@@ -1792,13 +1792,14 @@ const WALLS = {
   damask: { name: '다마스크', cost: 70, col: '#243726' }, panel: { name: '나무 패널', cost: 60, col: '#72504f' }, brick: { name: '벽돌', cost: 50, col: '#945a48' },
   night: { name: '별밤', cost: 90, col: '#262942' }, floral: { name: '꽃무늬', cost: 60, col: '#f4e7c9' }, plaid: { name: '격자 체크', cost: 55, col: '#596e85' },
   argyle: { name: '아가일', cost: 65, col: '#422236' }, castle: { name: '성벽 돌', cost: 70, col: '#bdbcb8' }, gothic: { name: '고딕 아치', cost: 85, col: '#2a172d' },
-  rosevine: { name: '장미 덩굴', cost: 75, col: '#f3ead9' },
+  rosevine: { name: '장미 덩굴', cost: 75, col: '#f3ead9' }, fleur: { name: '백합 문장', cost: 80, col: '#4b1018' }, bell: { name: '초롱꽃', cost: 65, col: '#ece2c8' },
 };
 const FLOORS = {
   plank: { name: '나무 마루', cost: 0, col: '#c17e41' }, checker: { name: '체크 타일', cost: 50, col: '#252324' }, carpet: { name: '카펫', cost: 60, col: '#641a29' },
   stone: { name: '돌바닥', cost: 40, col: '#7f7a76' }, herring: { name: '헤링본', cost: 80, col: '#b97639' }, parquet: { name: '쪽매 마루', cost: 70, col: '#5e3d2a' },
   marble: { name: '대리석', cost: 100, col: '#ede1d1' }, hex: { name: '육각 타일', cost: 60, col: '#84a29c' }, darkwood: { name: '어두운 마루', cost: 50, col: '#412d26' },
   encaustic: { name: '빅토리안 타일', cost: 85, col: '#a8443e' }, cobble: { name: '이끼 자갈길', cost: 65, col: '#8f8783' },
+  tatami: { name: '다다미', cost: 70, col: '#a5a074' }, starwood: { name: '별 쪽매 마루', cost: 90, col: '#6b422c' },
 };
 /* 벽 · 바닥 무늬가 방 밖(테두리 쪽)으로 삐져나가지 않게 방 안쪽으로 잘라서 그림 */
 function clipRect(g, x, y, w, h) { const s = g._S || 1, X1 = Math.round(x * s), Y1 = Math.round(y * s); g.save(); g.beginPath(); g.rect(X1, Y1, Math.round((x + w) * s) - X1, Math.round((y + h) * s) - Y1); g.clip(); }
