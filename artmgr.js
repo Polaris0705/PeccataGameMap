@@ -85,7 +85,7 @@ const artMatch = s => !ART_Q.trim() || String(s).toLowerCase().includes(ART_Q.tr
 /* ---------- 🪑 가구 ---------- */
 function artFurnList() { return Object.entries(FURN).filter(([k, f]) => f && (f.custom ? true : FOV[k] && FOV[k].pics && Object.values(FOV[k].pics).some(Boolean))).filter(([k, f]) => artMatch(f.name || k)); }
 function artFurnFront(k) { const f = FURN[k]; if (f.custom) { const d = CFURN.find(x => 'cf_' + x.id === k) || {}; const p = d.pics || {}, i = [0, 1, 2].find(j => p[j]); return i == null ? [null, 1] : [p[i], (d.picN || {})[i] || 1]; }
-  const o = FOV[k] || {}, p = o.pics || {}, i = [0, 1, 2, 9, 8].find(j => p[j]); return i == null ? [null, 1] : [p[i], (o.picN || {})[i] || 1]; }
+  const o = FOV[k] || {}, p = o.pics || {}, i = [0, 1, 2, 9, 8].find(j => p[j]); if (i == null) return [null, 1]; const u = ovSwap(k, i, p[i]) || p[i]; return [u, (u === p[i] ? (o.picN || {})[i] : picTime(k, o, i).n) || 1]; }
 function artFurnHtml() {
   const L = artFurnList();
   return `<p class="muted" style="font-size:.85rem;margin:0 0 6px">고치기는 가구 그림 창(방향별)으로 열려요. 올리기는 앞모습을 바꿔서 그 창을 열어 줘요 (저장을 눌러야 적용). 여러 가구를 한 번에 받고 올리려면 <a href="javascript:void 0" onclick="dioOpen()" style="color:var(--gold2)">📦 한번에 내보내기 · 불러오기</a>.</p>
