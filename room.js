@@ -1771,7 +1771,7 @@ function rtLoad() {
   const im = RT_IMG = new Image();
   im.onload = () => { RT_OK = true; IMGV++; [...ST2.cache.keys()].forEach(k => { if (k.startsWith('bg|')) ST2.cache.delete(k); }); if (typeof cfRepaint === 'function') cfRepaint(); };
   im.onerror = () => { RT_TRY++; if (RT_TRY === 3) { IMGV++; if (typeof cfRepaint === 'function') cfRepaint(); } setTimeout(rtLoad, Math.min(30000, 800 * RT_TRY * RT_TRY)); };
-  im.src = 'roomtiles.png?v=4' + (RT_TRY ? '&r=' + RT_TRY : '');
+  im.src = 'roomtiles.png?v=5' + (RT_TRY ? '&r=' + RT_TRY : '');
 }
 const rtWait = () => !RT_OK && RT_TRY < 3;
 setTimeout(() => { if (!RT_IMG) rtLoad(); }, 0);
@@ -1796,11 +1796,11 @@ const WALLS = {
 };
 const FLOORS = {
   plank: { name: '나무 마루', cost: 0, col: '#c17e41' }, checker: { name: '체크 타일', cost: 50, col: '#252324' }, carpet: { name: '카펫', cost: 60, col: '#641a29' },
+  rugplain: { name: '민무늬 카펫', cost: 55, col: '#641a29' }, ruggold: { name: '금실 테두리 카펫', cost: 80, col: '#641a29' },
   stone: { name: '돌바닥', cost: 40, col: '#7f7a76' }, herring: { name: '헤링본', cost: 80, col: '#b97639' }, parquet: { name: '쪽매 마루', cost: 70, col: '#5e3d2a' },
   marble: { name: '대리석', cost: 100, col: '#ede1d1' }, hex: { name: '육각 타일', cost: 60, col: '#84a29c' }, darkwood: { name: '어두운 마루', cost: 50, col: '#412d26' },
   encaustic: { name: '빅토리안 타일', cost: 85, col: '#a8443e' }, cobble: { name: '이끼 자갈길', cost: 65, col: '#8f8783' },
   tatami: { name: '다다미', cost: 70, col: '#a5a074' }, starwood: { name: '별 쪽매 마루', cost: 90, col: '#6b422c' },
-  rugplain: { name: '민무늬 융단', cost: 55, col: '#641a29' }, rugdia: { name: '마름모 융단', cost: 65, col: '#641a29' }, ruggold: { name: '금실 테두리 융단', cost: 80, col: '#641a29' },
 };
 /* 벽 · 바닥 무늬가 방 밖(테두리 쪽)으로 삐져나가지 않게 방 안쪽으로 잘라서 그림 */
 function clipRect(g, x, y, w, h) { const s = g._S || 1, X1 = Math.round(x * s), Y1 = Math.round(y * s); g.save(); g.beginPath(); g.rect(X1, Y1, Math.round((x + w) * s) - X1, Math.round((y + h) * s) - Y1); g.clip(); }
@@ -1923,6 +1923,7 @@ function refundRemoved(r) { let back = 0, n = 0; const keep = i => { if (REMOVED
   P.coins = (P.coins || 0) + back; setTimeout(() => toast(`분위기에 맞지 않아 빠진 가구 ${n}개의 값 ${back} 은화를 돌려줬어요`), 400); return true; }
 function myRoom() {
   if (!P.room) P.room = defaultRoom(); const r = P.room; r.inv = r.inv || {}; r.items = r.items || []; r.ow = r.ow || ['plain', 'plank'];
+  if (r.ow.includes('rugdia')) { r.ow = [...new Set(r.ow.map(k => k === 'rugdia' ? 'carpet' : k))]; if (r.floor === 'rugdia') r.floor = 'carpet'; ['cols', 'arc'].forEach(q => { const f = (r[q] || {}).floor; if (f && f.rugdia !== undefined) { f.carpet = f.rugdia; delete f.rugdia; } }); }   // 잠깐 따로 팔던 마름모 융단 → 지금의 기본 카펫
   if (!RAS && refundRemoved(r)) { ROOM_SAVE_T = 0; setTimeout(() => saveP(), 0); }
   if (sinGift(r, RAS ? sinOf(((typeof USERS !== 'undefined' && USERS.find(u => u.id === RAS)) || {}).ho || '') : (typeof mySin === 'function' ? mySin() : ''))) setTimeout(() => saveP(), 0);
   if (sinGift(r, 'safe')) setTimeout(() => saveP(), 0);
